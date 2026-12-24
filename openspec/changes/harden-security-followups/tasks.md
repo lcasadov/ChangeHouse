@@ -2,9 +2,9 @@
 
 ## 1. Límites de peticiones compartidos
 
-- [ ] T1 Escribir las pruebas del limitador en PostgreSQL (integración con Testcontainers): dos instancias del limitador sobre la misma base comparten el cupo; una petición rechazada no consume cupo y devuelve `retryAfterSeconds`; la tabla solo guarda hashes; la purga borra las entradas de más de 24 horas. Y las de rutas: dos apps sobre la misma base agotan juntas el límite de `exportMyData`, y el del alta en la lista de espera sobrevive a recrear la app. Comprobar que fallan. ref: Límites de peticiones compartidos entre instancias · est: 3h · disc: qa
+- [x] T1 Escribir las pruebas del limitador en PostgreSQL (integración con Testcontainers): dos instancias del limitador sobre la misma base comparten el cupo; una petición rechazada no consume cupo y devuelve `retryAfterSeconds`; la tabla solo guarda hashes; la purga borra las entradas de más de 24 horas. Y las de rutas: dos apps sobre la misma base agotan juntas el límite de `exportMyData`, y el del alta en la lista de espera sobrevive a recrear la app. Comprobar que fallan. ref: Límites de peticiones compartidos entre instancias · est: 3h · disc: qa
   - GIVEN dos limitadores sobre la misma base con límite 5 WHEN se piden 3 en cada uno THEN el sexto se rechaza con `retryAfterSeconds` mayor que 0
-- [ ] B1 Crear la migración de `rate_limit_hits`, el puerto asíncrono `RateLimiter`, el adaptador `PostgresRateLimiter`, el almacén `PostgresRateLimitStore` para `@fastify/rate-limit`, conectarlos en `waitlist`, `reports`, `account-data` y las subidas del chat, y añadir la purga a la tarea de retención. Verificar que pasan las pruebas de T1 y las existentes de límites. ref: Límites de peticiones compartidos entre instancias · est: 5h · disc: back
+- [x] B1 Crear la migración de `rate_limit_hits`, el puerto asíncrono `RateLimiter`, el adaptador `PostgresRateLimiter`, el almacén `PostgresRateLimitStore` para `@fastify/rate-limit`, conectarlos en `waitlist`, `reports`, `account-data` y las subidas del chat, y añadir la purga a la tarea de retención. Verificar que pasan las pruebas de T1 y las existentes de límites. ref: Límites de peticiones compartidos entre instancias · est: 5h · disc: back
   - GIVEN la API arrancada sobre PostgreSQL WHEN se supera el límite de denuncias THEN responde 429 con `Retry-After` y la tabla tiene una entrada por petición admitida
 
 ## 2. Revocación de sesiones
@@ -29,9 +29,9 @@
 
 ## 4. Auditoría de lecturas del panel
 
-- [ ] T6 Escribir las pruebas de aplicación e integración: `adminListUsers`, `adminListReports`, `adminListHomes`, `adminListWaitlist` y `getMatch` pedido por un admin ajeno al match dejan una entrada `admin.read` con el admin, la operación, el recurso cuando es uno y el recuento; si la auditoría falla, la consulta falla sin datos; `adminGetMetrics`, `adminListAuditLog` y `getMatch` de un participante no auditan. Comprobar que fallan. ref: Auditoría de las consultas de datos personales · est: 3h · disc: qa
+- [x] T6 Escribir las pruebas de aplicación e integración: `adminListUsers`, `adminListReports`, `adminListHomes`, `adminListWaitlist` y `getMatch` pedido por un admin ajeno al match dejan una entrada `admin.read` con el admin, la operación, el recurso cuando es uno y el recuento; si la auditoría falla, la consulta falla sin datos; `adminGetMetrics`, `adminListAuditLog` y `getMatch` de un participante no auditan. Comprobar que fallan. ref: Auditoría de las consultas de datos personales · est: 3h · disc: qa
   - GIVEN un admin WHEN consulta la lista de espera y recibe 2 THEN existe la entrada `admin.read` con `detail.count` 2
-- [ ] B4 Registrar `admin.read` en los casos de uso de esas consultas con el puerto `AuditLog`. Verificar que pasan las pruebas de T6. ref: Auditoría de las consultas de datos personales · est: 3h · disc: back
+- [x] B4 Registrar `admin.read` en los casos de uso de esas consultas con el puerto `AuditLog`. Verificar que pasan las pruebas de T6. ref: Auditoría de las consultas de datos personales · est: 3h · disc: back
   - GIVEN la auditoría caída WHEN un admin lista los usuarios THEN la API responde 500
 
 ## 5. Permisos IAM

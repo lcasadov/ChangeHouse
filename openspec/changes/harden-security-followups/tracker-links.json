@@ -61,13 +61,13 @@
       "key": "T1",
       "id": 460,
       "parent": 387,
-      "state": "In Progress"
+      "state": "Done"
     },
     {
       "key": "B1",
       "id": 461,
       "parent": 387,
-      "state": "Todo"
+      "state": "Done"
     },
     {
       "key": "T2",
@@ -115,13 +115,13 @@
       "key": "T6",
       "id": 469,
       "parent": 390,
-      "state": "In Progress"
+      "state": "Done"
     },
     {
       "key": "B4",
       "id": 470,
       "parent": 390,
-      "state": "Todo"
+      "state": "Done"
     },
     {
       "key": "T7",
