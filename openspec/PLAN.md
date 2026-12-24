@@ -73,6 +73,6 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-10-31-add-user-suspension | 5/5 | 2026-10-31 |
 | 2026-11-01-harden-security-before-launch | 17/17 | 2026-11-01 |
 | 2026-11-01-refresh-visual-design | 13/13 | 2026-11-01 |
-| 2026-11-02-auto-publish-homes | 7/8 | 2026-11-02 |
+| 2026-11-02-auto-publish-homes | 8/8 | 2026-11-02 |
 
 <!-- catalogo:generado:fin -->
