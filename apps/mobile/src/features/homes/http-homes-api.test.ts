@@ -220,6 +220,25 @@ describe('submit', () => {
     expect(failure).toMatchObject({ kind: 'incomplete', fields: ['vppQualificationDate'] });
   });
 
+  it('Scenario: Publicar sin email verificado - el 403 EMAIL_NOT_VERIFIED es email-not-verified y no cambia la vivienda', async () => {
+    const home = completeHome();
+    const backend = new FakeBackend({ homes: [home] });
+    backend.emailVerified = false;
+
+    const failure = await failureOf(setup(backend).submit(home.id));
+
+    expect(failure).toMatchObject({ kind: 'email-not-verified' });
+    expect(backend.homes.all()[0]?.status).toBe('draft');
+  });
+
+  it('un 403 sin ese código no es email-not-verified', async () => {
+    const home = completeHome();
+    const backend = new FakeBackend({ homes: [home] });
+    jest.spyOn(backend.homes, 'respond').mockReturnValueOnce(problem(403));
+
+    expect(await failureOf(setup(backend).submit(home.id))).toMatchObject({ kind: 'server' });
+  });
+
   it('una vivienda que ya no es borrador es conflict (409)', async () => {
     const home = completeHome({ status: 'in_review' });
 

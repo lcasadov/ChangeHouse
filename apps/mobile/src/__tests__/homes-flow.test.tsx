@@ -768,6 +768,59 @@ describe('Publicación al enviar', () => {
     expect(screen.getByRole('button', { name: cardAction(h.actions.view) })).toBeTruthy();
   });
 
+  describe('sin email verificado', () => {
+    async function openReview() {
+      const backend = new FakeBackend({ registered: true, homes: [completeHome()] });
+      backend.emailVerified = false;
+      const opened = await openHomes({ backend });
+      await fireEvent.press(
+        await screen.findByRole('button', { name: cardAction(h.actions.submit) }),
+      );
+      await stepBar(7);
+      await fireEvent.press(button(h.submit.action));
+      return opened;
+    }
+
+    it('Scenario: La app explica el motivo - al publicar dice que hay que confirmar el email y ofrece las acciones del banner', async () => {
+      const { backend } = await openReview();
+
+      expect(await screen.findByText(es.auth.verify.required)).toBeTruthy();
+      expect(button(es.auth.verify.resend)).toBeTruthy();
+      expect(button(es.auth.verify.refresh)).toBeTruthy();
+      expect(screen.queryByText(h.submit.unknown)).toBeNull();
+      expect(backend.homes.all()[0]?.status).toBe('draft');
+    });
+
+    it('«Reenviar enlace» pide el reenvío del enlace de verificación', async () => {
+      const { auth } = await openReview();
+
+      await fireEvent.press(await screen.findByRole('button', { name: es.auth.verify.resend }));
+
+      expect(await screen.findByText(es.auth.verify.resent)).toBeTruthy();
+      expect(auth.verificationEmailsSent).toBe(1);
+    });
+
+    it('«Ya lo he confirmado» vuelve a leer la cuenta y, si sigue sin confirmar, lo dice', async () => {
+      const { auth } = await openReview();
+
+      await fireEvent.press(await screen.findByRole('button', { name: es.auth.verify.refresh }));
+
+      expect(await screen.findByText(es.auth.verify.stillPending)).toBeTruthy();
+      expect(auth.verificationEmailsSent).toBe(0);
+    });
+
+    it('Scenario: Con el email verificado - al confirmarlo, publicar deja la casa publicada', async () => {
+      const { backend } = await openReview();
+      await screen.findByText(es.auth.verify.required);
+
+      backend.emailVerified = true;
+      await fireEvent.press(button(h.submit.action));
+
+      expect(await screen.findByText(h.status.published)).toBeTruthy();
+      expect(screen.queryByText(es.auth.verify.required)).toBeNull();
+    });
+  });
+
   it('un segundo toque mientras se envía no lanza otro envío', async () => {
     const { backend } = await openHomes({ homes: [completeHome()] });
     await fireEvent.press(

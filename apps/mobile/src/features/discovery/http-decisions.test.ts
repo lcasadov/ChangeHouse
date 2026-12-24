@@ -95,6 +95,25 @@ describe('like', () => {
     expect(failure).toMatchObject({ kind: 'daily-limit', retryAfterSeconds: undefined });
   });
 
+  it('Scenario: Me gusta sin email verificado - el 403 EMAIL_NOT_VERIFIED es email-not-verified y no guarda la decisión', async () => {
+    const { backend, home, card } = ownerBackend();
+    backend.emailVerified = false;
+
+    expect(
+      await failureOf(setup(backend).like({ fromHomeId: home.id, targetHomeId: card.id })),
+    ).toMatchObject({ kind: 'email-not-verified' });
+    expect(backend.decisions.actions).toEqual([]);
+  });
+
+  it('un 403 sin ese código sigue siendo forbidden', async () => {
+    const { backend, home, card } = ownerBackend();
+    backend.decisions.rejectNext('like', 403);
+
+    expect(
+      await failureOf(setup(backend).like({ fromHomeId: home.id, targetHomeId: card.id })),
+    ).toMatchObject({ kind: 'forbidden' });
+  });
+
   it('un fallo de red es network', async () => {
     const { backend, home, card } = ownerBackend();
     backend.failNext = 'network';
