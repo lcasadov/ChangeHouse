@@ -233,7 +233,7 @@ matriz como datos, que no crea matches, los actores `seeker` y `owner` obtienen
 | `adminSetUserSuspension` | 401 | 403 | 403 | ✅ | motivo obligatorio (sin él, 400); auditoría en la misma transacción; a sí mismo u otro admin → 409 |
 | `adminGetMetrics` | 401 | 403 | 403 | ✅ | `to` anterior a `from` o más de 366 días → 400 |
 | `adminListAuditLog` | 401 | 403 | 403 | ✅ | solo lectura, del más reciente al más antiguo |
-| `adminListWaitlist` | 401 | 403 | 403 | ✅ | exportación CSV; la lista deja auditoría `admin.read` (sin datos personales) |
+| `adminListWaitlist` | 401 | 403 | 403 | ✅ | exportación CSV; la lista y la exportación dejan auditoría `admin.read` (sin datos personales) |
 | `joinWaitlist` | ✅ 202 | ✅ 202 | ✅ 202 | ✅ 202 | límite de peticiones, anti-bots |
 
 `agency` no tiene operaciones en el MVP: todas le devuelven 403 salvo las de

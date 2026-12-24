@@ -105,6 +105,29 @@ describe.skipIf(!emulatorAvailable())('auditoría de las consultas del panel con
     expect(JSON.stringify(entries)).not.toMatch(/espera@example|Getafe|in_review/);
   });
 
+  it('Scenario: Exportar la lista de espera deja rastro - entrada adminExportWaitlist con las filas exportadas', async () => {
+    const admin = await registered('admin');
+    await sql`INSERT INTO waitlist (id, email, municipality, home_type, looking_for, consent_at)
+              VALUES (${crypto.randomUUID()}, 'espera@example.com', 'Getafe', 'piso', 'Un ático', now())`;
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/v1/admin/waitlist?municipality=Getafe',
+      headers: { authorization: `Bearer ${admin.idToken}`, accept: 'text/csv' },
+    });
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(await readEntries()).toEqual([
+      {
+        actor_id: admin.id,
+        action: 'admin.read',
+        entity: 'adminExportWaitlist',
+        entity_id: null,
+        detail: { count: 1 },
+      },
+    ]);
+  });
+
   it('Scenario: Consultas sin datos personales - métricas y auditoría no dejan entrada', async () => {
     const admin = await registered('admin');
 

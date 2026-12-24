@@ -132,7 +132,10 @@ export interface AdminPanelOperations {
   adminListUsers(adminId: string, query: AdminUsersQuery): Promise<Page<AdminUserView>>;
   adminListAuditLog(query: AdminAuditQuery): Promise<Page<AuditEntryView>>;
   adminListWaitlist(adminId: string, query: AdminWaitlistQuery): Promise<Page<WaitlistEntryView>>;
-  adminExportWaitlist(query: { municipality?: string }): Promise<WaitlistEntryView[]>;
+  adminExportWaitlist(
+    adminId: string,
+    query: { municipality?: string },
+  ): Promise<WaitlistEntryView[]>;
 }
 
 /** Una fila más de las pedidas indica que hay otra página; el cursor apunta a la última devuelta. */
@@ -201,13 +204,13 @@ export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
   const audited = async (
     adminId: string,
     operation: AdminReadOperation,
-    page: Page<unknown>,
+    count: number,
   ): Promise<void> =>
     recordAdminRead(deps.auditLog, {
       adminId,
       operation,
       entityId: null,
-      count: page.items.length,
+      count,
       at: deps.clock.now(),
     });
 
@@ -225,7 +228,7 @@ export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
         toUserView,
         (user) => ({ at: user.createdAt, id: user.id }),
       );
-      await audited(adminId, 'adminListUsers', page);
+      await audited(adminId, 'adminListUsers', page.items.length);
       return page;
     },
 
@@ -251,10 +254,14 @@ export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
         toWaitlistView,
         (entry) => ({ at: entry.consentAt, id: entry.id }),
       );
-      await audited(adminId, 'adminListWaitlist', page);
+      await audited(adminId, 'adminListWaitlist', page.items.length);
       return page;
     },
 
-    adminExportWaitlist: (query) => exportWaitlist(deps.waitlist, query),
+    adminExportWaitlist: async (adminId, query) => {
+      const exported = await exportWaitlist(deps.waitlist, query);
+      await audited(adminId, 'adminExportWaitlist', exported.length);
+      return exported;
+    },
   };
 }

@@ -239,7 +239,7 @@ describe('GET /admin/waitlist', () => {
       'email,municipio,tipo de vivienda,qué busca,fecha de consentimiento\r\n' +
         `ana@example.com,Getafe,piso,Un ático,${AT.toISOString()}\r\n`,
     );
-    expect(calls['export']).toEqual([[{ municipality: 'Getafe' }]]);
+    expect(calls['export']).toEqual([['admin-1', { municipality: 'Getafe' }]]);
     expect(calls['waitlist']).toEqual([]);
   });
 

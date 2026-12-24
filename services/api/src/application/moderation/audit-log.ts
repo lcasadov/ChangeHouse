@@ -21,7 +21,12 @@ export type AuditAction =
 
 /** Operaciones de lectura que se auditan con `admin.read`: la entidad de la entrada es su `operationId`. */
 export type AdminReadOperation =
-  'adminListUsers' | 'adminListReports' | 'adminListHomes' | 'adminListWaitlist' | 'getMatch';
+  | 'adminListUsers'
+  | 'adminListReports'
+  | 'adminListHomes'
+  | 'adminListWaitlist'
+  | 'adminExportWaitlist'
+  | 'getMatch';
 
 export type AuditEntity =
   'home' | 'match' | 'user' | 'report' | 'chat' | 'waitlist' | AdminReadOperation;

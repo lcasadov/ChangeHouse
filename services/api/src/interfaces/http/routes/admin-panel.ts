@@ -141,7 +141,7 @@ export function adminPanelRoutes(options: AdminPanelRouteOptions): FastifyPlugin
         const filter = municipality === undefined ? {} : { municipality };
 
         if (wantsCsv(request)) {
-          const entries = await options.adminExportWaitlist(filter);
+          const entries = await options.adminExportWaitlist(accountId(request), filter);
           return reply
             .type(`${CSV_MEDIA_TYPE}; charset=utf-8`)
             .header('content-disposition', 'attachment; filename="lista-de-espera.csv"')

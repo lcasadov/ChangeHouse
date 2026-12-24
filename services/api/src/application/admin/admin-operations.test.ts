@@ -215,7 +215,7 @@ describe('lista de espera', () => {
     const many = Array.from({ length: 1201 }, (_, index) => waitlist(index + 1));
     const { operations, calls } = setup({ waitlist: many });
 
-    const rows = await operations.adminExportWaitlist({ municipality: 'Getafe' });
+    const rows = await operations.adminExportWaitlist(ADMIN, { municipality: 'Getafe' });
 
     expect(rows).toHaveLength(1201);
     expect(rows[0]?.email).toBe('w1@example.com');
@@ -264,6 +264,31 @@ describe('auditoría de las lecturas con datos personales', () => {
         detail: { count: 3 },
       }),
     ]);
+  });
+
+  it('Scenario: Exportar la lista de espera deja rastro - operación y filas exportadas, sin filtros', async () => {
+    const many = Array.from({ length: 1201 }, (_, index) => waitlist(index + 1));
+    const { operations, auditLog } = setup({ waitlist: many });
+
+    await operations.adminExportWaitlist(ADMIN, { municipality: 'Getafe' });
+
+    expect(auditLog.entries).toEqual([
+      {
+        actorId: ADMIN,
+        action: 'admin.read',
+        entity: 'adminExportWaitlist',
+        entityId: null,
+        detail: { count: 1201 },
+        at: AT,
+      },
+    ]);
+  });
+
+  it('si la auditoría de la exportación falla, no se devuelve ninguna fila', async () => {
+    const { operations, auditLog } = setup({ waitlist: [waitlist(1)] });
+    auditLog.failWith = new Error('auditoría caída');
+
+    await expect(operations.adminExportWaitlist(ADMIN, {})).rejects.toThrow('auditoría caída');
   });
 
   it('Scenario: Sin auditoría no hay datos - si no se puede guardar, la consulta falla', async () => {
