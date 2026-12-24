@@ -5,6 +5,7 @@ import {
   type IdentityVerifier,
   InvalidTokenError,
   type VerifiedIdentity,
+  type VerifyOptions,
 } from '../../application/auth/identity-verifier.js';
 import { FirebaseIdentityRemover } from './firebase-identity-remover.js';
 
@@ -27,9 +28,9 @@ function isInvalidToken(error: unknown): boolean {
 export class FirebaseIdentityVerifier implements IdentityVerifier {
   constructor(private readonly auth: Pick<Auth, 'verifyIdToken'>) {}
 
-  async verify(token: string): Promise<VerifiedIdentity> {
+  async verify(token: string, options?: VerifyOptions): Promise<VerifiedIdentity> {
     try {
-      const decoded = await this.auth.verifyIdToken(token);
+      const decoded = await this.auth.verifyIdToken(token, options?.checkRevoked === true);
       return {
         uid: decoded.uid,
         email: decoded.email,

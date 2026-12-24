@@ -27,6 +27,7 @@ function setup() {
   const audit = new InMemoryAuditLog();
   const operations = moderationOperations({
     units: new InMemoryUnitOfWork(homes, audit),
+    audit,
     homes,
     photos,
     storage: new InMemoryPhotoStorage(),
@@ -76,7 +77,7 @@ describe('adminListHomes', () => {
     seed(fixture, 'home-a', { submittedAt: day(10) });
     seed(fixture, 'home-draft', { status: 'draft', submittedAt: null });
 
-    const page = await fixture.adminListHomes({ status: 'in_review', limit: 20 });
+    const page = await fixture.adminListHomes(ADMIN, { status: 'in_review', limit: 20 });
 
     expect(page.items.map((item) => item.id)).toEqual(['home-a', 'home-b']);
     expect(page.nextCursor).toBeNull();
@@ -99,7 +100,7 @@ describe('adminListHomes', () => {
     const fixture = setup();
     seed(fixture, 'home-published', { status: 'published' });
 
-    const page = await fixture.adminListHomes({ status: 'in_review', limit: 20 });
+    const page = await fixture.adminListHomes(ADMIN, { status: 'in_review', limit: 20 });
 
     expect(page).toEqual({ items: [], nextCursor: null });
   });
@@ -108,7 +109,7 @@ describe('adminListHomes', () => {
     const fixture = setup();
     seed(fixture, 'home-a', { submittedAt: day(10) });
 
-    const page = await fixture.adminListHomes({ status: 'in_review', limit: 20 });
+    const page = await fixture.adminListHomes(ADMIN, { status: 'in_review', limit: 20 });
 
     expect(page.items[0]?.address).toBe('Malasaña');
     expect(JSON.stringify(page)).not.toContain('Calle del Pez');
@@ -121,8 +122,8 @@ describe('adminListHomes', () => {
     seed(fixture, 'home-2', { submittedAt: day(11) });
     seed(fixture, 'home-4', { submittedAt: day(12) });
 
-    const first = await fixture.adminListHomes({ status: 'in_review', limit: 2 });
-    const second = await fixture.adminListHomes({
+    const first = await fixture.adminListHomes(ADMIN, { status: 'in_review', limit: 2 });
+    const second = await fixture.adminListHomes(ADMIN, {
       status: 'in_review',
       limit: 2,
       cursor: decodeCursor(first.nextCursor ?? '') ?? undefined,
@@ -139,8 +140,8 @@ describe('adminListHomes', () => {
     seed(fixture, 'home-new', { status: 'draft', createdAt: day(5) });
     seed(fixture, 'home-mid', { status: 'in_review', createdAt: day(3), submittedAt: day(4) });
 
-    const page = await fixture.adminListHomes({ limit: 2 });
-    const rest = await fixture.adminListHomes({
+    const page = await fixture.adminListHomes(ADMIN, { limit: 2 });
+    const rest = await fixture.adminListHomes(ADMIN, {
       limit: 2,
       cursor: decodeCursor(page.nextCursor ?? '') ?? undefined,
     });
@@ -273,5 +274,34 @@ describe('adminModerateHome', () => {
       fixture.adminModerateHome(ADMIN, 'no-existe', { decision: 'approve' }),
     ).rejects.toBeInstanceOf(HomeNotFoundError);
     expect(fixture.audit.entries).toEqual([]);
+  });
+});
+
+describe('auditoría de adminListHomes', () => {
+  it('Scenario: deja una entrada admin.read con el recuento devuelto y sin filtros', async () => {
+    const fixture = setup();
+    seed(fixture, 'a');
+    seed(fixture, 'b');
+
+    await fixture.adminListHomes(ADMIN, { status: 'in_review', limit: 20 });
+
+    expect(fixture.audit.entries).toEqual([
+      {
+        actorId: ADMIN,
+        action: 'admin.read',
+        entity: 'adminListHomes',
+        entityId: null,
+        detail: { count: 2 },
+        at: NOW,
+      },
+    ]);
+  });
+
+  it('Scenario: Sin auditoría no hay datos - si no se puede guardar, la consulta falla', async () => {
+    const fixture = setup();
+    seed(fixture, 'a');
+    fixture.audit.failWith = new Error('auditoría caída');
+
+    await expect(fixture.adminListHomes(ADMIN, { limit: 20 })).rejects.toThrow('auditoría caída');
   });
 });

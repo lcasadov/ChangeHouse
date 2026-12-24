@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 /**
  * Actores de la matriz: el rol (derivado o asignado) más el estado de la sesión. `suspended` es un
- * `owner` suspendido por un admin: solo consulta su cuenta (y las operaciones públicas).
+ * `owner` suspendido por un admin: solo consulta su cuenta (y las operaciones públicas). `unverified`
+ * es un `owner` con el email sin verificar: no puede publicar ni dar me gusta.
  */
 export const ACTORS = [
   'anon',
@@ -13,6 +14,7 @@ export const ACTORS = [
   'agency',
   'admin',
   'suspended',
+  'unverified',
 ] as const;
 
 export type MatrixActor = (typeof ACTORS)[number];

@@ -29,7 +29,6 @@ import type {
 import type { ChatImageStorage } from '../src/application/chat/chat-image-storage.js';
 import { chatImagePrefix, chatUploadPrefix } from '../src/application/chat/chat-paths.js';
 import type { ChatRoster, ChatSetup } from '../src/application/chat/chat-setup.js';
-import type { UploadRateLimiter } from '../src/application/chat/upload-rate-limiter.js';
 import type {
   DecisionOrigin,
   DecisionStore,
@@ -107,6 +106,7 @@ import type {
   PendingOutboxEvent,
   ProcessSummary,
 } from '../src/application/outbox/outbox.js';
+import type { RateLimitDecision, RateLimiter } from '../src/application/rate-limit/rate-limiter.js';
 import type {
   Exclusive,
   RetentionScope,
@@ -125,7 +125,6 @@ import type { CompensationTerms, CycleHome } from '../src/domain/matching/cycle.
 import type { MatchState } from '../src/domain/matching/match.js';
 import type { Report } from '../src/domain/moderation/report.js';
 import type { SearchPreferences } from '../src/domain/search-preferences/search-preferences.js';
-import { SlidingWindowRateLimiter } from '../src/infrastructure/rate-limit/sliding-window-rate-limiter.js';
 
 const DEFAULT_CREATED_AT = new Date('2026-10-01T09:00:00.000Z');
 
@@ -1416,9 +1415,26 @@ export class InMemoryBlockUnitOfWork implements BlockUnitOfWork {
   }
 }
 
-/** Limitador de ventana deslizante en memoria (el mismo adaptador real: es puro y no usa red ni reloj propio). */
-export function slidingWindowLimiter(limit: number, windowMs: number): UploadRateLimiter {
-  return new SlidingWindowRateLimiter({ limit, windowMs });
+/** Doble del puerto `RateLimiter`: ventana deslizante en memoria; el rechazado no consume cupo. */
+export class InMemoryRateLimiter implements RateLimiter {
+  private readonly hits = new Map<string, number[]>();
+
+  constructor(
+    private readonly limit: number,
+    private readonly windowMs: number,
+  ) {}
+
+  hit(key: string, at: Date): Promise<RateLimitDecision> {
+    const now = at.getTime();
+    const recent = (this.hits.get(key) ?? []).filter((time) => time > now - this.windowMs);
+    const oldest = recent[0];
+    if (recent.length >= this.limit && oldest !== undefined) {
+      const waitMs = oldest + this.windowMs - now;
+      return Promise.resolve({ allowed: false, retryAfterSeconds: Math.ceil(waitMs / 1000) });
+    }
+    this.hits.set(key, [...recent, now]);
+    return Promise.resolve({ allowed: true, remaining: this.limit - recent.length - 1 });
+  }
 }
 
 /** Fila de un match tal como la purga de retención la ve. */
@@ -1434,6 +1450,8 @@ export interface RetentionMatchRow {
 export class InMemoryRetentionUnitOfWork implements RetentionUnitOfWork {
   readonly matches: RetentionMatchRow[] = [];
   waitlistRows = 0;
+  /** Instantes de las entradas de los límites de peticiones. */
+  readonly rateLimitHits: Date[] = [];
   locked = false;
 
   constructor(private readonly audit: InMemoryAuditLog) {}
@@ -1470,6 +1488,14 @@ export class InMemoryRetentionUnitOfWork implements RetentionUnitOfWork {
         deleteAll: () => {
           const deleted = this.waitlistRows;
           this.waitlistRows = 0;
+          return Promise.resolve(deleted);
+        },
+      },
+      rateLimits: {
+        deleteOlderThan: (cutoff) => {
+          const kept = this.rateLimitHits.filter((at) => at >= cutoff);
+          const deleted = this.rateLimitHits.length - kept.length;
+          this.rateLimitHits.splice(0, this.rateLimitHits.length, ...kept);
           return Promise.resolve(deleted);
         },
       },

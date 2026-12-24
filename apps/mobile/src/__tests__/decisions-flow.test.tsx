@@ -133,6 +133,49 @@ describe('Me gusta desde una vivienda propia', () => {
     expect(await cardWith('Zona 1')).toBeTruthy();
   });
 
+  describe('sin email verificado', () => {
+    async function likeUnverified() {
+      const opened = await openExplore();
+      opened.backend.emailVerified = false;
+      await cardWith('Zona 1');
+      await fireEvent.press(button(a.like));
+      return opened;
+    }
+
+    it('Scenario: La app explica el motivo - la tarjeta vuelve y se pide confirmar el email con las acciones del banner', async () => {
+      const { backend } = await likeUnverified();
+
+      expect(await screen.findByText(es.auth.verify.required)).toBeTruthy();
+      expect(await cardWith('Zona 1')).toBeTruthy();
+      expect(button(es.auth.verify.resend)).toBeTruthy();
+      expect(button(es.auth.verify.refresh)).toBeTruthy();
+      expect(screen.queryByRole('header', { name: d.publishSheet.title })).toBeNull();
+      expect(backend.decisions.actions).toEqual([]);
+    });
+
+    it('«Reenviar enlace» pide el reenvío del enlace de verificación', async () => {
+      const { auth } = await likeUnverified();
+
+      await fireEvent.press(await screen.findByRole('button', { name: es.auth.verify.resend }));
+
+      expect(await screen.findByText(es.auth.verify.resent)).toBeTruthy();
+      expect(auth.verificationEmailsSent).toBe(1);
+    });
+
+    it('con el email ya verificado, el siguiente me gusta se registra y el aviso desaparece', async () => {
+      const { backend } = await likeUnverified();
+      await screen.findByText(es.auth.verify.required);
+
+      backend.emailVerified = true;
+      await fireEvent.press(button(a.like));
+
+      await waitFor(() => {
+        expect(likes(backend)).toHaveLength(2);
+      });
+      expect(screen.queryByText(es.auth.verify.required)).toBeNull();
+    });
+  });
+
   it('Scenario: Undécimo me gusta del día - la tarjeta vuelve, dice cuándo podrá seguir y deja descartar', async () => {
     const cards = zoneCards(4);
     const { backend } = await openExplore({ cards });

@@ -6,7 +6,7 @@ import {
   InMemoryChatSetup,
   InMemoryMatchReader,
   InMemoryOutbox,
-  slidingWindowLimiter,
+  InMemoryRateLimiter,
   StubImageProcessor,
 } from '../../../test/fakes.js';
 import {
@@ -95,7 +95,7 @@ function setup(record: MatchRecord = match(), now: () => Date = () => NOW) {
     images,
     outbox,
     onEnqueueError: (error) => enqueueErrors.push(error),
-    uploadLimiter: slidingWindowLimiter(UPLOADS_PER_HOUR, HOUR_MS),
+    uploadLimiter: new InMemoryRateLimiter(UPLOADS_PER_HOUR, HOUR_MS),
     clock: { now },
     ids: { next: () => `id-${String(++sequence)}` },
   });

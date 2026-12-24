@@ -4,13 +4,14 @@ import type {
   Exclusive,
   ExpiredChat,
   ExpiredChatStore,
+  RateLimitPurgeStore,
   RetentionScope,
   RetentionUnitOfWork,
   WaitlistPurgeStore,
 } from '../../../application/retention/retention-purge.js';
 import type { Database, Executor } from './database.js';
 import { DrizzleAuditLog } from './drizzle-audit-log.js';
-import { matches, waitlist } from './schema.js';
+import { matches, rateLimitHits, waitlist } from './schema.js';
 
 /** Clave del bloqueo consultivo de la purga de retención: solo una instancia purga a la vez. */
 export const RETENTION_LOCK_KEY = 7_203_011;
@@ -49,6 +50,19 @@ export class DrizzleWaitlistPurge implements WaitlistPurgeStore {
   }
 }
 
+/** Borrado de las entradas caducadas de los límites de peticiones. */
+export class DrizzleRateLimitPurge implements RateLimitPurgeStore {
+  constructor(private readonly db: Executor) {}
+
+  async deleteOlderThan(cutoff: Date): Promise<number> {
+    const deleted = await this.db
+      .delete(rateLimitHits)
+      .where(lt(rateLimitHits.at, cutoff))
+      .returning({ keyHash: rateLimitHits.keyHash });
+    return deleted.length;
+  }
+}
+
 /**
  * Una transacción de PostgreSQL con `pg_try_advisory_xact_lock`: el bloqueo vive lo que la
  * transacción (no queda colgado de una conexión del pool) y, si otra instancia lo tiene, no se
@@ -66,6 +80,7 @@ export class DrizzleRetentionUnitOfWork implements RetentionUnitOfWork {
       const value = await work({
         chats: new DrizzleExpiredChats(tx),
         waitlist: new DrizzleWaitlistPurge(tx),
+        rateLimits: new DrizzleRateLimitPurge(tx),
         audit: new DrizzleAuditLog(tx),
       });
       return { ran: true, value } as const;

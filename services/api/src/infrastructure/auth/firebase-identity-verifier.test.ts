@@ -1,5 +1,5 @@
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { InvalidTokenError } from '../../application/auth/identity-verifier.js';
 import { FirebaseIdentityVerifier } from './firebase-identity-verifier.js';
@@ -29,6 +29,34 @@ describe('FirebaseIdentityVerifier', () => {
       email: 'ana@example.com',
       emailVerified: true,
     });
+  });
+
+  it('no pide comprobar la revocación salvo que se le pida', async () => {
+    const verifyIdToken = vi.fn(() => Promise.resolve({ uid: 'uid-1' } as DecodedIdToken));
+    const verifier = new FirebaseIdentityVerifier({ verifyIdToken });
+
+    await verifier.verify('token');
+    await verifier.verify('token', { checkRevoked: false });
+
+    expect(verifyIdToken).toHaveBeenNthCalledWith(1, 'token', false);
+    expect(verifyIdToken).toHaveBeenNthCalledWith(2, 'token', false);
+  });
+
+  it('comprueba la revocación de la sesión cuando se le pide', async () => {
+    const verifyIdToken = vi.fn(() => Promise.resolve({ uid: 'uid-1' } as DecodedIdToken));
+    const verifier = new FirebaseIdentityVerifier({ verifyIdToken });
+
+    await verifier.verify('token', { checkRevoked: true });
+
+    expect(verifyIdToken).toHaveBeenCalledWith('token', true);
+  });
+
+  it('una sesión revocada es un token inválido', async () => {
+    const verifier = verifierThatFails(firebaseError('auth/id-token-revoked'));
+
+    await expect(verifier.verify('token', { checkRevoked: true })).rejects.toBeInstanceOf(
+      InvalidTokenError,
+    );
   });
 
   it('una identidad sin email lo deja indefinido y sin verificar', async () => {

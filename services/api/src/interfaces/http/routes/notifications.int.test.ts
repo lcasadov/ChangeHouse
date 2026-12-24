@@ -6,7 +6,7 @@ import {
   emulatorAvailable,
   type EmulatorUser,
   signUp,
-  verifyEmail,
+  unverifyEmail,
 } from '../../../../test/auth-emulator.js';
 import { firestoreAvailable } from '../../../../test/firestore-emulator.js';
 import { openSql, testConfig } from '../../../../test/fixtures.js';
@@ -331,7 +331,9 @@ describe.skipIf(!emulatorAvailable() || !firestoreAvailable())(
       const beto = await registered('Beto');
       const betoHome = await home(beto, 'Leganés', POINTS.leganes, 212_000);
       await search(beto, SEARCH_GETAFE);
-      await verifyEmail(ana);
+      // Las cuentas nacen verificadas (publicar y dar me gusta lo exigen); el token de Beto ya lo
+      // lleva, y el aviso depende del estado actual de la cuenta en Auth
+      await unverifyEmail(beto);
       await call(beto, 'POST', '/v1/me/likes', { fromHomeId: betoHome, targetHomeId: anaHome });
 
       const created = await call(ana, 'POST', '/v1/me/likes', {
@@ -350,7 +352,7 @@ describe.skipIf(!emulatorAvailable() || !firestoreAvailable())(
 
     it('Scenario: Email de match cerrado - al retirarse, los participantes verificados reciben el aviso de cierre', async () => {
       const { ana, beto, matchId } = await pair();
-      await verifyEmail(beto);
+      await unverifyEmail(ana);
       email.sent.length = 0;
 
       await call(ana, 'POST', `/v1/matches/${matchId}/withdraw`);

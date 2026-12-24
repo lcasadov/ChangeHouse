@@ -132,6 +132,8 @@ export function createFirebaseAuthService(auth: Auth): AuthService {
       const { currentUser } = auth;
       if (!currentUser) return;
       await translating(() => reload(currentUser));
+      // El claim `email_verified` viaja en el ID token: sin renovarlo, la API seguiría viendo el viejo
+      await translating(() => currentUser.getIdToken(true));
       // `reload` no dispara onAuthStateChanged: se avisa aquí del nuevo estado
       for (const listener of listeners) listener(toAuthUser(currentUser));
     },

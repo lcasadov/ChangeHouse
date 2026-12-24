@@ -29,7 +29,14 @@ info:
       existencia (viviendas no publicadas ajenas, matches de otros).
     - **Cuenta suspendida** por un admin: toda operación autenticada responde
       **403** con `code: ACCOUNT_SUSPENDED`, salvo `getMe` (que lo indica con
-      `suspended: true`) y `exportMyData`. Las operaciones públicas no cambian.
+      `suspended: true`), `exportMyData` y `deleteMe`. Las operaciones públicas no cambian.
+    - **Email sin verificar**: `submitHome` y `likeHome` responden **403** con
+      `code: EMAIL_NOT_VERIFIED` si el email de la cuenta no está verificado. Una
+      cuenta suspendida recibe antes `ACCOUNT_SUSPENDED`. El resto de operaciones
+      no lo exigen.
+    - **Sesión revocada**: las operaciones `admin*`, `exportMyData` y `deleteMe`
+      comprueban además que la sesión no se haya revocado y responden **401** si lo
+      está. En el resto, un token revocado sigue valiendo hasta que caduca.
     - Errores en `application/problem+json` (RFC 9457) con `correlationId`.
       Nunca trazas, consultas SQL ni nombres de tabla.
     - Correlación: toda petición admite la cabecera `X-Correlation-Id` (letras,
@@ -327,6 +334,9 @@ paths:
         `errors`. Una vivienda protegida (`VPPB`, `VPPL`, `VPO`) sin `vppQualificationDate`
         responde antes 400 con `code: VPP_QUALIFICATION_DATE_REQUIRED` y `errors` en
         `vppQualificationDate` (RF-14).
+
+        Exige el email verificado: si no lo está, 403 con `code: EMAIL_NOT_VERIFIED` y la vivienda
+        sigue en borrador.
       x-roles: [resourceOwner]
       responses:
         '200':
@@ -336,6 +346,13 @@ paths:
               schema: { $ref: '#/components/schemas/Home' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: >-
+            El email no está verificado (`code: EMAIL_NOT_VERIFIED`), o es `agency`/`admin`, o la cuenta
+            está suspendida (`code: ACCOUNT_SUSPENDED`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
@@ -670,7 +687,10 @@ paths:
         repetido responde 409 antes de contar contra el límite; deshacer un me gusta
         devuelve el cupo.
 
-        Errores: 403 (`seeker`, `agency`, `admin`); 404 si `fromHomeId` es ajeno o
+        Exige el email verificado: si no lo está, 403 con `code: EMAIL_NOT_VERIFIED` y no se guarda
+        la decisión.
+
+        Errores: 403 (`seeker`, `agency`, `admin`, o email sin verificar); 404 si `fromHomeId` es ajeno o
         inexistente, o si el destino es propio, no está publicado o no existe (no se
         distinguen); 409 con `code` `HOME_NOT_PUBLISHED` (el origen es propio pero no
         está publicado) o `LIKE_EXISTS` (ya existía el me gusta); 429 con `code`
@@ -696,7 +716,9 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: El usuario no tiene vivienda publicada (`seeker`, RN-01) o es `agency`/`admin`
+          description: >-
+            El usuario no tiene vivienda publicada (`seeker`, RN-01), es `agency`/`admin`, no ha verificado
+            su email (`code: EMAIL_NOT_VERIFIED`) o la cuenta está suspendida (`code: ACCOUNT_SUSPENDED`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -1500,7 +1522,8 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     Forbidden:
       description: >-
-        Autenticado, pero sin el rol requerido, o con la cuenta suspendida (`code: ACCOUNT_SUSPENDED`)
+        Autenticado, pero sin el rol requerido, con la cuenta suspendida (`code: ACCOUNT_SUSPENDED`) o,
+        en `submitHome` y `likeHome`, sin el email verificado (`code: EMAIL_NOT_VERIFIED`)
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

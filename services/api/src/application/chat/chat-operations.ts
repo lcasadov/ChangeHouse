@@ -15,11 +15,11 @@ import { MAX_ORIGINAL_BYTES } from '../home/photo-operations.js';
 import type { IdGenerator } from '../id-generator.js';
 import type { MatchReader, MatchRecord } from '../matching/matching-repository.js';
 import { MESSAGE_SENT, type OutboxWriter } from '../outbox/outbox.js';
+import type { RateLimiter } from '../rate-limit/rate-limiter.js';
 import type { ChatChannel, ChatMessageRecord } from './chat-channel.js';
 import type { ChatImageStorage } from './chat-image-storage.js';
 import { chatImagePath, chatUploadPath } from './chat-paths.js';
 import type { ChatSetup } from './chat-setup.js';
-import type { UploadRateLimiter } from './upload-rate-limiter.js';
 
 /** Vigencia de la URL firmada de subida y de la de lectura de una imagen del chat. */
 const IMAGE_URL_MINUTES = 15;
@@ -36,7 +36,7 @@ export interface ChatDeps {
   storage: ChatImageStorage;
   images: ImageProcessor;
   /** Límite de subidas de imágenes por usuario y hora (30). */
-  uploadLimiter: UploadRateLimiter;
+  uploadLimiter: RateLimiter;
   clock: Clock;
   ids: IdGenerator;
 }
@@ -122,7 +122,7 @@ async function createChatImageUpload(
 ): Promise<ChatImageUploadView> {
   await writableMatch(deps, userId, matchId);
   // Tras validar el match: una petición rechazada por su estado no gasta cupo
-  const decision = deps.uploadLimiter.hit(userId, deps.clock.now());
+  const decision = await deps.uploadLimiter.hit(userId, deps.clock.now());
   if (!decision.allowed) throw new ChatImageRateLimitError(decision.retryAfterSeconds);
   const uploadId = deps.ids.next();
   const expiresAt = new Date(deps.clock.now().getTime() + IMAGE_URL_MINUTES * MS_PER_MINUTE);

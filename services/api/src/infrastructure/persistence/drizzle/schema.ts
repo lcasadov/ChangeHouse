@@ -538,3 +538,17 @@ export const userBlocks = pgTable(
     index('user_blocks_blocked_idx').on(table.blockedId, table.blockerId),
   ],
 );
+
+/**
+ * Peticiones contadas por los límites de la API, compartidas entre instancias. `key_hash` es el
+ * SHA-256 de `<ámbito>:<clave>`: nunca se guarda la IP ni el identificador de la cuenta en claro.
+ * La tarea de retención borra las entradas de más de 24 horas.
+ */
+export const rateLimitHits = pgTable(
+  'rate_limit_hits',
+  {
+    keyHash: text('key_hash').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('rate_limit_hits_key_at_idx').on(table.keyHash, table.at)],
+);

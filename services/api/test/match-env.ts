@@ -29,6 +29,7 @@ export function matchEnv(records: MatchRecord[]) {
     photos,
     storage: new InMemoryPhotoStorage(),
     units,
+    audit,
     clock: { now: () => MATCH_NOW },
     ids: { next: () => `evento-${String(++sequence)}` },
   });

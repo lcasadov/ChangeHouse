@@ -46,6 +46,10 @@ beforeAll(async () => {
       users: new DrizzleUserDirectory(db),
       audit: new DrizzleAuditReader(db),
       waitlist: new DrizzleWaitlistReader(db),
+      // La auditoría de lecturas se prueba con la base real en admin-read-audit.int.test.ts; aquí el
+      // principal de prueba no es una cuenta guardada y su entrada incumpliría la clave foránea
+      auditLog: { record: () => Promise.resolve() },
+      clock: { now: () => new Date() },
     }),
   });
   await app.ready();

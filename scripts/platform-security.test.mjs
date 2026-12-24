@@ -96,6 +96,43 @@ test('bootstrap.sh: lectura pública sin listado y ciclo de vida de un día', ()
   assert.match(code, /--public-access-prevention/);
 });
 
+test('bootstrap.sh: permisos mínimos de las cuentas de servicio y servicio api público', () => {
+  const code = read('infra/gcp/bootstrap.sh')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('#'))
+    .join('\n');
+  // Nada de run.admin ni serviceAccountUser a nivel de proyecto
+  assert.doesNotMatch(code, /roles\/run\.admin/);
+  const projectRoles = [...code.matchAll(/for ROLE in ([^;]*); do/g)].map((m) => m[1]).join(' ');
+  assert.doesNotMatch(projectRoles, /roles\/iam\.serviceAccountUser/);
+  assert.match(projectRoles, /roles\/run\.developer/);
+  // serviceAccountUser acotado a la cuenta de la API
+  assert.match(
+    code,
+    /gcloud iam service-accounts add-iam-policy-binding "\$API_SA"[^\n]*\\\n\s*--member="serviceAccount:\$\{DEPLOY_SA\}" --role=roles\/iam\.serviceAccountUser/,
+  );
+  // Rol propio para FCM, sin el administrador
+  assert.doesNotMatch(code, /roles\/firebasecloudmessaging\.admin/);
+  assert.match(code, /gcloud iam roles (describe|create) fcmSender/);
+  assert.match(code, /--permissions=cloudmessaging\.messages\.create(?![\w.,])/);
+  assert.match(code, /projects\/\$\{PROJECT\}\/roles\/fcmSender/);
+  // Servicio api creado de antemano y público mediante run.invoker
+  assert.match(code, /gcloud run services describe api/);
+  assert.match(
+    code,
+    /gcloud run deploy api[\s\S]*--image=us-docker\.pkg\.dev\/cloudrun\/container\/hello/,
+  );
+  assert.match(code, /--service-account="\$API_SA"/);
+  assert.match(
+    code,
+    /gcloud run services add-iam-policy-binding api[\s\S]*--member=allUsers --role=roles\/run\.invoker/,
+  );
+});
+
+test('deploy.yml no abre el servicio con --allow-unauthenticated', () => {
+  assert.doesNotMatch(deploy, /--allow-unauthenticated/);
+});
+
 test('.dockerignore excluye secretos y el historial', () => {
   const lines = read('.dockerignore')
     .split('\n')

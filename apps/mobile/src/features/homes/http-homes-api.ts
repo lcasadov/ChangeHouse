@@ -14,6 +14,7 @@ type Problem = components['schemas']['Problem'];
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
@@ -39,6 +40,8 @@ const BUSINESS_KINDS: Record<
 /** Una vivienda protegida sin fecha de calificación: 400, pero es un dato que falta por rellenar. */
 const VPP_QUALIFICATION_DATE_REQUIRED = 'VPP_QUALIFICATION_DATE_REQUIRED';
 
+const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
+
 const IMAGE_PROCESSING_BUSY = 'IMAGE_PROCESSING_BUSY';
 
 const CONFLICT_KINDS: Record<string, 'photo-limit' | 'min-photos' | 'too-many-pending'> = {
@@ -54,6 +57,9 @@ function failureOf(status: number, problem: Problem | undefined): HomesApiError 
   if (status === UNAUTHORIZED) return new HomesApiError('unauthorized');
   if (status === BAD_REQUEST && problem?.code === VPP_QUALIFICATION_DATE_REQUIRED) {
     return new HomesApiError('incomplete', fieldsOf(problem));
+  }
+  if (status === FORBIDDEN && problem?.code === EMAIL_NOT_VERIFIED) {
+    return new HomesApiError('email-not-verified');
   }
   if (status === NOT_FOUND) return new HomesApiError('not-found');
   if (status === CONFLICT)

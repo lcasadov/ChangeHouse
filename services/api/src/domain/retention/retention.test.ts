@@ -1,9 +1,15 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { addMonths, isWaitlistPurgeDue, retentionCutoff } from './retention.js';
+import { addMonths, isWaitlistPurgeDue, rateLimitCutoff, retentionCutoff } from './retention.js';
 
 const at = (iso: string) => new Date(iso);
+
+describe('rateLimitCutoff', () => {
+  it('las entradas de los límites de peticiones se conservan 24 horas', () => {
+    expect(rateLimitCutoff(at('2026-10-30T10:00:00.000Z'))).toEqual(at('2026-10-29T10:00:00.000Z'));
+  });
+});
 
 describe('addMonths', () => {
   it('suma y resta meses naturales conservando el día y la hora', () => {

@@ -43,8 +43,11 @@ function call(user: EmulatorUser, method: 'GET' | 'POST' | 'PATCH', url: string,
 }
 
 /** Persona con cuenta en Firebase y dada de alta en ChangeHouse. */
-async function registered(assignedRole?: 'agency' | 'admin'): Promise<EmulatorUser> {
-  const user = await signUp();
+async function registered(
+  assignedRole?: 'agency' | 'admin',
+  verified = true,
+): Promise<EmulatorUser> {
+  const user = await signUp(undefined, { verified });
   const response = await app.inject({
     method: 'PUT',
     url: '/v1/me',
@@ -402,6 +405,28 @@ describe.skipIf(!emulatorAvailable())('viviendas con tokens reales', () => {
   });
 
   describe('submitHome', () => {
+    it('Scenario: Publicar sin email verificado - 403 EMAIL_NOT_VERIFIED y la vivienda sigue en borrador', async () => {
+      const user = await registered(undefined, false);
+      const { id } = await createHome(user, COMPLETE);
+      await addReadyPhotos(id);
+
+      const response = await call(user, 'POST', `/v1/homes/${String(id)}/submit`);
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+      const [row] = await sql<{ status: string }[]>`SELECT status FROM homes`;
+      expect(row?.status).toBe('draft');
+    });
+
+    it('Scenario: Preparar un borrador sin verificar - crear y editar el borrador no exige el email verificado', async () => {
+      const user = await registered(undefined, false);
+
+      const { id } = await createHome(user);
+      const edited = await call(user, 'PATCH', `/v1/homes/${String(id)}`, { bedrooms: 2 });
+
+      expect(edited.statusCode).toBe(200);
+    });
+
     it('Scenario: Envío de una ficha completa - pasa a published y «Mis casas» lo refleja', async () => {
       const user = await registered();
       const { id } = await createHome(user, COMPLETE);

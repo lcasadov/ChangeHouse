@@ -16,7 +16,7 @@ import { type FieldError, ValidationFailedError } from '../problem.js';
 import { accountId, type PageParams, parsePage, uuidOr404, validated } from './request-helpers.js';
 
 export interface AdminHomeRouteOptions {
-  adminListHomes: (query: AdminHomesQuery) => Promise<AdminHomesPage>;
+  adminListHomes: (adminId: string, query: AdminHomesQuery) => Promise<AdminHomesPage>;
   adminModerateHome: (adminId: string, homeId: string, input: ModerationInput) => Promise<HomeView>;
 }
 
@@ -50,7 +50,7 @@ export function adminHomeRoutes(options: AdminHomeRouteOptions): FastifyPluginCa
     app.get<{ Querystring: ListQuery }>(
       '/admin/homes',
       { config: { operationId: 'adminListHomes' } },
-      (request) => options.adminListHomes(parseListQuery(request.query)),
+      (request) => options.adminListHomes(accountId(request), parseListQuery(request.query)),
     );
 
     app.post<{ Params: { homeId: string } }>(

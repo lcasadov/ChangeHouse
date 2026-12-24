@@ -1,5 +1,5 @@
 import { validateWaitlistInput } from '@changehouse/shared';
-import rateLimit from '@fastify/rate-limit';
+import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import type { FastifyPluginAsync } from 'fastify';
 
 import type { JoinWaitlistCommand } from '../../../application/waitlist/join-waitlist.js';
@@ -9,6 +9,8 @@ export interface WaitlistRouteOptions {
   joinWaitlist: (command: JoinWaitlistCommand) => Promise<unknown>;
   /** Altas permitidas por origen (IP) en cada ventana. */
   rateLimit: { max: number; windowSeconds: number };
+  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
+  rateLimitStore?: FastifyRateLimitStoreCtor;
 }
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -20,6 +22,7 @@ export function waitlistRoutes(options: WaitlistRouteOptions): FastifyPluginAsyn
     // Con `global: false` el límite solo rige en las rutas que lo piden
     await app.register(rateLimit, {
       global: false,
+      ...(options.rateLimitStore ? { store: options.rateLimitStore } : {}),
       // Se lanza como error para que lo traduzca el manejador único de Problem
       errorResponseBuilder: () =>
         Object.assign(new Error('Rate limit exceeded'), { statusCode: TOO_MANY_REQUESTS }),
