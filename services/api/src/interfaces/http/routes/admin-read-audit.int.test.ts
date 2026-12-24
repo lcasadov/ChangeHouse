@@ -108,7 +108,7 @@ describe.skipIf(!emulatorAvailable())('auditoría de las consultas del panel con
   it('Scenario: Consultas sin datos personales - métricas y auditoría no dejan entrada', async () => {
     const admin = await registered('admin');
 
-    const metrics = await call(admin, '/v1/admin/metrics');
+    const metrics = await call(admin, '/v1/admin/metrics?from=2026-10-01&to=2026-10-31');
     const audit = await call(admin, '/v1/admin/audit-log');
 
     expect([metrics.statusCode, audit.statusCode]).toEqual([200, 200]);
