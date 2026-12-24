@@ -1,0 +1,134 @@
+{
+  "tracker": "github-issues",
+  "change": "add-landing-photo-journey",
+  "sprint": {
+    "path": "",
+    "created": false
+  },
+  "epic": {
+    "capability": "landing",
+    "id": 18,
+    "reused": true
+  },
+  "related_epics": [],
+  "feature": {
+    "id": 474,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Presentación de la propuesta de valor",
+      "id": 475,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Recorrido fotográfico de la portada",
+      "id": 476,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Navegación accesible del recorrido",
+      "id": 477,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Control del movimiento y alternativas al recorrido",
+      "id": 478,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Fotografías del recorrido",
+      "id": 479,
+      "reused": false,
+      "prio": "P2"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 480,
+      "parent": 479,
+      "state": "open"
+    },
+    {
+      "key": "D1",
+      "id": 481,
+      "parent": 479,
+      "state": "open"
+    },
+    {
+      "key": "T2",
+      "id": 482,
+      "parent": 476,
+      "state": "open"
+    },
+    {
+      "key": "F1",
+      "id": 483,
+      "parent": 476,
+      "state": "open"
+    },
+    {
+      "key": "T3",
+      "id": 484,
+      "parent": 478,
+      "state": "open"
+    },
+    {
+      "key": "F2",
+      "id": 485,
+      "parent": 478,
+      "state": "open"
+    },
+    {
+      "key": "T4",
+      "id": 486,
+      "parent": 476,
+      "state": "open"
+    },
+    {
+      "key": "F3",
+      "id": 487,
+      "parent": 475,
+      "state": "open"
+    },
+    {
+      "key": "F4",
+      "id": 488,
+      "parent": 477,
+      "state": "open"
+    },
+    {
+      "key": "F5",
+      "id": 489,
+      "parent": 478,
+      "state": "open"
+    },
+    {
+      "key": "F6",
+      "id": 490,
+      "parent": 476,
+      "state": "open"
+    },
+    {
+      "key": "D2",
+      "id": 491,
+      "parent": 475,
+      "state": "open"
+    },
+    {
+      "key": "Q1",
+      "id": 492,
+      "parent": 478,
+      "state": "open"
+    }
+  ],
+  "bugs": [],
+  "pending": [
+    "Asignar el sprint a las Stories y Tasks: el Project no tiene ninguna iteración en curso (la última, Sprint 03, terminó el 2026-11-29)."
+  ]
+}
