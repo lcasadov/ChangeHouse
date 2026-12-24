@@ -73,25 +73,25 @@
       "key": "T2",
       "id": 462,
       "parent": 388,
-      "state": "In Progress"
+      "state": "Done"
     },
     {
       "key": "B2",
       "id": 463,
       "parent": 388,
-      "state": "Todo"
+      "state": "Done"
     },
     {
       "key": "T3",
       "id": 464,
       "parent": 389,
-      "state": "In Progress"
+      "state": "Done"
     },
     {
       "key": "B3",
       "id": 465,
       "parent": 389,
-      "state": "Todo"
+      "state": "Done"
     },
     {
       "key": "T4",
@@ -109,7 +109,7 @@
       "key": "T5",
       "id": 468,
       "parent": 389,
-      "state": "Todo"
+      "state": "Done"
     },
     {
       "key": "T6",
@@ -139,7 +139,7 @@
       "key": "D2",
       "id": 473,
       "parent": 387,
-      "state": "Todo"
+      "state": "In Progress"
     }
   ],
   "bugs": [],
