@@ -667,6 +667,7 @@
     },
     "verify": {
       "banner": "Confirma tu email: te hemos enviado un enlace de verificación.",
+      "required": "Para publicar tu casa o dar me gusta necesitas confirmar tu email. Te hemos enviado un enlace de verificación.",
       "resend": "Reenviar enlace",
       "refresh": "Ya lo he confirmado",
       "resent": "Enlace enviado. Revisa tu bandeja de entrada.",

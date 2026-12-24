@@ -49,6 +49,8 @@ export type DecisionApiErrorKind =
   | 'unauthorized'
   /** El usuario no puede dar me gusta: sin vivienda publicada, agencia o administración (403). */
   | 'forbidden'
+  /** Dar me gusta exige el email verificado (403 `EMAIL_NOT_VERIFIED`). */
+  | 'email-not-verified'
   /** La vivienda de origen o la de destino ya no existe, no es la que era o no está publicada (404). */
   | 'not-found'
   /** La vivienda propia desde la que se decide ya no está publicada (409 `HOME_NOT_PUBLISHED`). */
