@@ -1,6 +1,12 @@
 import { type AssignedRole, deriveRole } from '../../domain/account/role.js';
 import type { Period } from '../../domain/admin/period.js';
 import type { HomeType } from '../../domain/waitlist/waitlist-entry.js';
+import type { Clock } from '../clock.js';
+import {
+  type AdminReadOperation,
+  type AuditLog,
+  recordAdminRead,
+} from '../moderation/audit-log.js';
 import { encodeCursor, type ModerationCursor } from '../moderation/cursor.js';
 import type { AdminUserView } from '../moderation/user-suspension.js';
 
@@ -75,6 +81,8 @@ export interface AdminPanelDeps {
   users: UserDirectory;
   audit: AuditReader;
   waitlist: WaitlistReader;
+  auditLog: AuditLog;
+  clock: Clock;
 }
 
 export interface Page<T> {
@@ -121,9 +129,9 @@ export interface AdminWaitlistQuery {
 /** Las operaciones del panel de administración, tal como las consume el transporte. */
 export interface AdminPanelOperations {
   adminGetMetrics(period: Period): Promise<ProductMetrics>;
-  adminListUsers(query: AdminUsersQuery): Promise<Page<AdminUserView>>;
+  adminListUsers(adminId: string, query: AdminUsersQuery): Promise<Page<AdminUserView>>;
   adminListAuditLog(query: AdminAuditQuery): Promise<Page<AuditEntryView>>;
-  adminListWaitlist(query: AdminWaitlistQuery): Promise<Page<WaitlistEntryView>>;
+  adminListWaitlist(adminId: string, query: AdminWaitlistQuery): Promise<Page<WaitlistEntryView>>;
   adminExportWaitlist(query: { municipality?: string }): Promise<WaitlistEntryView[]>;
 }
 
@@ -189,11 +197,25 @@ async function exportWaitlist(
 
 /** Casos de uso de consulta del panel de administración (RF-90, RF-91, RF-93, RF-101). */
 export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
+  /** Tras leer y antes de devolver: sin entrada de auditoría no salen datos. */
+  const audited = async (
+    adminId: string,
+    operation: AdminReadOperation,
+    page: Page<unknown>,
+  ): Promise<void> =>
+    recordAdminRead(deps.auditLog, {
+      adminId,
+      operation,
+      entityId: null,
+      count: page.items.length,
+      at: deps.clock.now(),
+    });
+
   return {
     adminGetMetrics: (period) => deps.metrics.read({ start: period.start, end: period.end }),
 
-    adminListUsers: async (query) =>
-      paginate(
+    adminListUsers: async (adminId, query) => {
+      const page = paginate(
         await deps.users.search({
           ...(query.q === undefined ? {} : { q: query.q }),
           ...(query.cursor ? { after: query.cursor } : {}),
@@ -202,7 +224,10 @@ export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
         query.limit,
         toUserView,
         (user) => ({ at: user.createdAt, id: user.id }),
-      ),
+      );
+      await audited(adminId, 'adminListUsers', page);
+      return page;
+    },
 
     adminListAuditLog: async (query) =>
       paginate(
@@ -215,8 +240,8 @@ export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
         (entry) => ({ at: entry.at, id: String(entry.id) }),
       ),
 
-    adminListWaitlist: async (query) =>
-      paginate(
+    adminListWaitlist: async (adminId, query) => {
+      const page = paginate(
         await deps.waitlist.list({
           ...(query.municipality === undefined ? {} : { municipality: query.municipality }),
           ...(query.cursor ? { after: query.cursor } : {}),
@@ -225,7 +250,10 @@ export function adminOperations(deps: AdminPanelDeps): AdminPanelOperations {
         query.limit,
         toWaitlistView,
         (entry) => ({ at: entry.consentAt, id: entry.id }),
-      ),
+      );
+      await audited(adminId, 'adminListWaitlist', page);
+      return page;
+    },
 
     adminExportWaitlist: (query) => exportWaitlist(deps.waitlist, query),
   };

@@ -54,7 +54,7 @@ describe('GET /admin/homes', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ items: [VIEW], nextCursor: null });
     expect(calls).toEqual([
-      { operation: 'adminListHomes', args: [{ status: 'in_review', limit: 20 }] },
+      { operation: 'adminListHomes', args: ['admin-1', { status: 'in_review', limit: 20 }] },
     ]);
   });
 
@@ -72,7 +72,7 @@ describe('GET /admin/homes', () => {
     expect(calls).toEqual([
       {
         operation: 'adminListHomes',
-        args: [{ limit: 50, cursor: { at: NOW, id: HOME_ID } }],
+        args: ['admin-1', { limit: 50, cursor: { at: NOW, id: HOME_ID } }],
       },
     ]);
   });

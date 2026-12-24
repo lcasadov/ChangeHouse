@@ -204,6 +204,61 @@ describe('getMatch', () => {
   });
 });
 
+describe('auditoría de getMatch', () => {
+  const AS_ADMIN = { userId: 'admin-1', role: 'admin' } as const;
+
+  it('Scenario: Detalle de un match ajeno - el admin deja una entrada admin.read con el id del match', async () => {
+    const { operations, audit } = setup();
+
+    await operations.getMatch(AS_ADMIN, MATCH_ID);
+
+    expect(audit.entries).toEqual([
+      {
+        actorId: 'admin-1',
+        action: 'admin.read',
+        entity: 'getMatch',
+        entityId: MATCH_ID,
+        detail: { count: 1 },
+        at: MATCH_NOW,
+      },
+    ]);
+  });
+
+  it('Scenario: Sin auditoría no hay datos - si no se puede guardar, la consulta falla', async () => {
+    const { operations, audit } = setup();
+    audit.failWith = new Error('auditoría caída');
+
+    await expect(operations.getMatch(AS_ADMIN, MATCH_ID)).rejects.toThrow('auditoría caída');
+  });
+
+  it('un participante que consulta su propio match no deja entrada', async () => {
+    const { operations, audit } = setup();
+
+    await operations.getMatch(AS_ANA, MATCH_ID);
+
+    expect(audit.entries).toEqual([]);
+  });
+
+  it('un admin que participa en el match no deja entrada', async () => {
+    const { operations, audit } = setup();
+
+    await operations.getMatch({ userId: ME, role: 'admin' }, MATCH_ID);
+
+    expect(audit.entries).toEqual([]);
+  });
+
+  it('un match inexistente o ajeno para un no admin no deja entrada', async () => {
+    const { operations, audit } = setup();
+
+    await expect(operations.getMatch(AS_ADMIN, 'no-existe')).rejects.toThrow(MatchNotFoundError);
+    await expect(
+      operations.getMatch({ userId: 'user-stranger', role: 'owner' }, MATCH_ID),
+    ).rejects.toThrow(MatchNotFoundError);
+
+    expect(audit.entries).toEqual([]);
+  });
+});
+
 describe('confirmMatch', () => {
   it('Scenario: Primera confirmación - su estado pasa a confirmed y el match sigue open', async () => {
     const { operations, reader, units } = setup();

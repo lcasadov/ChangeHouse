@@ -8,7 +8,7 @@ import type { Clock } from '../clock.js';
 import type { HomeRepository } from '../home/home-repository.js';
 import type { IdGenerator } from '../id-generator.js';
 import { MATCH_CLOSED } from '../outbox/outbox.js';
-import type { AuditAction } from './audit-log.js';
+import { type AuditAction, type AuditLog, recordAdminRead } from './audit-log.js';
 import type { BlockScope, BlockUnitOfWork } from './block-repository.js';
 import { encodeCursor, type ModerationCursor } from './cursor.js';
 import {
@@ -25,6 +25,7 @@ import type { UnitOfWork } from './unit-of-work.js';
 export interface ReportDeps {
   reports: ReportRepository;
   units: UnitOfWork;
+  audit: AuditLog;
   homes: Pick<HomeRepository, 'findById'>;
   users: Pick<UserRepository, 'findById'>;
   blockUnits: BlockUnitOfWork;
@@ -208,6 +209,7 @@ async function closeSharedMatches(
 
 async function adminListReports(
   deps: ReportDeps,
+  adminId: string,
   query: AdminReportsQuery,
 ): Promise<AdminReportsPage> {
   // Una más de las pedidas: si llega, hay otra página
@@ -220,6 +222,13 @@ async function adminListReports(
   const last = page.at(-1);
   const nextCursor =
     found.length > query.limit && last ? encodeCursor({ at: last.createdAt, id: last.id }) : null;
+  await recordAdminRead(deps.audit, {
+    adminId,
+    operation: 'adminListReports',
+    entityId: null,
+    count: page.length,
+    at: deps.clock.now(),
+  });
   return { items: page.map(toView), nextCursor };
 }
 
@@ -248,7 +257,8 @@ export function reportOperations(deps: ReportDeps) {
   return {
     createReport: (reporterId: string, input: ReportInput) => createReport(deps, reporterId, input),
     blockUser: (blockerId: string, blockedId: string) => blockUser(deps, blockerId, blockedId),
-    adminListReports: (query: AdminReportsQuery) => adminListReports(deps, query),
+    adminListReports: (adminId: string, query: AdminReportsQuery) =>
+      adminListReports(deps, adminId, query),
     adminResolveReport: (adminId: string, reportId: string, input: ReportResolutionInput) =>
       adminResolveReport(deps, adminId, reportId, input),
   };

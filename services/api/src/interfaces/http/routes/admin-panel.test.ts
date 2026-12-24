@@ -144,7 +144,7 @@ describe('GET /admin/users', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ items: [], nextCursor: 'siguiente' });
-    expect(calls['users']).toEqual([[{ q: 'ana@', limit: 20 }]]);
+    expect(calls['users']).toEqual([['admin-1', { q: 'ana@', limit: 20 }]]);
   });
 
   it('un texto vacío equivale a no buscar; entiende cursor y límite', async () => {
@@ -153,7 +153,7 @@ describe('GET /admin/users', () => {
 
     await get(app, `/v1/admin/users?q=&limit=5&cursor=${cursor}`);
 
-    expect(calls['users']).toEqual([[{ cursor: { at: AT, id: USER_ID }, limit: 5 }]]);
+    expect(calls['users']).toEqual([['admin-1', { cursor: { at: AT, id: USER_ID }, limit: 5 }]]);
   });
 
   it.each([`q=${'a'.repeat(201)}`, 'limit=0', 'limit=51', 'cursor=basura'])(
@@ -221,7 +221,7 @@ describe('GET /admin/waitlist', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
     expect(response.json()).toEqual({ items: [ENTRY], nextCursor: null });
-    expect(calls['waitlist']).toEqual([[{ municipality: 'Getafe', limit: 5 }]]);
+    expect(calls['waitlist']).toEqual([['admin-1', { municipality: 'Getafe', limit: 5 }]]);
     expect(calls['export']).toEqual([]);
   });
 

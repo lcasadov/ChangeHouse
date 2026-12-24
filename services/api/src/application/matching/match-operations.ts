@@ -13,6 +13,7 @@ import { type HomePublicView, toHomePublicView, toPhotoViews } from '../home/hom
 import type { PhotoRepository } from '../home/photo-repository.js';
 import type { PhotoStorage } from '../home/photo-storage.js';
 import type { IdGenerator } from '../id-generator.js';
+import { type AuditLog, recordAdminRead } from '../moderation/audit-log.js';
 import { encodeCursor, type ModerationCursor } from '../moderation/cursor.js';
 import { MATCH_CLOSED, MATCH_CONFIRMED } from '../outbox/outbox.js';
 import type { MatchUnitOfWork } from './match-unit-of-work.js';
@@ -30,6 +31,7 @@ export interface MatchDeps {
   photos: PhotoRepository;
   storage: Pick<PhotoStorage, 'publicUrl'>;
   units: MatchUnitOfWork;
+  audit: AuditLog;
   clock: Clock;
   ids: IdGenerator;
 }
@@ -111,7 +113,17 @@ async function getMatch(
 
   const base = toMatchView(match);
   const homes = await homesOf(deps, match);
-  if (!participates) return { ...base, homes };
+  if (!participates) {
+    // Un admin ajeno al match: la lectura deja rastro antes de devolver nada
+    await recordAdminRead(deps.audit, {
+      adminId: viewer.userId,
+      operation: 'getMatch',
+      entityId: matchId,
+      count: 1,
+      at: deps.clock.now(),
+    });
+    return { ...base, homes };
+  }
 
   // Cerrado, o retirado el solicitante: ni se descifran direcciones ni se leen teléfonos
   if (!isContactVisibleTo(match, viewer.userId)) {

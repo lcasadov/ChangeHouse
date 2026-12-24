@@ -53,6 +53,7 @@ import {
   DrizzleUserDirectory,
   DrizzleWaitlistReader,
 } from './infrastructure/persistence/drizzle/drizzle-admin-readers.js';
+import { DrizzleAuditLog } from './infrastructure/persistence/drizzle/drizzle-audit-log.js';
 import { DrizzleBlockUnitOfWork } from './infrastructure/persistence/drizzle/drizzle-block-unit-of-work.js';
 import { DrizzleChatMemberships } from './infrastructure/persistence/drizzle/drizzle-chat-memberships.js';
 import { DrizzleChatSetup } from './infrastructure/persistence/drizzle/drizzle-chat-setup.js';
@@ -187,11 +188,13 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     clock: systemClock,
     ids: uuidV7Generator,
   });
+  const auditLog = new DrizzleAuditLog(database.db);
   const adminHomes = moderationOperations({
     units: new DrizzleUnitOfWork(database.db, cipher),
     homes: homeRepository,
     photos: photoRepository,
     storage: photoStorage,
+    audit: auditLog,
     clock: systemClock,
   });
   const adminUsers = userSuspensionOperations({
@@ -204,6 +207,8 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     users: new DrizzleUserDirectory(database.db),
     audit: new DrizzleAuditReader(database.db),
     waitlist: new DrizzleWaitlistReader(database.db),
+    auditLog,
+    clock: adapters.clock ?? systemClock,
   });
   const preferencesRepository = new DrizzleSearchPreferencesRepository(database.db);
   const searchPreferences = searchPreferencesOperations({
@@ -235,6 +240,7 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     photos: photoRepository,
     storage: photoStorage,
     units: new DrizzleMatchUnitOfWork(database.db),
+    audit: auditLog,
     clock: adapters.clock ?? systemClock,
     ids: uuidV7Generator,
   });
@@ -280,6 +286,7 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
   const reportOps = reportOperations({
     reports: new DrizzleReportRepository(database.db),
     units: new DrizzleUnitOfWork(database.db, cipher),
+    audit: auditLog,
     homes: homeRepository,
     users,
     blockUnits: new DrizzleBlockUnitOfWork(database.db),

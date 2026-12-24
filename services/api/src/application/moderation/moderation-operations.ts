@@ -7,7 +7,7 @@ import type { HomeRepository } from '../home/home-repository.js';
 import { type HomeView, toAdminHomeView, toPhotoViews } from '../home/home-views.js';
 import type { PhotoRepository } from '../home/photo-repository.js';
 import type { PhotoStorage } from '../home/photo-storage.js';
-import type { AuditAction } from './audit-log.js';
+import { type AuditAction, type AuditLog, recordAdminRead } from './audit-log.js';
 import { encodeCursor, type ModerationCursor } from './cursor.js';
 import type { UnitOfWork } from './unit-of-work.js';
 
@@ -16,6 +16,7 @@ export interface ModerationDeps {
   homes: HomeRepository;
   photos: PhotoRepository;
   storage: PhotoStorage;
+  audit: AuditLog;
   clock: Clock;
 }
 
@@ -50,6 +51,7 @@ async function viewsOf(deps: ModerationDeps, homes: readonly Home[]): Promise<Ho
 
 async function adminListHomes(
   deps: ModerationDeps,
+  adminId: string,
   query: AdminHomesQuery,
 ): Promise<AdminHomesPage> {
   // Una más de las pedidas: si llega, hay otra página
@@ -64,7 +66,15 @@ async function adminListHomes(
     found.length > query.limit && last
       ? encodeCursor({ at: sortKey(last, query.status), id: last.id })
       : null;
-  return { items: await viewsOf(deps, page), nextCursor };
+  const items = await viewsOf(deps, page);
+  await recordAdminRead(deps.audit, {
+    adminId,
+    operation: 'adminListHomes',
+    entityId: null,
+    count: items.length,
+    at: deps.clock.now(),
+  });
+  return { items, nextCursor };
 }
 
 /**
@@ -97,7 +107,8 @@ async function adminModerateHome(
 /** Los casos de uso de moderación con sus dependencias ya inyectadas, listos para el transporte. */
 export function moderationOperations(deps: ModerationDeps) {
   return {
-    adminListHomes: (query: AdminHomesQuery) => adminListHomes(deps, query),
+    adminListHomes: (adminId: string, query: AdminHomesQuery) =>
+      adminListHomes(deps, adminId, query),
     adminModerateHome: (adminId: string, homeId: string, input: ModerationInput) =>
       adminModerateHome(deps, adminId, homeId, input),
   };
