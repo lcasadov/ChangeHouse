@@ -21,6 +21,8 @@ interface Options {
   loaded?: boolean;
   audio?: boolean;
   fails?: PhotoId;
+  /** El dibujo aún se está preparando. */
+  preparing?: () => boolean;
   /** Desplazamiento con el que se abre la página. */
   scrollY?: number;
 }
@@ -103,8 +105,11 @@ async function setup(options: Options = {}) {
     has: (photo: PhotoId) => uploaded.includes(photo),
     load: (photo: PhotoId) => uploaded.push(photo),
     resize: vi.fn<() => void>(),
-    draw: (shots: readonly Shot[], _view: unknown, scene: { time: number; sway: number[] }) =>
-      drawn.push({ shots, time: scene.time, sway: [...scene.sway] }),
+    draw(shots: readonly Shot[], _view: unknown, scene: { time: number; sway: number[] }) {
+      if (options.preparing?.()) return false;
+      drawn.push({ shots, time: scene.time, sway: [...scene.sway] });
+      return true;
+    },
     dispose: vi.fn<() => void>(),
   };
   const levels: number[] = [];
@@ -271,6 +276,24 @@ describe('Recorrido fotográfico de la portada', () => {
     expect(journey.stops.map(({ style }) => Number(style.opacity))).toEqual([0, 0, 0, 0, 0, 1]);
   });
 
+  it('Scenario: Foco visible con teclado - también si el desplazamiento ya llegó y la cámara no', () => {
+    journey.run(0.1);
+    journey.scroll(0.95 * RANGE);
+    journey.fire(journey.stops[5]!.querySelector('a')!, 'focusin');
+    expect(Number(journey.stops[5]?.style.opacity)).toBe(1);
+  });
+
+  it('Scenario: Foco visible con teclado - también a mitad del desplazamiento de «Acercar»', () => {
+    journey.scroll(0.83 * RANGE);
+    journey.run(3);
+    const travelling = vi.spyOn(journey.view, 'scrollTo').mockImplementation(() => undefined);
+    journey.click('forward');
+    travelling.mockRestore();
+    journey.fire(journey.stops[5]!.querySelector('a')!, 'focusin');
+    expect(journey.view.scrollY).toBe(RANGE);
+    expect(Number(journey.stops[5]?.style.opacity)).toBe(1);
+  });
+
   it('Scenario: Saltar el recorrido - el salto no pasa por las paradas que faltan', async () => {
     const root = journey.doc.documentElement;
     journey.fire(journey.section.querySelector('.skip')!, 'click');
@@ -353,6 +376,18 @@ describe('Control del movimiento y alternativas al recorrido', () => {
     expect(motion.getAttribute('aria-label')).toBe(controls.pause);
     journey.run(1);
     expect(journey.drawn.at(-1)?.time).toBeGreaterThan(stopped ?? 0);
+  });
+
+  it('aunque se detenga el movimiento, sigue esperando a que el dibujo esté preparado', async () => {
+    let preparing = true;
+    const journey = await setup({ preparing: () => preparing });
+    journey.click('motion');
+    journey.run(0.2);
+    expect(journey.pending()).toBe(1);
+    preparing = false;
+    journey.run(0.2);
+    expect(journey.drawn.length).toBeGreaterThan(0);
+    expect(journey.pending()).toBe(0);
   });
 
   it('Scenario: Movimiento reducido - fotos fijas, cambios inmediatos y nada animado', async () => {

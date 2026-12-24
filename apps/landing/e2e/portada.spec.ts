@@ -132,6 +132,8 @@ test.describe('Presentación de la propuesta de valor', () => {
       test(`Scenario: Texto legible sobre el fondo - cada texto descansa entero sobre el velo pleno (${viewport.width} px, ${scheme})`, async ({
         page,
       }) => {
+        // Mide todos los textos de las seis paradas: con el equipo cargado roza los 30 s
+        test.slow();
         await page.setViewportSize(viewport);
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await open(page, 'stills');

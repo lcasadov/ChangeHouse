@@ -49,6 +49,9 @@ Medidas de las cinco fotos en WebP con calidad 72: 1.062 KB a 1920 px de ancho y
 | `shaders.ts`, `math.ts` | Sombreadores y operaciones comunes |
 | `journey.ts` | Une todo con el DOM y devuelve la función que lo retira |
 
+El programa se compila en segundo plano si el navegador sabe hacerlo; mientras
+tanto se ve la foto fija, sin parar la página.
+
 `renderer.ts` se prueba con un contexto WebGL falso (orden de llamadas, liberación
 de recursos, error de compilación y pérdida de contexto); no se excluye de la
 cobertura. *Descartado:* three.js, que añade más de 100 KB para una malla y un

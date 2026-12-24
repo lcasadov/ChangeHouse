@@ -173,9 +173,10 @@ export function initJourney(
     }
 
     const size = stageView();
-    renderer?.draw(journeyShots(progress, size), size, { time, sway });
+    // Mientras se prepara, el lienzo es transparente y se ve la foto fija de debajo
+    const drawn = renderer?.draw(journeyShots(progress, size), size, { time, sway });
     showStops();
-    const still = !moving && progress === goal && sway[0] === 0 && sway[1] === 0;
+    const still = drawn && !moving && progress === goal && sway[0] === 0 && sway[1] === 0;
     if (!still) wake();
     else previous = 0;
   };
@@ -338,10 +339,13 @@ export function initJourney(
   });
   listen(list, 'focusin', (event) => {
     const stop = stops.findIndex((item) => item.contains(event.target as Node));
-    if (mode === 'single' || stop < 0 || stop === currentStop()) return;
-    goTo(stop, 'instant');
-    // El texto con el foco se ve ya, sin esperar a que llegue la cámara
-    progress = target();
+    if (mode === 'single' || stop < 0) return;
+    if (stop === currentStop() && captionOpacity(stop, progress) === 1) return;
+    // El texto con el foco se ve ya, sin esperar al desplazamiento ni a la cámara
+    aim = stop;
+    scrollTo(sectionTop() + stopOffset(stop, range), 'instant');
+    progress = STOPS[stop] ?? 0;
+    update();
     showStops();
   });
   listen(view, 'scroll', update);

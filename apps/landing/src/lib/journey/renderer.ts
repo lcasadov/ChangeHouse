@@ -14,8 +14,11 @@ export interface JourneyRenderer {
   has: (photo: PhotoId) => boolean;
   load: (photo: PhotoId, image: TexImageSource) => void;
   resize: (width: number, height: number) => void;
-  /** Dibuja las fotos de atrás adelante y se salta las que aún no se han cargado. */
-  draw: (shots: readonly Shot[], view: View, scene: SceneState) => void;
+  /**
+   * Dibuja las fotos de atrás adelante y se salta las que aún no se han cargado. Devuelve `false`
+   * si todavía no puede dibujar.
+   */
+  draw: (shots: readonly Shot[], view: View, scene: SceneState) => boolean;
   dispose: () => void;
 }
 
@@ -52,8 +55,19 @@ function drawsBySoftware(gl: WebGL2RenderingContext): boolean {
   return info !== null && SOFTWARE.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
 }
 
-/** Compila y enlaza el programa; `null` si el navegador no puede con él. */
-function buildProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
+interface Build {
+  program: WebGLProgram;
+  /** El navegador ya sabe el resultado: preguntarlo no deja la página parada. */
+  finished: () => boolean;
+  /** Comprueba el resultado y libera lo que ya no hace falta. */
+  works: () => boolean;
+}
+
+/** Pide compilar y enlazar el programa, en segundo plano si el navegador sabe hacerlo. */
+function buildProgram(gl: WebGL2RenderingContext): Build {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as {
+    COMPLETION_STATUS_KHR: number;
+  } | null;
   const program = gl.createProgram();
   const shaders = [
     [gl.VERTEX_SHADER, VERTEX_SHADER],
@@ -68,19 +82,27 @@ function buildProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
   });
   gl.bindAttribLocation(program, 0, 'aPoint');
   gl.linkProgram(program);
-  const works =
-    shaders.every((shader) => shader && gl.getShaderParameter(shader, gl.COMPILE_STATUS)) &&
-    Boolean(gl.getProgramParameter(program, gl.LINK_STATUS));
-  // El programa enlazado ya no necesita los sombreadores
-  for (const shader of shaders) gl.deleteShader(shader);
-  if (works) return program;
-  gl.deleteProgram(program);
-  return null;
+  return {
+    program,
+    finished: () =>
+      !parallel || Boolean(gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)),
+    works() {
+      const linked =
+        shaders.every((shader) => shader && gl.getShaderParameter(shader, gl.COMPILE_STATUS)) &&
+        Boolean(gl.getProgramParameter(program, gl.LINK_STATUS));
+      // El programa enlazado ya no necesita los sombreadores
+      for (const shader of shaders) gl.deleteShader(shader);
+      if (!linked) gl.deleteProgram(program);
+      return linked;
+    },
+  };
 }
+
+type Uniforms = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
 /**
  * Único módulo que habla con WebGL. Devuelve `null` si el navegador no puede dibujar el recorrido;
- * si pierde esa capacidad más tarde, llama a `onLost` y deja de dibujar.
+ * si lo descubre o pierde esa capacidad más tarde, llama a `onLost` y deja de dibujar.
  */
 export function createRenderer(
   canvas: HTMLCanvasElement,
@@ -92,24 +114,33 @@ export function createRenderer(
     // Sin tarjeta gráfica, dibujar por software dejaría la página sin responder
     failIfMajorPerformanceCaveat: true,
   });
-  const program = gl && !drawsBySoftware(gl) ? buildProgram(gl) : null;
-  if (!gl || !program) return null;
+  if (!gl || drawsBySoftware(gl)) return null;
+  const build = buildProgram(gl);
+  const { program } = build;
 
   const photos = new Map<PhotoId, PhotoResources>();
-  const uniforms = Object.fromEntries(
-    UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
-  ) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
+  let uniforms: Uniforms | null = null;
   const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
   // Todas las fotos comparten los triángulos: solo cambia la profundidad de los vértices
   const triangles = gl.createBuffer();
   let trianglesReady = false;
   let lost = false;
 
-  gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
+
+  /** Pone en uso el programa ya compilado; `false` si no funciona. */
+  const activate = (): boolean => {
+    if (!build.works()) return false;
+    gl.useProgram(program);
+    uniforms = Object.fromEntries(
+      UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
+    ) as Uniforms;
+    return true;
+  };
+  if (build.finished() && !activate()) return null;
 
   const handleLost = () => {
     lost = true;
@@ -145,7 +176,13 @@ export function createRenderer(
     return texture;
   };
 
-  const drawShot = (shot: Shot, resources: PhotoResources, view: View, scene: SceneState) => {
+  const drawShot = (
+    uniforms: Uniforms,
+    shot: Shot,
+    resources: PhotoResources,
+    view: View,
+    scene: SceneState,
+  ) => {
     const { holes, fire } = JOURNEY_PHOTOS[shot.photo];
     const { focus, scale } = framing(shot, view);
     const visibleHoles = shot.hole > 0 ? holes : [];
@@ -188,12 +225,18 @@ export function createRenderer(
       gl.viewport(0, 0, canvas.width, canvas.height);
     },
     draw(shots, view, scene) {
-      if (lost) return;
+      if (lost) return false;
+      if (!uniforms) {
+        if (!build.finished()) return false;
+        if (!activate()) handleLost();
+      }
+      if (!uniforms) return false;
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const shot of shots) {
         const resources = photos.get(shot.photo);
-        if (resources) drawShot(shot, resources, view, scene);
+        if (resources) drawShot(uniforms, shot, resources, view, scene);
       }
+      return true;
     },
     dispose() {
       canvas.removeEventListener('webglcontextlost', handleLost);

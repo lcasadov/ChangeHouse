@@ -58,6 +58,34 @@ describe('Dibujo del recorrido', () => {
     },
   );
 
+  it('si el navegador compila en segundo plano, no lo espera parado: dibuja cuando termina', () => {
+    let compiled = false;
+    const gl = fakeWebGl({ compiled: () => compiled });
+    const renderer = createRenderer(gl.canvas, () => undefined)!;
+    renderer.load('salon', image);
+    expect(renderer.draw(journeyShots(0, VIEW), VIEW, SCENE)).toBe(false);
+    // Preguntar por el resultado antes de tiempo es lo que bloquea la página
+    expect(gl.named('getProgramParameter').every(([, status]) => status === 0x91b1)).toBe(true);
+    expect(gl.named('getUniformLocation')).toHaveLength(0);
+    expect(gl.named('drawElements')).toHaveLength(0);
+
+    compiled = true;
+    expect(renderer.draw(journeyShots(0, VIEW), VIEW, SCENE)).toBe(true);
+    expect(gl.named('drawElements')).toHaveLength(1);
+  });
+
+  it('si la compilación en segundo plano falla, avisa una vez y no dibuja', () => {
+    let compiled = false;
+    const gl = fakeWebGl({ compiled: () => compiled, links: false });
+    const onLost = vi.fn<() => void>();
+    const renderer = createRenderer(gl.canvas, onLost)!;
+    compiled = true;
+    renderer.draw(journeyShots(0, VIEW), VIEW, SCENE);
+    renderer.draw(journeyShots(0, VIEW), VIEW, SCENE);
+    expect(onLost).toHaveBeenCalledTimes(1);
+    expect(gl.named('drawElements')).toHaveLength(0);
+  });
+
   it('dibuja las fotos de atrás adelante, cada una con su transparencia', () => {
     const { gl, renderer } = setup(['salon', 'chimenea']);
     renderer.draw(journeyShots(0.13, VIEW), VIEW, SCENE);

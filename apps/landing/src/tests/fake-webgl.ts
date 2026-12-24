@@ -13,10 +13,13 @@ interface FakeOptions {
   available?: boolean;
   /** Nombre del dibujante que declara el navegador. */
   device?: string;
+  /** El navegador compila en segundo plano y dice si ha terminado. */
+  compiled?: () => boolean;
 }
 
 export function fakeWebGl(options: FakeOptions = {}): FakeWebGl {
   const { compiles = true, links = true, available = true, device = 'ANGLE (NVIDIA)' } = options;
+  const COMPLETION_STATUS_KHR = 0x91b1;
   const calls: FakeWebGl['calls'] = [];
   const canvas = Object.assign(new EventTarget(), { width: 0, height: 0 });
   let created = 0;
@@ -37,6 +40,9 @@ export function fakeWebGl(options: FakeOptions = {}): FakeWebGl {
           calls.push([name, ...args]);
           if (name.startsWith('create')) return { id: `${name}-${(created += 1)}` };
           if (name === 'getUniformLocation') return args[1];
+          if (args[0] === 'KHR_parallel_shader_compile')
+            return options.compiled ? { COMPLETION_STATUS_KHR } : null;
+          if (args[1] === COMPLETION_STATUS_KHR) return options.compiled?.();
           return answers[name];
         };
       },
