@@ -2,7 +2,7 @@
   "tracker": "github-issues",
   "change": "add-landing-photo-journey",
   "sprint": {
-    "path": "",
+    "path": "Sprint 03",
     "created": false
   },
   "epic": {
@@ -128,7 +128,5 @@
     }
   ],
   "bugs": [],
-  "pending": [
-    "Asignar el sprint a las Stories y Tasks: el Project no tiene ninguna iteración en curso (la última, Sprint 03, terminó el 2026-11-29)."
-  ]
+  "pending": []
 }

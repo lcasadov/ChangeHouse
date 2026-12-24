@@ -118,16 +118,16 @@ export function createRenderer(
   canvas.addEventListener('webglcontextlost', handleLost);
 
   const buildMesh = (photo: PhotoId): Pick<PhotoResources, 'mesh' | 'vertices'> => {
-    const { vertices: points, indices } = reliefMesh(JOURNEY_PHOTOS[photo].relief, COLUMNS, ROWS);
+    const relief = reliefMesh(JOURNEY_PHOTOS[photo].relief, COLUMNS, ROWS);
     const mesh = gl.createVertexArray();
     const vertices = gl.createBuffer();
     gl.bindVertexArray(mesh);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
-    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, relief.vertices, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles);
-    if (!trianglesReady) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    if (!trianglesReady) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, relief.indices, gl.STATIC_DRAW);
     trianglesReady = true;
     gl.bindVertexArray(null);
     return { mesh, vertices };

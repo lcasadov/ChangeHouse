@@ -81,7 +81,9 @@ más de 80 ms con la calidad mínima, también se pasa a `stills`.
 
 **3. Altura del recorrido: 900 % de la ventana**, como el prototipo. Cinco tramos
 con espacio para leer. El enlace «Saltar el recorrido» está siempre a la vista, y
-«Cómo funciona» sigue en la primera parada.
+«Cómo funciona» sigue en la primera parada. El escenario mide la ventana con la
+barra del navegador plegada (`lvh`) y reserva abajo lo que ocupa desplegada, para
+que en el móvil no quede una franja sin foto.
 
 **4. Velo solo bajo el texto.** El velo uniforme apagaría unas fotos elegidas por
 su luz. En su lugar:
@@ -101,15 +103,16 @@ sombra de texto, que no cuenta para el contraste.
 `opacity`, no con `visibility`, para que el lector de pantalla las lea. El único
 enlace en una parada oculta es el de la última: al recibir el foco, el recorrido
 va a esa parada. En los extremos, «Acercar» y «Alejar» usan `aria-disabled` y no
-`disabled`, para no perder el foco del teclado. Los enlaces que salen de la portada
-saltan sin animación. El lienzo es `aria-hidden`. Los textos son los del prototipo; la
+`disabled`, para no perder el foco del teclado. Los enlaces de la portada
+y de su cabecera saltan sin animación. El lienzo es `aria-hidden`. Los textos son los del prototipo; la
 primera parada conserva los actuales.
 
 **6. Control de movimiento.** El fuego y el agua se mueven solos más de cinco
 segundos, así que WCAG 2.2.2 exige poder pararlos. El botón cambia de nombre
 («Detener el movimiento» / «Reanudar el movimiento»), sin `aria-pressed`, como
 hacía el del vídeo. También para el balanceo con el ratón. El de sonido sigue el
-mismo patrón («Oír el fuego» / «Silenciar el fuego»).
+mismo patrón («Oír el fuego» / «Silenciar el fuego»), y el fuego calla mientras el
+modo `single` esconde ese botón.
 
 **7. Carga y consumo.**
 - Dos anchos WebP, 1600 y 1920 px. Todos los navegadores de `$BROWSER_MATRIX`
@@ -119,7 +122,11 @@ mismo patrón («Oír el fuego» / «Silenciar el fuego»).
 - La resolución del lienzo se limita a 2 megapíxeles y baja si el equipo va justo,
   como en el prototipo.
 - El dibujo se detiene cuando la portada no está a la vista o la pestaña está
-  oculta. El prototipo no lo hacía.
+  oculta. El prototipo no lo hacía. Al pasar a fotos fijas por falta de
+  capacidad, se liberan las texturas.
+- El relieve se calcula en el navegador fila a fila, recorriendo cada polígono una
+  vez por fila: unos 30 ms por foto, frente a los 200–700 ms de hacerlo punto a
+  punto, que dejaban la página parada.
 
 **8. Fotografías.** Se versionan solo los WebP, en `public/media/viaje/`. Los
 prepara `scripts/media/journey.mjs` a partir de los originales, que no se
@@ -153,8 +160,8 @@ opción `--sin-video`.
 - [Contraste de estilo con las secciones dibujadas] → aceptado aquí; cambiarlas es
   un trabajo posterior.
 - [Las E2E dibujan por software y van lentas] → la mayoría recorre la portada en
-  `stills`; las de la animación permiten el dibujo por software, van en serie y no
-  miden fotogramas por segundo.
+  `stills`; las de la animación permiten el dibujo por software, van en serie y al
+  final, y no miden fotogramas por segundo.
 
 ## Migration Plan
 

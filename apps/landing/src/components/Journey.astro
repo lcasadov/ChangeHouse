@@ -117,6 +117,8 @@ const { controls } = journey;
      `relief` y `stills` activan el recorrido: portada alta, escenario fijo y controles. */
   .journey {
     --header-room: calc(var(--touch-target) + var(--space-4) * 2);
+    /* Lo que ocupa la barra del navegador en el móvil cuando está desplegada */
+    --browser-bar: calc(100lvh - 100svh);
     --text-room: calc(100svh - var(--cookie-banner-height, 0px));
 
     position: relative;
@@ -350,51 +352,56 @@ const { controls } = journey;
     display: inline-grid;
   }
 
+  /* Sin reglas anidadas: iOS 16.0 a 16.4 las descarta */
   .journey:is([data-journey='relief'], [data-journey='stills']) {
     height: 900vh;
-
-    & .stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      height: 100svh;
-      min-height: 0;
-      padding-bottom: var(--cookie-banner-height, 0px);
-    }
-
-    & .stop {
-      display: grid;
-      align-self: end;
-      opacity: 0;
-      transform: translateY(calc(var(--drift, 0) * var(--space-5)));
-      pointer-events: none;
-    }
-
-    & .stop:first-child {
-      opacity: 1;
-    }
-
-    & .stop[data-active] {
-      pointer-events: auto;
-    }
-
-    & .control.tour:not([hidden]) {
-      display: inline-grid;
-    }
-
-    & .skip {
-      display: inline-flex;
-    }
   }
 
-  .journey[data-journey='relief'] {
-    & canvas {
-      display: block;
-    }
+  /* El escenario mide la ventana con la barra del navegador plegada, para que la foto llegue
+     siempre abajo; los textos y los controles, solo lo que se ve con ella desplegada */
+  .journey:is([data-journey='relief'], [data-journey='stills']) .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+    min-height: 0;
+    padding-bottom: calc(var(--browser-bar) + var(--cookie-banner-height, 0px));
+  }
 
-    & .moving {
-      display: inline-grid;
-    }
+  .journey:is([data-journey='relief'], [data-journey='stills']) .controls::before {
+    bottom: calc(var(--browser-bar) * -1);
+  }
+
+  .journey:is([data-journey='relief'], [data-journey='stills']) .stop {
+    display: grid;
+    align-self: end;
+    opacity: 0;
+    transform: translateY(calc(var(--drift, 0) * var(--space-5)));
+    pointer-events: none;
+  }
+
+  .journey:is([data-journey='relief'], [data-journey='stills']) .stop:first-child {
+    opacity: 1;
+  }
+
+  .journey:is([data-journey='relief'], [data-journey='stills']) .stop[data-active] {
+    pointer-events: auto;
+  }
+
+  .journey:is([data-journey='relief'], [data-journey='stills']) .control.tour:not([hidden]) {
+    display: inline-grid;
+  }
+
+  .journey:is([data-journey='relief'], [data-journey='stills']) .skip {
+    display: inline-flex;
+  }
+
+  .journey[data-journey='relief'] canvas {
+    display: block;
+  }
+
+  .journey[data-journey='relief'] .moving {
+    display: inline-grid;
   }
 
   @media (max-width: 480px) {

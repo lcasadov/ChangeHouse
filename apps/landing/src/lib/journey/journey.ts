@@ -106,6 +106,9 @@ export function initJourney(
   const scrollTo = (top: number, behavior: ScrollBehavior) => view.scrollTo({ top, behavior });
   const sectionTop = () => section.getBoundingClientRect().top + view.scrollY;
 
+  /** El fuego calla con la pestaña oculta y mientras no haya un control para silenciarlo. */
+  const updateSound = () => sound?.update(progress, doc.hidden || mode === 'single');
+
   // ---------- Lo que se ve ----------
 
   const resizeCanvas = () => {
@@ -124,7 +127,7 @@ export function initJourney(
       stop.toggleAttribute('data-active', index === active);
     }
     stills.show(active);
-    sound?.update(progress, doc.hidden);
+    updateSound();
   };
 
   const showControls = () => {
@@ -176,7 +179,7 @@ export function initJourney(
 
   /** Lleva a la pantalla el desplazamiento actual, en el modo que toque. */
   function update() {
-    if (mode === 'single') return;
+    if (mode === 'single') return updateSound();
     if (aim === nearestStop(target())) aim = null;
     showControls();
     if (mode === 'stills') {
@@ -197,6 +200,8 @@ export function initJourney(
   /** El equipo no puede con el dibujo, o ha dejado de poder: fotos fijas el resto de la visita. */
   const giveUp = () => {
     webgl = false;
+    renderer?.dispose();
+    renderer = null;
     refresh();
   };
 
@@ -296,7 +301,7 @@ export function initJourney(
     },
   };
 
-  /** Los enlaces que salen de la portada llegan de un salto, sin pasar por las demás paradas. */
+  /** Los enlaces de la portada y de su cabecera llegan de un salto, sin cruzar el recorrido. */
   const jump = () => {
     root.style.scrollBehavior = 'auto';
     view.setTimeout(() => root.style.removeProperty('scroll-behavior'), 0);
@@ -307,6 +312,9 @@ export function initJourney(
     const action = clicked.closest<HTMLElement>('[data-journey-action]')?.dataset.journeyAction;
     if (action) actions[action as Action]();
     else if (clicked.closest('a[href^="#"]')) jump();
+  });
+  listen(doc, 'click', (event) => {
+    if ((event.target as Element).closest('.site-header a[href*="#"]')) jump();
   });
   listen(list, 'focusin', (event) => {
     const stop = stops.findIndex((item) => item.contains(event.target as Node));
@@ -324,7 +332,7 @@ export function initJourney(
   });
   listen(reducedMotion, 'change', refresh);
   listen(doc, 'visibilitychange', () => {
-    sound?.update(progress, doc.hidden);
+    updateSound();
     wake();
   });
   listen(view, 'pointermove', (event) => {

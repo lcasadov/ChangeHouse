@@ -255,6 +255,25 @@ test.describe('Texto legible sobre una foto completamente blanca', () => {
   }
 });
 
+test.describe('Barra del navegador en el móvil', () => {
+  test('al plegarse no deja una franja sin foto, y los controles no quedan detrás de ella', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    // El navegador de las pruebas no tiene barra: se declara una de 80 px
+    await page.addStyleTag({ content: '#inicio { --browser-bar: 80px }' });
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    const bottom = async (selector: string) => {
+      const box = (await cover(page).locator(selector).first().boundingBox())!;
+      return box.y + box.height;
+    };
+    expect(await bottom('.photo[data-shown]')).toBeGreaterThanOrEqual(844);
+    expect(await bottom('.controls')).toBeCloseTo(844 - 80, 0);
+  });
+});
+
 test.describe('Recorrido fotográfico de la portada', () => {
   test('Scenario: Avanzar con el desplazamiento - seis paradas en orden y después «Cómo funciona»', async ({
     page,

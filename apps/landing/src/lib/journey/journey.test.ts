@@ -273,6 +273,16 @@ describe('Recorrido fotográfico de la portada', () => {
     expect(root.style.scrollBehavior ?? '').toBe('');
   });
 
+  it('los enlaces de la cabecera tampoco cruzan el recorrido, y los del resto de la página no cambian', async () => {
+    const root = journey.doc.documentElement;
+    journey.fire(journey.doc.querySelector('.site-header a[href="/#lista-de-espera"]')!, 'click');
+    expect(root.style.scrollBehavior).toBe('auto');
+    await flush();
+    expect(root.style.scrollBehavior ?? '').toBe('');
+    journey.fire(journey.doc.querySelector('.site-header a[href="/guias"]')!, 'click');
+    expect(root.style.scrollBehavior ?? '').toBe('');
+  });
+
   it('deja de dibujar cuando la portada no está a la vista y sigue al volver', () => {
     journey.scroll(RANGE + HEIGHT + 10);
     journey.run(1);
@@ -391,6 +401,10 @@ describe('Control del movimiento y alternativas al recorrido', () => {
     journey.run(80, 0.3);
     expect(journey.section.dataset.journey).toBe('stills');
     expect(journey.pending()).toBe(0);
+    // Las texturas de la animación ya no sirven: no se quedan ocupando memoria
+    expect(journey.renderer.dispose).toHaveBeenCalledTimes(1);
+    journey.dispose();
+    expect(journey.renderer.dispose).toHaveBeenCalledTimes(1);
   });
 
   it('Scenario: Ahorro de datos - solo la primera foto hasta pulsar «Ver el recorrido»', async () => {
@@ -463,6 +477,23 @@ describe('Control del movimiento y alternativas al recorrido', () => {
     expect(sound.getAttribute('aria-label')).toBe(controls.soundOn);
     journey.dispose();
     expect(journey.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('Scenario: Sonido solo a petición - calla mientras no hay control para silenciarlo', async () => {
+    const journey = await setup();
+    journey.scroll(0.2 * RANGE);
+    journey.run(3);
+    journey.click('sound');
+    expect(journey.levels.at(-1)).toBe(0.5);
+    // Al girar el móvil, la ventana queda baja y los controles desaparecen
+    journey.resize(390);
+    expect(journey.levels.at(-1)).toBe(0);
+    journey.hide(true);
+    journey.hide(false);
+    expect(journey.levels.at(-1)).toBe(0);
+    journey.resize(HEIGHT);
+    journey.run(1);
+    expect(journey.levels.at(-1)).toBe(0.5);
   });
 
   it('sin sonido en el navegador no se ofrece oírlo', async () => {

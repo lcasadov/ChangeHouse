@@ -50,6 +50,18 @@ describe('Relieve de una foto', () => {
     expect([...vertices.slice(-3)]).toEqual([1, 1, 0.5]);
   });
 
+  it('recorre cada polígono una vez por fila, no por cada punto: la página no se queda parada', () => {
+    let reads = 0;
+    const area = new Proxy(SQUARE, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+    });
+    reliefMesh([{ area, depth: () => 0.5 }], 60, 40);
+    expect(reads).toBeLessThanOrEqual(41 * SQUARE.length * 2);
+  });
+
   it('suaviza los escalones entre capas vecinas', () => {
     const half = [
       [0.5, 0],
