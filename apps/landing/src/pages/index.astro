@@ -3,17 +3,16 @@ import Benefits from '../components/Benefits.astro';
 import Chains from '../components/Chains.astro';
 import Faq from '../components/Faq.astro';
 import Founder from '../components/Founder.astro';
-import Hero from '../components/Hero.astro';
 import HowItWorks from '../components/HowItWorks.astro';
+import Journey from '../components/Journey.astro';
 import Waitlist from '../components/Waitlist.astro';
 import { es } from '../i18n/es';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title={es.hero.title} overlayHeader>
-  <link slot="head" rel="preload" as="image" href="/media/hero-poster.jpg" />
   <main id="contenido">
-    <Hero />
+    <Journey />
     <HowItWorks />
     <Chains />
     <Benefits />

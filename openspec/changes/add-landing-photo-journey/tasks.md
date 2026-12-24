@@ -20,20 +20,20 @@
 
 ## 3. Portada
 
-- [ ] T4 Escribir las pruebas de la portada: unitarias de `journey.ts` (controles, foco en la última parada, carga tras `load`, foto que falla, parada fuera de la vista, retirada de escuchas), de página (un solo `h1`, seis textos en orden, primera foto prioritaria, textos desde `i18n`) y E2E de cada escenario del spec, con axe en los dos temas y el velo pleno bajo cada texto. Sustituyen a las pruebas del vídeo, cuyo requisito se retira. Comprobar que fallan. ref: Recorrido fotográfico de la portada · est: 8h · disc: qa
+- [x] T4 Escribir las pruebas de la portada: unitarias de `journey.ts` (controles, foco en la última parada, carga tras `load`, foto que falla, parada fuera de la vista, retirada de escuchas), de página (un solo `h1`, seis textos en orden, primera foto prioritaria, textos desde `i18n`) y E2E de cada escenario del spec, con axe en los dos temas y el velo pleno bajo cada texto. Sustituyen a las pruebas del vídeo, cuyo requisito se retira. Comprobar que fallan. ref: Recorrido fotográfico de la portada · est: 8h · disc: qa
   - GIVEN la portada en 1280 × 760 WHEN se pulsa «Acercar» cinco veces THEN se pasa por las seis paradas en orden y «Acercar» queda deshabilitado
-- [ ] F3 Crear el componente de la portada con su HTML seguro sin JavaScript, el velo bajo el texto, la cabecera legible y los textos en `es.ts`, y usarlo en `index.astro`. Verificar que pasan las pruebas de T4 de la primera pantalla, del contraste y sin JavaScript. ref: Presentación de la propuesta de valor · est: 5h · disc: front
+- [x] F3 Crear el componente de la portada con su HTML seguro sin JavaScript, el velo bajo el texto, la cabecera legible y los textos en `es.ts`, y usarlo en `index.astro`. Verificar que pasan las pruebas de T4 de la primera pantalla, del contraste y sin JavaScript. ref: Presentación de la propuesta de valor · est: 5h · disc: front
   - GIVEN JavaScript desactivado WHEN se abre la página THEN se ven la primera foto y los botones, y después «Cómo funciona»
-- [ ] F4 Implementar `journey.ts` con las paradas, «Acercar», «Alejar», «Saltar el recorrido» y la carga por orden, y verificar que pasan las pruebas de T4 del recorrido. ref: Navegación accesible del recorrido · est: 5h · disc: front
+- [x] F4 Implementar `journey.ts` con las paradas, «Acercar», «Alejar», «Saltar el recorrido» y la carga por orden, y verificar que pasan las pruebas de T4 del recorrido. ref: Navegación accesible del recorrido · est: 5h · disc: front
   - GIVEN el foco en el botón de la última parada WHEN llega con el teclado THEN el recorrido muestra esa parada
-- [ ] F5 Implementar el control de movimiento, el de sonido, «Ver el recorrido» con ahorro de datos y los cambios de modo en caliente, y verificar que pasan las pruebas de T4 de las alternativas. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: front
+- [x] F5 Implementar el control de movimiento, el de sonido, «Ver el recorrido» con ahorro de datos y los cambios de modo en caliente, y verificar que pasan las pruebas de T4 de las alternativas. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: front
   - GIVEN el recorrido animado WHEN se activa «reducir movimiento» en el sistema THEN pasa a fotos fijas sin recargar
-- [ ] F6 Retirar `Hero.astro`, `hero-video.ts`, los ficheros del vídeo y su grabación en `scripts/media/generate.mjs`, y comprobar con una búsqueda que nada los nombra fuera de los changes archivados. ref: Recorrido fotográfico de la portada · est: 1h · disc: front
+- [x] F6 Retirar `Hero.astro`, `hero-video.ts`, los ficheros del vídeo y su grabación en `scripts/media/generate.mjs`, y comprobar con una búsqueda que nada los nombra fuera de los changes archivados. ref: Recorrido fotográfico de la portada · est: 1h · disc: front
   - GIVEN el sitio construido WHEN se busca `hero.mp4` THEN no aparece
 
 ## 4. Documentación y verificación
 
-- [ ] D2 Actualizar `docs/style-guide.md` (concepto de la landing, uso de `photoVeil` bajo el texto) y `docs/desarrollo-local.md` (generación de imágenes sin vídeo). ref: Presentación de la propuesta de valor · est: 1h · disc: docs
+- [x] D2 Actualizar `docs/style-guide.md` (concepto de la landing, uso de `photoVeil` bajo el texto) y `docs/desarrollo-local.md` (generación de imágenes sin vídeo). ref: Presentación de la propuesta de valor · est: 1h · disc: docs
   - GIVEN la guía de estilo WHEN se lee la sección «Landing» THEN describe el recorrido fotográfico
 - [ ] Q1 Ejecutar la puerta de calidad completa (formato, lint, tipos, cobertura, build y E2E) y revisar el recorrido entero en 390 × 844, 1280 × 760 y 1440 × 900, en los dos temas, y en un móvil real si hay uno disponible. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: qa
   - GIVEN la rama del change WHEN se ejecuta la puerta THEN todo pasa con cobertura ≥ 80 %

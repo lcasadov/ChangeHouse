@@ -52,11 +52,42 @@ export const es = {
       'ChangeHouse te pone en contacto con quien quiere tu casa y tiene la que tú buscas, para cambiarlas directamente, sin agencias y sin esperar a vender.',
     cta: 'Apúntate a la lista de espera',
     secondary: 'Cómo funciona',
-    video: {
-      play: 'Reproducir el vídeo de fondo',
-      pause: 'Pausar el vídeo de fondo',
-      playing: 'Vídeo de fondo en reproducción',
-      paused: 'Vídeo de fondo en pausa',
+  },
+  journey: {
+    stops: [
+      {
+        title: 'Esta es tu casa',
+        text: 'El fuego, el sofá, la luz de la tarde. Pero hace tiempo que miras por la ventana.',
+      },
+      {
+        title: 'Sal un momento al jardín',
+        text: 'Tu próxima casa puede estar más cerca de lo que crees.',
+      },
+      {
+        title: 'Aquí vive alguien que busca una casa como la tuya',
+        text: 'Tú entras en la suya y esa persona en la tuya. Entre las dos casas, solo se compensa la diferencia de valor.',
+      },
+      {
+        title: '¿No coincidís? Se suma una tercera casa',
+        text: 'Con otra vivienda en la cadena, el cambio puede cuadrar para las tres partes.',
+      },
+      {
+        title: '¿Quién vive en tu próxima casa?',
+        text: 'Apúntate y te avisaremos cuando ChangeHouse llegue a Madrid.',
+      },
+    ],
+    cta: 'Apúntate a la lista de espera',
+    note: 'Imágenes de ejemplo',
+    controls: {
+      label: 'Recorrido por las casas',
+      back: 'Alejar',
+      forward: 'Acercar',
+      pause: 'Detener el movimiento',
+      resume: 'Reanudar el movimiento',
+      soundOn: 'Oír el fuego',
+      soundOff: 'Silenciar el fuego',
+      start: 'Ver el recorrido',
+      skip: 'Saltar el recorrido',
     },
   },
   howItWorks: {

@@ -1,0 +1,486 @@
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import { expectNoAxeViolations, rejectCookies } from './fixtures';
+
+const TITLES = [
+  'Cambia de casa sin vender primero',
+  'Esta es tu casa',
+  'Sal un momento al jardín',
+  'Aquí vive alguien que busca una casa como la tuya',
+  '¿No coincidís? Se suma una tercera casa',
+  '¿Quién vive en tu próxima casa?',
+] as const;
+const VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 1280, height: 760 },
+  { width: 1440, height: 900 },
+];
+
+const cover = (page: Page) => page.locator('#inicio');
+const stop = (page: Page, index: number) => page.locator('#inicio .stop').nth(index);
+const control = (page: Page, name: string) => cover(page).getByRole('button', { name });
+
+async function open(page: Page, mode = 'relief'): Promise<void> {
+  await page.goto('/');
+  await rejectCookies(page);
+  await expect(cover(page)).toHaveAttribute('data-journey', mode);
+}
+/** Espera a que el texto de una parada se vea del todo. */
+const arriveAt = (page: Page, index: number) =>
+  expect(stop(page, index)).toHaveCSS('opacity', '1', { timeout: 15_000 });
+
+const photoRequests = (page: Page): string[] => {
+  const requested: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/media/viaje/')) requested.push(pathname);
+  });
+  return requested;
+};
+const contained = async (inner: Locator, outer: Locator) => {
+  const [a, b] = [await inner.boundingBox(), await outer.boundingBox()];
+  expect(a).not.toBeNull();
+  expect(b).not.toBeNull();
+  expect(a!.x).toBeGreaterThanOrEqual(b!.x - 1);
+  expect(a!.y).toBeGreaterThanOrEqual(b!.y - 1);
+  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x + b!.width + 1);
+  expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height + 1);
+};
+
+// El dibujo por software es lento: en paralelo consigo mismo agota el tiempo de las esperas
+test.describe.configure({ timeout: 60_000 });
+
+test.describe('Presentación de la propuesta de valor', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`Scenario: Primera pantalla - titular, frase y botón sobre la foto sin desplazar (${viewport.width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await open(page);
+      for (const locator of [
+        page.getByRole('heading', { level: 1, name: TITLES[0] }),
+        cover(page).locator('.subtitle'),
+        stop(page, 0).getByRole('link', { name: 'Apúntate a la lista de espera' }),
+      ]) {
+        const box = await locator.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThan(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+      }
+    });
+
+    for (const scheme of ['light', 'dark'] as const) {
+      test(`Scenario: Texto legible sobre el fondo - cada texto descansa entero sobre el velo pleno (${viewport.width} px, ${scheme})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await open(page, 'stills');
+        const VEIL = 'rgba(12, 16, 28, 0.58)';
+        const background = (locator: Locator) =>
+          locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+        // La cabecera se va con la primera parada: se mide antes de empezar
+        expect(await background(page.locator('.site-header'))).toBe(VEIL);
+        await contained(page.locator('.site-header .bar'), page.locator('.site-header'));
+
+        for (const [index] of TITLES.entries()) {
+          await arriveAt(page, index);
+          const veil = stop(page, index).locator('.veil');
+          expect(await background(veil)).toBe(VEIL);
+          for (const text of await stop(page, index).locator('h1, h2, p, a, .eyebrow').all()) {
+            await contained(text, veil);
+            expect(await text.evaluate((node) => getComputedStyle(node).color)).toMatch(
+              /rgb\((255, 255, 255|18, 24, 38)\)/,
+            );
+          }
+          // Los controles no tapan el texto
+          const bar = await cover(page).locator('.controls').boundingBox();
+          const box = await stop(page, index).boundingBox();
+          expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y + 1);
+          expect(await background(cover(page).locator('.controls'))).toBe(VEIL);
+          await contained(cover(page).locator('.note'), cover(page).locator('.controls'));
+          if (index < TITLES.length - 1) await control(page, 'Acercar').click();
+        }
+      });
+    }
+  }
+});
+
+test.describe('Recorrido fotográfico de la portada', () => {
+  test('Scenario: Avanzar con el desplazamiento - seis paradas en orden y después «Cómo funciona»', async ({
+    page,
+  }) => {
+    await open(page);
+    const range = await cover(page).evaluate(
+      (section: HTMLElement) => section.offsetHeight - window.innerHeight,
+    );
+    for (const [index, progress] of [0, 0.2, 0.42, 0.62, 0.83, 1].entries()) {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), progress * range);
+      await arriveAt(page, index);
+      await expect(stop(page, index).getByRole('heading')).toHaveText(TITLES[index]!);
+      await expect(stop(page, index)).toBeInViewport();
+    }
+    await page.mouse.wheel(0, 900);
+    await expect(page.locator('#como-funciona h2')).toBeInViewport();
+  });
+
+  test('Scenario: Retroceder - del jardín al ventanal', async ({ page }) => {
+    await open(page);
+    await control(page, 'Acercar').click();
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 2);
+    await page.mouse.move(600, 300);
+    await page.mouse.wheel(0, -1330);
+    await arriveAt(page, 1);
+  });
+
+  test('Scenario: Final en la lista de espera - la última parada lleva al formulario', async ({
+    page,
+  }) => {
+    await open(page);
+    await stop(page, 5).getByRole('link').focus();
+    await arriveAt(page, 5);
+    await stop(page, 5).getByRole('link', { name: 'Apúntate a la lista de espera' }).click();
+    await expect(page).toHaveURL(/#lista-de-espera$/);
+    await expect(page.locator('#waitlist-form')).toBeInViewport();
+  });
+
+  test('abrir la página en la lista de espera lleva a ella, no al recorrido', async ({ page }) => {
+    await page.goto('/#lista-de-espera');
+    await expect(cover(page)).toHaveAttribute('data-journey', /relief|single/);
+    await page.waitForLoadState('load');
+    await rejectCookies(page);
+    await expect(cover(page)).toHaveAttribute('data-journey', 'relief');
+    await expect(page.locator('#lista-de-espera')).toBeInViewport();
+    await expect(cover(page)).not.toBeInViewport();
+  });
+});
+
+test.describe('Navegación accesible del recorrido', () => {
+  test('Scenario: Ir de parada en parada - con ratón, y los extremos quedan deshabilitados', async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(control(page, 'Alejar')).toBeDisabled();
+    for (let index = 1; index < TITLES.length; index += 1) {
+      await control(page, 'Acercar').click();
+      await arriveAt(page, index);
+    }
+    await expect(control(page, 'Acercar')).toBeDisabled();
+    await control(page, 'Alejar').click();
+    await arriveAt(page, 4);
+  });
+
+  test('Scenario: Ir de parada en parada - con teclado', async ({ page }) => {
+    await open(page);
+    await control(page, 'Acercar').focus();
+    await page.keyboard.press('Enter');
+    await arriveAt(page, 1);
+    await control(page, 'Alejar').focus();
+    await page.keyboard.press('Space');
+    await arriveAt(page, 0);
+    await expect(control(page, 'Alejar')).toBeDisabled();
+    await expect(control(page, 'Alejar')).toBeFocused();
+  });
+
+  test.describe('con pantalla táctil', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('Scenario: Ir de parada en parada - con el dedo', async ({ page }) => {
+      await open(page);
+      await control(page, 'Acercar').tap();
+      await arriveAt(page, 1);
+    });
+  });
+
+  test('Scenario: Saltar el recorrido - desde cualquier parada llega a «Cómo funciona»', async ({
+    page,
+  }) => {
+    await open(page);
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    await cover(page).getByRole('link', { name: 'Saltar el recorrido' }).click();
+    await expect(page).toHaveURL(/#como-funciona$/);
+    await expect(page.locator('#como-funciona h2')).toBeInViewport();
+    await expect(cover(page)).not.toBeInViewport();
+  });
+
+  test('Scenario: Foco visible con teclado - el foco en el botón final lleva a la última parada', async ({
+    page,
+  }) => {
+    await open(page);
+    await stop(page, 0).getByRole('link').last().focus();
+    await page.keyboard.press('Tab');
+    const link = stop(page, 5).getByRole('link');
+    await expect(link).toBeFocused();
+    await arriveAt(page, 5);
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(await link.evaluate((node) => getComputedStyle(node).outlineStyle)).not.toBe('none');
+  });
+
+  test('Scenario: Lector de pantalla - un h1 y los seis textos en orden sin desplazarse', async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(cover(page).getByRole('heading')).toHaveText([...TITLES]);
+    await expect(cover(page).getByRole('img')).toHaveCount(0);
+  });
+
+  test('los controles miden al menos 44 px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    for (const target of await cover(page).locator('.controls :is(a, button):visible').all()) {
+      const box = await target.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(43.5);
+    }
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`cada parada pasa axe (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await open(page, 'stills');
+      for (const [index] of TITLES.entries()) {
+        await arriveAt(page, index);
+        await expectNoAxeViolations(page);
+        if (index < TITLES.length - 1) await control(page, 'Acercar').click();
+      }
+    });
+  }
+});
+
+test.describe('Control del movimiento y alternativas al recorrido', () => {
+  /** Compara dos imágenes del fuego separadas en el tiempo. */
+  const flickers = async (page: Page) => {
+    const clip = { x: 540, y: 330, width: 200, height: 160 };
+    const first = await page.screenshot({ clip });
+    await page.waitForTimeout(700);
+    return !first.equals(await page.screenshot({ clip }));
+  };
+
+  test('Scenario: Detener y reanudar el movimiento - con teclado, y el recorrido sigue', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await open(page);
+    await expect.poll(() => flickers(page), { timeout: 20_000 }).toBe(true);
+    await control(page, 'Detener el movimiento').focus();
+    await page.keyboard.press('Enter');
+    await expect(control(page, 'Reanudar el movimiento')).toBeFocused();
+    await expect.poll(() => flickers(page), { timeout: 20_000 }).toBe(false);
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    await control(page, 'Reanudar el movimiento').click();
+    await expect(control(page, 'Detener el movimiento')).toBeVisible();
+  });
+
+  test('Scenario: Movimiento reducido - foto fija por parada, y cambia en caliente', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(cover(page)).toHaveAttribute('data-journey', 'stills');
+    await expect(cover(page).locator('canvas')).toBeHidden();
+    await expect(control(page, 'Detener el movimiento')).toBeHidden();
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    await expect(cover(page).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
+    const running = await page.evaluate(
+      () => document.getAnimations().filter(({ playState }) => playState === 'running').length,
+    );
+    expect(running).toBe(0);
+  });
+
+  test('Scenario: Sin aceleración gráfica - fotos fijas sin WebGL2, y también si se pierde', async ({
+    browser,
+  }) => {
+    const without = await browser.newPage();
+    await without.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await open(without, 'stills');
+    await control(without, 'Acercar').click();
+    await arriveAt(without, 1);
+    await expect(cover(without).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
+    await without.close();
+
+    const losing = await browser.newPage();
+    await open(losing);
+    await cover(losing)
+      .locator('canvas')
+      .evaluate((canvas: HTMLCanvasElement) =>
+        canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
+      );
+    await expect(cover(losing)).toHaveAttribute('data-journey', 'stills');
+    await losing.close();
+  });
+
+  test('Scenario: Ahorro de datos - una sola foto hasta pulsar «Ver el recorrido»', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+    });
+    const requested = photoRequests(page);
+    await open(page, 'single');
+    await page.waitForLoadState('networkidle');
+    expect(requested).toHaveLength(1);
+    await expect(control(page, 'Acercar')).toBeHidden();
+
+    await control(page, 'Ver el recorrido').click();
+    await expect(cover(page)).toHaveAttribute('data-journey', 'relief');
+    await expect(control(page, 'Acercar')).toBeFocused();
+    await expect.poll(() => requested.length).toBe(5);
+  });
+
+  test.describe('sin JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('Scenario: Sin JavaScript - primera foto con sus botones y después «Cómo funciona»', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+      await expect(cover(page).locator('.photo')).toBeVisible();
+      await expect(cover(page).getByRole('link', { name: 'Cómo funciona' })).toBeVisible();
+      await expect(cover(page).getByRole('button')).toHaveCount(0);
+      await expect(cover(page).getByRole('heading')).toHaveCount(1);
+      await expect(cover(page).getByText('Imágenes de ejemplo')).toBeVisible();
+      const [here, next] = [
+        await cover(page).boundingBox(),
+        await page.locator('#como-funciona').boundingBox(),
+      ];
+      expect(here!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+      expect(next!.y).toBeCloseTo(here!.y + here!.height, 0);
+    });
+  });
+
+  test('Scenario: Ventana muy baja - a 320 × 256 px no se corta nada', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await open(page, 'single');
+    await expect(cover(page).getByRole('button')).toHaveCount(0);
+    const section = (await cover(page).boundingBox())!;
+    const header = (await page.locator('.site-header').boundingBox())!;
+    for (const item of await cover(page).locator(':is(h1, p, a, .eyebrow):visible').all()) {
+      const box = (await item.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(section.y + section.height + 1);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+  });
+
+  test('Scenario: Sonido solo a petición - nada suena hasta pulsar «Oír el fuego»', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const Original = window.AudioContext;
+      const counter = window as unknown as { audios: number };
+      counter.audios = 0;
+      window.AudioContext = class extends Original {
+        constructor() {
+          super();
+          counter.audios += 1;
+        }
+      };
+    });
+    const audios = () => page.evaluate(() => (window as unknown as { audios: number }).audios);
+    await open(page);
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    expect(await audios()).toBe(0);
+    await control(page, 'Oír el fuego').click();
+    await expect(control(page, 'Silenciar el fuego')).toBeVisible();
+    expect(await audios()).toBe(1);
+    await control(page, 'Silenciar el fuego').click();
+    await expect(control(page, 'Oír el fuego')).toBeVisible();
+  });
+
+  test('Scenario: Una fotografía no carga - se mantiene la última y su texto', async ({ page }) => {
+    await page.route('**/media/viaje/jardin-*', (route) => route.abort());
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'stills');
+    await control(page, 'Acercar').click();
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 2);
+    await expect(cover(page).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
+    await expect(stop(page, 2).getByRole('heading')).toBeInViewport();
+  });
+});
+
+test.describe('Fotografías del recorrido', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`Scenario: Aviso de imágenes de ejemplo - a la vista en todas las paradas (${viewport.width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page, 'stills');
+      for (const [index] of TITLES.entries()) {
+        await arriveAt(page, index);
+        await expect(cover(page).getByText('Imágenes de ejemplo')).toBeInViewport({ ratio: 1 });
+        if (index < TITLES.length - 1) await control(page, 'Acercar').click();
+      }
+    });
+  }
+
+  test('Scenario: Carga por orden - las otras cuatro fotos se piden al terminar de cargar', async ({
+    page,
+  }) => {
+    const requested = photoRequests(page);
+    let atLoad = -1;
+    page.on('load', () => {
+      atLoad = requested.length;
+    });
+    await page.goto('/');
+    await expect.poll(() => requested.length).toBe(5);
+    expect(requested[0]).toContain('salon-');
+    const timing = await page.evaluate(() => {
+      const [navigation] = performance.getEntriesByType(
+        'navigation',
+      ) as PerformanceNavigationTiming[];
+      const photos = performance
+        .getEntriesByType('resource')
+        .filter(({ name }) => name.includes('/media/viaje/'))
+        .map(({ startTime }) => startTime);
+      return { load: navigation!.loadEventStart, photos };
+    });
+    expect(atLoad).toBeGreaterThanOrEqual(1);
+    expect(timing.photos.slice(1).every((start) => start >= timing.load)).toBe(true);
+  });
+});
+
+test.describe('Secciones con fotografía', () => {
+  test('Scenario: Imágenes que no bloquean la carga - las fotos de abajo no se piden al abrir', async ({
+    page,
+  }) => {
+    const requested: string[] = [];
+    page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(requested).toContain('/media/viaje/salon-1600.webp');
+    expect(requested).not.toContain('/media/lista-espera.jpg');
+
+    await page.locator('#lista-de-espera').scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => requested.includes('/media/lista-espera.jpg'), { timeout: 5000 })
+      .toBe(true);
+  });
+
+  test('Scenario: Pasos con foto - las tres fotos se cargan al llegar a la sección', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await rejectCookies(page);
+    await page.locator('#como-funciona').scrollIntoViewIfNeeded();
+    const photos = page.locator('#como-funciona ol > li img');
+    await expect(photos).toHaveCount(3);
+    for (const photo of await photos.all()) {
+      await expect(photo).toHaveJSProperty('complete', true);
+      expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+  });
+});

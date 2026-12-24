@@ -108,18 +108,65 @@ describe('Presentación de la propuesta de valor', () => {
   });
 });
 
-describe('Presentación de la propuesta de valor — fondo fotográfico', () => {
-  it('Scenario: Primera pantalla — el héroe lleva el vídeo con su imagen fija, el velo y el control de pausa', () => {
-    const hero = doc.querySelector('#inicio');
-    expect(hero?.querySelector('video#hero-video')).not.toBeNull();
-    expect(hero?.querySelector('.hero-veil')?.getAttribute('aria-hidden')).toBe('true');
-    const toggle = hero?.querySelector('button#hero-video-toggle');
-    expect(toggle?.getAttribute('type')).toBe('button');
-    expect(toggle?.getAttribute('aria-label')).toBe(es.hero.video.play);
-    expect(hero?.querySelector('#hero-video-status')?.getAttribute('aria-live')).toBe('polite');
+describe('Recorrido fotográfico de la portada', () => {
+  const cover = doc.querySelector('#inicio');
+  const stops = [...(cover?.querySelectorAll('.stops > li') ?? [])];
+
+  it('Scenario: Primera pantalla — la primera foto es decorativa, prioritaria y con dos anchos', () => {
+    const photos = [...(cover?.querySelectorAll('img') ?? [])];
+    // Las demás las añade el recorrido cuando la página ha cargado
+    expect(photos).toHaveLength(1);
+    expect(photos[0]?.getAttribute('src')).toBe('/media/viaje/salon-1600.webp');
+    expect(photos[0]?.getAttribute('srcset')).toContain('/media/viaje/salon-1920.webp 1920w');
+    expect(photos[0]?.getAttribute('fetchpriority')).toBe('high');
+    expect(photos[0]?.getAttribute('alt')).toBe('');
+    expect(photos[0]?.hasAttribute('loading')).toBe(false);
   });
 
-  it('Scenario: Texto legible sobre el fondo — la cabecera de la portada va superpuesta al héroe', () => {
+  it('Scenario: Lector de pantalla — las seis paradas están en orden y la imagen animada, oculta', () => {
+    expect(stops).toHaveLength(6);
+    expect(stops[0]?.querySelector('h1')).not.toBeNull();
+    for (const [index, { title, text }] of es.journey.stops.entries()) {
+      const stop = stops[index + 1];
+      expect(stop?.querySelector('h2')?.textContent.trim()).toBe(title);
+      expect(stop?.querySelector('p')?.textContent.trim()).toBe(text);
+    }
+    expect(cover?.querySelector('canvas')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('Scenario: Final en la lista de espera — la última parada lleva al formulario', () => {
+    const link = stops[5]?.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('#lista-de-espera');
+    expect(link?.textContent.trim()).toBe(es.journey.cta);
+  });
+
+  it('Scenario: Navegación accesible — cada control es un botón con nombre, y hay un enlace para saltar', () => {
+    const { controls } = es.journey;
+    const names = [...(cover?.querySelectorAll('button') ?? [])].map((button) => {
+      expect(button.getAttribute('type')).toBe('button');
+      return button.getAttribute('aria-label') ?? button.textContent.trim();
+    });
+    expect(names).toEqual([
+      controls.back,
+      controls.forward,
+      controls.pause,
+      controls.soundOn,
+      controls.start,
+    ]);
+    const skip = cover?.querySelector('a.skip');
+    expect(skip?.textContent.trim()).toBe(controls.skip);
+    expect(skip?.getAttribute('href')).toBe('#como-funciona');
+  });
+
+  it('Scenario: Aviso de imágenes de ejemplo — se lee en la portada', () => {
+    expect(cover?.querySelector('.note')?.textContent.trim()).toBe('Imágenes de ejemplo');
+  });
+
+  it('Scenario: Sin JavaScript — el HTML no activa ningún modo ni depende de él', () => {
+    expect(cover?.hasAttribute('data-journey')).toBe(false);
+  });
+
+  it('Scenario: Texto legible sobre el fondo — la cabecera de la portada va superpuesta', () => {
     expect(doc.querySelector('.site-header')?.classList.contains('overlay')).toBe(true);
   });
 });

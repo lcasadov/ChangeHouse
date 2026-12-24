@@ -2,7 +2,7 @@
 import { es } from '../i18n/es';
 
 interface Props {
-  /** Superpuesta a un héroe fotográfico: transparente y con texto blanco sobre el velo. */
+  /** Superpuesta a la portada fotográfica: texto blanco sobre una franja de velo. */
   overlay?: boolean;
 }
 
@@ -76,6 +76,9 @@ const { overlay = false } = Astro.props;
     position: absolute;
     inset: 0 0 auto;
     z-index: 5;
+    /* Franja de velo pleno bajo el texto blanco, que se difumina por fuera */
+    background: var(--color-photo-veil);
+    box-shadow: 0 0 var(--space-6) var(--space-3) var(--color-photo-veil);
   }
 
   .overlay .brand,
