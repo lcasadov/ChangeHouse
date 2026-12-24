@@ -23,7 +23,14 @@ afterEach(async () => {
   await Promise.all(opened.splice(0).map((app) => app.close()));
 });
 
-function setup(options: { role?: Role | undefined; failWith?: Error } = {}) {
+function setup(
+  options: {
+    role?: Role | undefined;
+    failWith?: Error;
+    emailVerified?: boolean;
+    suspended?: boolean;
+  } = {},
+) {
   const calls: { operation: string; args: unknown[] }[] = [];
   const respond = <T>(operation: string, value: T) => {
     return (...args: unknown[]): Promise<T> => {
@@ -42,7 +49,17 @@ function setup(options: { role?: Role | undefined; failWith?: Error } = {}) {
   };
   const app = buildApp({
     logger: false,
-    security: { authenticate: () => Promise.resolve(principalOf(options.role)) },
+    security: {
+      authenticate: () =>
+        Promise.resolve(
+          principalOf(
+            options.role,
+            'user-1',
+            options.suspended ?? false,
+            options.emailVerified ?? true,
+          ),
+        ),
+    },
     homes,
   });
   opened.push(app);
@@ -261,6 +278,50 @@ describe('PATCH /homes/{homeId}', () => {
     });
 
     expect(response.statusCode).toBe(404);
+  });
+});
+
+describe('email sin verificar', () => {
+  it('Scenario: Publicar sin email verificado - 403 con EMAIL_NOT_VERIFIED y no se ejecuta nada', async () => {
+    const { app, calls } = setup({ role: 'owner', emailVerified: false });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/v1/homes/${HOME_ID}/submit`,
+      headers: AUTH,
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ status: 403, code: 'EMAIL_NOT_VERIFIED' });
+    expect(calls).toEqual([]);
+  });
+
+  it('Scenario: Preparar un borrador sin verificar - crear una vivienda no exige el email verificado', async () => {
+    const { app, calls } = setup({ role: 'seeker', emailVerified: false });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/homes',
+      headers: AUTH,
+      payload: { type: 'piso', address: ADDRESS },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('una cuenta suspendida y sin verificar recibe ACCOUNT_SUSPENDED al publicar', async () => {
+    const { app, calls } = setup({ role: 'owner', emailVerified: false, suspended: true });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/v1/homes/${HOME_ID}/submit`,
+      headers: AUTH,
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+    expect(calls).toEqual([]);
   });
 });
 

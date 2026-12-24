@@ -15,8 +15,10 @@ const identity: VerifiedIdentity = { uid: 'uid-1', email: 'ana@example.com', ema
 function setup(options: { users?: User[]; owners?: string[]; failWith?: Error } = {}) {
   const users = new InMemoryUserRepository(options.users ?? []);
   const consulted: string[] = [];
+  const verifications: unknown[] = [];
   const verifier: IdentityVerifier = {
-    verify: (token) => {
+    verify: (token, verifyOptions) => {
+      verifications.push(verifyOptions);
       if (options.failWith) return Promise.reject(options.failWith);
       return token === 'good' ? Promise.resolve(identity) : Promise.reject(new InvalidTokenError());
     },
@@ -29,11 +31,22 @@ function setup(options: { users?: User[]; owners?: string[]; failWith?: Error } 
   };
   return {
     consulted,
-    run: (token: string) => resolvePrincipal({ verifier, users, ownership }, token),
+    verifications,
+    run: (token: string, runOptions?: { checkRevoked?: boolean }) =>
+      resolvePrincipal({ verifier, users, ownership }, token, runOptions),
   };
 }
 
 describe('resolvePrincipal', () => {
+  it('traslada al verificador si hay que comprobar la revocación de la sesión', async () => {
+    const { run, verifications } = setup();
+
+    await run('good');
+    await run('good', { checkRevoked: true });
+
+    expect(verifications).toEqual([undefined, { checkRevoked: true }]);
+  });
+
   it('una identidad sin alta en ChangeHouse no tiene cuenta', async () => {
     const { run, consulted } = setup();
 

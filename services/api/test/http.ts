@@ -30,6 +30,14 @@ export const IDENTITY: VerifiedIdentity = {
  * Principal de prueba: sin `role` es una identidad autenticada que aún no está dada de alta; con
  * `suspended`, una cuenta suspendida por un admin.
  */
-export function principalOf(role?: Role, userId = 'user-1', suspended = false): Principal {
-  return { identity: IDENTITY, account: role ? { userId, role, suspended } : null };
+export function principalOf(
+  role?: Role,
+  userId = 'user-1',
+  suspended = false,
+  emailVerified = true,
+): Principal {
+  return {
+    identity: { ...IDENTITY, emailVerified },
+    account: role ? { userId, role, suspended } : null,
+  };
 }

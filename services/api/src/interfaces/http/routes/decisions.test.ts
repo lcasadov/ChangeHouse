@@ -21,7 +21,14 @@ afterEach(async () => {
   await Promise.all(opened.splice(0).map((app) => app.close()));
 });
 
-function setup(options: { role?: Role | undefined; failWith?: Error } = {}) {
+function setup(
+  options: {
+    role?: Role | undefined;
+    failWith?: Error;
+    emailVerified?: boolean;
+    suspended?: boolean;
+  } = {},
+) {
   const calls: { operation: string; args: unknown[] }[] = [];
   const outcome = <T>(operation: string, args: unknown[], value: T): Promise<T> => {
     calls.push({ operation, args });
@@ -34,7 +41,17 @@ function setup(options: { role?: Role | undefined; failWith?: Error } = {}) {
   };
   const app = buildApp({
     logger: false,
-    security: { authenticate: () => Promise.resolve(principalOf(options.role, 'user-1')) },
+    security: {
+      authenticate: () =>
+        Promise.resolve(
+          principalOf(
+            options.role,
+            'user-1',
+            options.suspended ?? false,
+            options.emailVerified ?? true,
+          ),
+        ),
+    },
     decisions,
   });
   opened.push(app);
@@ -43,6 +60,54 @@ function setup(options: { role?: Role | undefined; failWith?: Error } = {}) {
 
 const errorFields = (body: { errors?: { field: string }[] }) =>
   (body.errors ?? []).map((error) => error.field);
+
+describe('email sin verificar', () => {
+  const likePayload = { fromHomeId: FROM, targetHomeId: TARGET };
+
+  it('Scenario: Me gusta sin email verificado - 403 con EMAIL_NOT_VERIFIED y no se guarda la decisión', async () => {
+    const { app, calls } = setup({ role: 'owner', emailVerified: false });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/me/likes',
+      headers: AUTH,
+      payload: likePayload,
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ status: 403, code: 'EMAIL_NOT_VERIFIED' });
+    expect(calls).toEqual([]);
+  });
+
+  it('descartar no exige el email verificado', async () => {
+    const { app, calls } = setup({ role: 'owner', emailVerified: false });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/me/dismissals',
+      headers: AUTH,
+      payload: likePayload,
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(calls.map((call) => call.operation)).toEqual(['dismissHome']);
+  });
+
+  it('una cuenta suspendida y sin verificar recibe ACCOUNT_SUSPENDED al dar me gusta', async () => {
+    const { app, calls } = setup({ role: 'owner', emailVerified: false, suspended: true });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/me/likes',
+      headers: AUTH,
+      payload: likePayload,
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+    expect(calls).toEqual([]);
+  });
+});
 
 describe('POST /me/likes', () => {
   it('Scenario: Me gusta válido - responde 201 con LikeResult y pasa los dos identificadores', async () => {

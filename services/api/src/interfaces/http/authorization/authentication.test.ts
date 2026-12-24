@@ -7,10 +7,13 @@ import type { Principal } from '../../../application/auth/principal.js';
 import { buildApp } from '../app.js';
 import type { Policy } from './policy.js';
 
+type Authenticate = (token: string, options?: { checkRevoked?: boolean }) => Promise<Principal>;
+
 const SECRET_TOKEN = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJzZWNyZXRvLXVuaXF1ZSJ9.firma-secreta-unica';
 
 const policy: Policy = {
   whoami: { kind: 'authenticated' },
+  sensitive: { kind: 'authenticated', checkRevoked: true },
   openDoor: { kind: 'public' },
 };
 
@@ -19,13 +22,14 @@ afterEach(async () => {
   await app.close();
 });
 
-function setup(authenticate: (token: string) => Promise<Principal>, logs = captureLogs()) {
+function setup(authenticate: Authenticate, logs = captureLogs()) {
   app = buildApp({ logger: logs.options, security: { authenticate, policy } });
   let handled = 0;
   app.get('/whoami', { config: { operationId: 'whoami' } }, (request) => {
     handled += 1;
     return { uid: request.principal?.identity.uid };
   });
+  app.get('/sensitive', { config: { operationId: 'sensitive' } }, () => ({ ok: true }));
   app.get('/open', { config: { operationId: 'openDoor' } }, () => ({ open: true }));
   return { logs, handled: () => handled };
 }
@@ -109,6 +113,34 @@ describe('autenticación de las peticiones', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ uid: 'uid-1' });
+    expect(handled()).toBe(1);
+  });
+
+  it('Scenario: Sesión revocada en una operación sensible - se pide comprobar la revocación solo a las reglas que lo piden', async () => {
+    const requested: (boolean | undefined)[] = [];
+    setup((_token, options) => {
+      requested.push(options?.checkRevoked);
+      return accept();
+    });
+    const headers = { authorization: `Bearer ${SECRET_TOKEN}` };
+
+    await app.inject({ method: 'GET', url: '/sensitive', headers });
+    await app.inject({ method: 'GET', url: '/whoami', headers });
+
+    expect(requested).toEqual([true, false]);
+  });
+
+  it('Scenario: Sesión revocada en una operación sensible - la sesión revocada da 401 y no ejecuta la operación', async () => {
+    const { handled } = setup((_token, options) =>
+      options?.checkRevoked === true ? reject() : accept(),
+    );
+    const headers = { authorization: `Bearer ${SECRET_TOKEN}` };
+
+    const sensitive = await app.inject({ method: 'GET', url: '/sensitive', headers });
+    const ordinary = await app.inject({ method: 'GET', url: '/whoami', headers });
+
+    expect(sensitive.statusCode).toBe(401);
+    expect(ordinary.statusCode).toBe(200);
     expect(handled()).toBe(1);
   });
 
