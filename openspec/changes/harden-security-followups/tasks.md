@@ -36,9 +36,9 @@
 
 ## 5. Permisos IAM
 
-- [ ] T7 Escribir las comprobaciones de `scripts/platform-security.test.mjs`: `bootstrap.sh` no concede `run.admin` ni `serviceAccountUser` sobre el proyecto, concede `run.developer` y `serviceAccountUser` sobre la cuenta de la API, crea el rol `fcmSender` y no usa `firebasecloudmessaging.admin`, crea el servicio `api` con acceso público; `deploy.yml` no pasa `--allow-unauthenticated`. Comprobar que fallan. ref: Permisos mínimos de las cuentas de servicio · est: 2h · disc: qa
+- [x] T7 Escribir las comprobaciones de `scripts/platform-security.test.mjs`: `bootstrap.sh` no concede `run.admin` ni `serviceAccountUser` sobre el proyecto, concede `run.developer` y `serviceAccountUser` sobre la cuenta de la API, crea el rol `fcmSender` y no usa `firebasecloudmessaging.admin`, crea el servicio `api` con acceso público; `deploy.yml` no pasa `--allow-unauthenticated`. Comprobar que fallan. ref: Permisos mínimos de las cuentas de servicio · est: 2h · disc: qa
   - GIVEN `deploy.yml` WHEN se busca `--allow-unauthenticated` THEN no aparece
-- [ ] D1 Ajustar `infra/gcp/bootstrap.sh` y `.github/workflows/deploy.yml`, y documentar en el despliegue que el bootstrap crea el servicio. Verificar que pasan las comprobaciones de T7. ref: Permisos mínimos de las cuentas de servicio · est: 3h · disc: devops
+- [x] D1 Ajustar `infra/gcp/bootstrap.sh` y `.github/workflows/deploy.yml`, y documentar en el despliegue que el bootstrap crea el servicio. Verificar que pasan las comprobaciones de T7. ref: Permisos mínimos de las cuentas de servicio · est: 3h · disc: devops
   - GIVEN un entorno sin servicio `api` WHEN se ejecuta `bootstrap.sh` THEN el servicio existe con la imagen provisional y `allUsers` como invocador
 
 ## 6. Cierre
