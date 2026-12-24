@@ -80,7 +80,8 @@ import { DrizzleUserRepository } from './infrastructure/persistence/drizzle/driz
 import { DrizzleWaitlistRepository } from './infrastructure/persistence/drizzle/drizzle-waitlist-repository.js';
 import { FixturePlaceResolver } from './infrastructure/places/fixture-place-resolver.js';
 import { GooglePlaceResolver } from './infrastructure/places/google-place-resolver.js';
-import { SlidingWindowRateLimiter } from './infrastructure/rate-limit/sliding-window-rate-limiter.js';
+import { postgresRateLimitStore } from './infrastructure/rate-limit/postgres-rate-limit-store.js';
+import { PostgresRateLimiter } from './infrastructure/rate-limit/postgres-rate-limiter.js';
 import { CloudChatImageStorage } from './infrastructure/storage/cloud-chat-image-storage.js';
 import { CloudPhotoStorage } from './infrastructure/storage/cloud-photo-storage.js';
 import { systemClock, uuidV7Generator } from './infrastructure/system.js';
@@ -244,6 +245,10 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     clock: adapters.clock ?? systemClock,
     ids: uuidV7Generator,
   });
+  // Los límites de las rutas cuentan en PostgreSQL: valen igual con una o con varias instancias
+  const rateLimitStore = postgresRateLimitStore(
+    (scope, limit, windowMs) => new PostgresRateLimiter(database.db, { scope, limit, windowMs }),
+  );
   const accountData = {
     ...accountDeletionOperations({
       units: new DrizzleAccountDeletionUnitOfWork(database.db, cipher),
@@ -275,7 +280,8 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
       app.log.error({ err: error }, 'No se pudo registrar el aviso de un mensaje ya publicado');
     },
     storage: chatImageStorage,
-    uploadLimiter: new SlidingWindowRateLimiter({
+    uploadLimiter: new PostgresRateLimiter(database.db, {
+      scope: 'chat-upload',
       limit: CHAT_IMAGE_UPLOADS_PER_HOUR,
       windowMs: MS_PER_HOUR,
     }),
@@ -368,9 +374,10 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     waitlist: {
       joinWaitlist: (command) => joinWaitlist(waitlistDeps, command),
       rateLimit: config.waitlistRateLimit,
+      rateLimitStore,
     },
     accounts,
-    accountData: { ...accountData, deleteMe: kickAfter(accountData.deleteMe) },
+    accountData: { ...accountData, deleteMe: kickAfter(accountData.deleteMe), rateLimitStore },
     devices: { registerDevice: notifications.registerDevice },
     homes,
     photos,
@@ -378,6 +385,7 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     adminUsers,
     adminPanel,
     reports: {
+      rateLimitStore,
       createReport: reportOps.createReport,
       // El bloqueo cierra matches: sus avisos salen tras la petición
       blockUser: kickAfter(reportOps.blockUser),

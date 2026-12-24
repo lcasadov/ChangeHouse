@@ -32,7 +32,7 @@ const config: ApiConfig = {
 };
 
 describe('createApi', () => {
-  it('compone la API con la ruta de la lista de espera y la cierra sin haber usado la base de datos', async () => {
+  it('compone la API con la ruta de la lista de espera: el límite se cuenta en la base de datos y, si no responde, la petición falla cerrada con 500 Problem', async () => {
     const { app, close } = createApi(config);
 
     const response = await app.inject({
@@ -41,7 +41,8 @@ describe('createApi', () => {
       payload: { email: 'x' },
     });
 
-    expect(response.statusCode).toBe(400);
+    expect(response.statusCode).toBe(500);
+    expect(response.headers['content-type']).toContain('application/problem+json');
     await close();
   });
 
@@ -125,7 +126,8 @@ describe('prefijo /v1 (docs/api/openapi.yaml: servers)', () => {
     ]);
 
     expect(versioned.statusCode).toBe(401);
-    expect(waitlist.statusCode).toBe(400);
+    // El límite de la lista de espera se cuenta en PostgreSQL, que aquí no responde
+    expect(waitlist.statusCode).toBe(500);
     for (const response of legacy) {
       expect(response.statusCode).toBe(404);
       expect(response.headers['content-type']).toContain('application/problem+json');

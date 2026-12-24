@@ -127,6 +127,13 @@
       "when": 1793493982065,
       "tag": "0017_retention_purge",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798114761547,
+      "tag": "0018_rate_limit_hits",
+      "breakpoints": true
     }
   ]
 }

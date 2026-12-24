@@ -22,6 +22,16 @@ export function retentionCutoff(now: Date): Date {
   return addMonths(now, -RETENTION_MONTHS);
 }
 
+/** Horas que se conservan las entradas de los límites de peticiones: más que su ventana más larga (1 hora). */
+export const RATE_LIMIT_RETENTION_HOURS = 24;
+
+const MS_PER_HOUR = 3_600_000;
+
+/** Las entradas de los límites de peticiones anteriores a este instante ya no cuentan para nada. */
+export function rateLimitCutoff(now: Date): Date {
+  return new Date(now.getTime() - RATE_LIMIT_RETENTION_HOURS * MS_PER_HOUR);
+}
+
 /** La lista de espera se purga pasados 12 meses del lanzamiento; sin fecha de lanzamiento, nunca. */
 export function isWaitlistPurgeDue(launchDate: Date | undefined, now: Date): boolean {
   return (
