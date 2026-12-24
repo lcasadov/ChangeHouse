@@ -6,7 +6,7 @@ import type {
 } from '../../../application/admin/admin-operations.js';
 import { resolvePeriod } from '../../../domain/admin/period.js';
 import { type FieldError, ValidationFailedError } from '../problem.js';
-import { NUMERIC_ID, type PageParams, parsePage } from './request-helpers.js';
+import { accountId, NUMERIC_ID, type PageParams, parsePage } from './request-helpers.js';
 
 export type AdminPanelRouteOptions = AdminPanelOperations;
 
@@ -103,7 +103,7 @@ export function adminPanelRoutes(options: AdminPanelRouteOptions): FastifyPlugin
         const q = optionalText(request.query.q, 'q', MAX_SEARCH_LENGTH, errors);
         const { cursor, limit } = parsePage(request.query, errors);
         failIfInvalid(errors);
-        return options.adminListUsers({
+        return options.adminListUsers(accountId(request), {
           ...(q === undefined ? {} : { q }),
           ...(cursor === undefined ? {} : { cursor }),
           limit,
@@ -141,13 +141,13 @@ export function adminPanelRoutes(options: AdminPanelRouteOptions): FastifyPlugin
         const filter = municipality === undefined ? {} : { municipality };
 
         if (wantsCsv(request)) {
-          const entries = await options.adminExportWaitlist(filter);
+          const entries = await options.adminExportWaitlist(accountId(request), filter);
           return reply
             .type(`${CSV_MEDIA_TYPE}; charset=utf-8`)
             .header('content-disposition', 'attachment; filename="lista-de-espera.csv"')
             .send(toCsv(entries));
         }
-        return options.adminListWaitlist({
+        return options.adminListWaitlist(accountId(request), {
           ...filter,
           ...(cursor === undefined ? {} : { cursor }),
           limit,

@@ -58,7 +58,7 @@ describe('GET /admin/reports', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ items: [VIEW], nextCursor: 'siguiente' });
-    expect(calls.list).toEqual([[{ limit: 20 }]]);
+    expect(calls.list).toEqual([['admin-1', { limit: 20 }]]);
   });
 
   it('entiende estado, límite y cursor', async () => {
@@ -73,7 +73,7 @@ describe('GET /admin/reports', () => {
 
     expect(response.statusCode).toBe(200);
     expect(calls.list).toEqual([
-      [{ status: 'dismissed', limit: 5, cursor: { at: NOW, id: REPORT_ID } }],
+      ['admin-1', { status: 'dismissed', limit: 5, cursor: { at: NOW, id: REPORT_ID } }],
     ]);
   });
 

@@ -211,7 +211,7 @@ operación de la API sin filas en ese fichero hace fallar la prueba.
 | `dismissHome` | 401 | ✅ | ✅ | 403 | `owner`: `fromHomeId` propia y publicada (sin ella, 400); `seeker`: desde su cuenta |
 | `undoLastAction` | 401 | ✅ | ✅ | 403 | `homeId` propia (ajena → 404); sin acción → 404; like en un match → 409 |
 | `listMyMatches` | 401 | ✅ (vacío) | ✅ | 403 | solo los propios |
-| `getMatch` | 401 | `participant` / 404 | `participant` / 404 | ✅ sin teléfono ni dirección exacta | no participante → 404 sin descifrar nada; `phone` solo si el titular lo autorizó (RC-11) |
+| `getMatch` | 401 | `participant` / 404 | `participant` / 404 | ✅ sin teléfono ni dirección exacta | no participante → 404 sin descifrar nada; el `admin` ajeno al match deja auditoría `admin.read`; `phone` solo si el titular lo autorizó (RC-11) |
 | `confirmMatch` | 401 | `participant` / 404 | `participant` / 404 | 403 | no participante → 404; estado → 409 (`MATCH_NOT_OPEN`); confirmar de nuevo es idempotente |
 | `withdrawFromMatch` | 401 | `participant` / 404 | `participant` / 404 | 403 | no participante → 404; estado → 409 (`MATCH_NOT_OPEN`); queda en `audit_log` |
 | `setPhoneSharing` | 401 | `participant` / 404 | `participant` / 404 | 403 | solo la fila propia; match `closed` → 409 |
@@ -225,15 +225,15 @@ matriz como datos, que no crea matches, los actores `seeker` y `owner` obtienen
 `matches.int.test.ts`.
 | `createReport` | 401 | ✅ | ✅ | 403 | 10 por usuario y hora (429); mensaje de un chat ajeno o inexistente → 404; lo propio → 400; la denuncia de un mensaje guarda su evidencia |
 | `blockUser` | 401 | ✅ | ✅ | 403 | idempotente (204); a uno mismo → 400; inexistente → 404; efecto en los dos sentidos |
-| `adminListHomes` | 401 | 403 | 403 | ✅ | cola `in_review` por envío; sin dirección exacta |
+| `adminListHomes` | 401 | 403 | 403 | ✅ | cola `in_review` por envío; sin dirección exacta; deja auditoría `admin.read` (sin datos personales) |
 | `adminModerateHome` | 401 | 403 | 403 | ✅ | auditoría en la misma transacción; fuera de revisión → 409; rechazar sin motivo → 400 |
-| `adminListReports` | 401 | 403 | 403 | ✅ | abiertas por defecto, de la más antigua a la más reciente, con evidencia |
+| `adminListReports` | 401 | 403 | 403 | ✅ | abiertas por defecto, de la más antigua a la más reciente, con evidencia; deja auditoría `admin.read` (sin datos personales) |
 | `adminResolveReport` | 401 | 403 | 403 | ✅ | nota obligatoria (400); auditoría `report.resolve`/`report.dismiss` en la misma transacción; ya cerrada → 409 |
-| `adminListUsers` | 401 | 403 | 403 | ✅ | búsqueda por prefijo de email o nombre; cursor; sin cuentas borradas |
+| `adminListUsers` | 401 | 403 | 403 | ✅ | búsqueda por prefijo de email o nombre; cursor; sin cuentas borradas; deja auditoría `admin.read` (sin datos personales) |
 | `adminSetUserSuspension` | 401 | 403 | 403 | ✅ | motivo obligatorio (sin él, 400); auditoría en la misma transacción; a sí mismo u otro admin → 409 |
 | `adminGetMetrics` | 401 | 403 | 403 | ✅ | `to` anterior a `from` o más de 366 días → 400 |
 | `adminListAuditLog` | 401 | 403 | 403 | ✅ | solo lectura, del más reciente al más antiguo |
-| `adminListWaitlist` | 401 | 403 | 403 | ✅ | exportación CSV |
+| `adminListWaitlist` | 401 | 403 | 403 | ✅ | exportación CSV; la lista y la exportación dejan auditoría `admin.read` (sin datos personales) |
 | `joinWaitlist` | ✅ 202 | ✅ 202 | ✅ 202 | ✅ 202 | límite de peticiones, anti-bots |
 
 `agency` no tiene operaciones en el MVP: todas le devuelven 403 salvo las de
