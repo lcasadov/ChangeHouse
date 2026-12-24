@@ -30,6 +30,32 @@ Federation limitado al repositorio y al environment de GitHub, y una alerta de
 presupuesto (RNF-53). Al terminar imprime las variables que hay que dar de alta
 en el GitHub Environment correspondiente.
 
+Permisos de las cuentas de servicio (mínimo privilegio):
+
+- El **deployer** tiene `roles/run.developer` (despliega revisiones, no cambia la
+  política IAM) y `roles/iam.serviceAccountUser` **solo sobre la cuenta de la API**,
+  que es la que usa `--service-account`. Ya no tiene `roles/run.admin` ni
+  `serviceAccountUser` a nivel de proyecto.
+- La **API** envía notificaciones con el rol propio `fcmSender` del proyecto
+  (solo `cloudmessaging.messages.create`), no con `roles/firebasecloudmessaging.admin`.
+- El bootstrap **crea el servicio `api` de Cloud Run** con una imagen provisional
+  (`us-docker.pkg.dev/cloudrun/container/hello`) y concede `roles/run.invoker` a
+  `allUsers` sobre él. Por eso `deploy.yml` ya no usa `--allow-unauthenticated`.
+  **Hay que (re)ejecutar el bootstrap de cada entorno antes del primer despliegue**:
+  sin el servicio previo, el deployer no podría exponerlo públicamente.
+- Si una política de organización restringe `allUsers` (Domain Restricted Sharing),
+  la concesión de `run.invoker` fallará: hay que ajustarla antes.
+
+Si los roles antiguos ya se habían concedido, el bootstrap no los retira. Quítalos a mano
+(con una cuenta con permisos de IAM), por cada entorno:
+
+```bash
+P=changehouse-des   # o changehouse-prod
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/run.admin
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:api@$P.iam.gserviceaccount.com --role=roles/firebasecloudmessaging.admin
+```
+
 Variables adicionales de cada Environment, que el despliegue usa para generar la
 CSP de Hosting (`scripts/hosting-csp.mjs`): `API_ORIGIN` (origen de la API,
 obligatoria en DES), `SENTRY_ORIGIN` y `STORAGE_PUBLIC_ORIGIN` (opcionales; la
