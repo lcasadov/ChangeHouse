@@ -36,4 +36,26 @@ describe('Resolución del dibujo', () => {
     }
     expect(quality.value).toBe(1);
   });
+
+  it('también cuenta como lento un equipo que tarda décimas de segundo por fotograma', () => {
+    const quality = adaptiveQuality();
+    feed(quality, 0.4, 40);
+    expect(quality.value).toBeCloseTo(0.85);
+  });
+
+  it('se da por vencido si ni con la calidad mínima llega a dibujar con fluidez', () => {
+    const quality = adaptiveQuality();
+    feed(quality, 0.3, 120);
+    expect(quality.value).toBeCloseTo(0.6);
+    expect(quality.exhausted).toBe(false);
+    feed(quality, 0.3, 40);
+    expect(quality.exhausted).toBe(true);
+  });
+
+  it('con la calidad mínima y una fluidez aceptable no se da por vencido', () => {
+    const quality = adaptiveQuality();
+    feed(quality, 0.06, 1000);
+    expect(quality.value).toBeCloseTo(0.6);
+    expect(quality.exhausted).toBe(false);
+  });
 });

@@ -11,10 +11,12 @@ interface FakeOptions {
   compiles?: boolean;
   links?: boolean;
   available?: boolean;
+  /** Nombre del dibujante que declara el navegador. */
+  device?: string;
 }
 
 export function fakeWebGl(options: FakeOptions = {}): FakeWebGl {
-  const { compiles = true, links = true, available = true } = options;
+  const { compiles = true, links = true, available = true, device = 'ANGLE (NVIDIA)' } = options;
   const calls: FakeWebGl['calls'] = [];
   const canvas = Object.assign(new EventTarget(), { width: 0, height: 0 });
   let created = 0;
@@ -22,7 +24,8 @@ export function fakeWebGl(options: FakeOptions = {}): FakeWebGl {
   const answers: Record<string, unknown> = {
     getShaderParameter: compiles,
     getProgramParameter: links,
-    getExtension: { TEXTURE_MAX_ANISOTROPY_EXT: 0x84fe },
+    getParameter: device,
+    getExtension: { TEXTURE_MAX_ANISOTROPY_EXT: 0x84fe, UNMASKED_RENDERER_WEBGL: 0x9246 },
   };
   const gl = new Proxy(
     {},

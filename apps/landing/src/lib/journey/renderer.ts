@@ -44,6 +44,14 @@ interface PhotoResources {
   vertices: WebGLBuffer;
 }
 
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|basic render/i;
+
+/** El navegador dibuja con el procesador: máquinas virtuales, escritorios remotos o sin controlador. */
+function drawsBySoftware(gl: WebGL2RenderingContext): boolean {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return info !== null && SOFTWARE.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+}
+
 /** Compila y enlaza el programa; `null` si el navegador no puede con él. */
 function buildProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
   const program = gl.createProgram();
@@ -78,8 +86,13 @@ export function createRenderer(
   canvas: HTMLCanvasElement,
   onLost: () => void,
 ): JourneyRenderer | null {
-  const gl = canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: false });
-  const program = gl && buildProgram(gl);
+  const gl = canvas.getContext('webgl2', {
+    antialias: true,
+    premultipliedAlpha: false,
+    // Sin tarjeta gráfica, dibujar por software dejaría la página sin responder
+    failIfMajorPerformanceCaveat: true,
+  });
+  const program = gl && !drawsBySoftware(gl) ? buildProgram(gl) : null;
   if (!gl || !program) return null;
 
   const photos = new Map<PhotoId, PhotoResources>();

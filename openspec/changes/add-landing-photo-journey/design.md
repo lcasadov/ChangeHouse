@@ -44,6 +44,9 @@ Medidas de las cinco fotos en WebP con calidad 72: 1.062 KB a 1920 px de ancho y
 | `renderer.ts` | Único módulo que toca WebGL: programa, texturas y dibujo |
 | `fire-sound.ts` | Sonido del fuego, creado al pedirlo |
 | `mode.ts` | Decide entre `relief`, `stills` y `single` según el entorno |
+| `stills.ts` | Muestra la foto fija de cada parada |
+| `quality.ts` | Baja la resolución del dibujo, o lo da por inviable, según lo que tarda cada fotograma |
+| `shaders.ts`, `math.ts` | Sombreadores y operaciones comunes |
 | `journey.ts` | Une todo con el DOM y devuelve la función que lo retira |
 
 `renderer.ts` se prueba con un contexto WebGL falso (orden de llamadas, liberación
@@ -61,11 +64,20 @@ atributo el que activa la altura del recorrido, el escenario fijo
 | Modo | Cuándo | Qué se ve |
 |---|---|---|
 | `relief` | Caso normal | Recorrido animado |
-| `stills` | Movimiento reducido, sin WebGL2, error o pérdida de contexto | Una foto fija por parada, sin transición |
-| `single` | Ahorro de datos (hasta pulsar «Ver el recorrido») o ventana de menos de 480 px de alto | Primera foto y primera parada |
+| `stills` | Movimiento reducido, sin WebGL2, dibujo por software, equipo demasiado lento, error o pérdida de contexto | Una foto fija por parada, sin transición |
+| `single` | Ahorro de datos (hasta pulsar «Ver el recorrido») ventana de menos de 480 px de alto, o algún texto que no cabe | Primera foto y primera parada |
 
 El modo se recalcula al cambiar la preferencia de movimiento o el tamaño de la
 ventana. Un móvil en horizontal cae en `single`: es el precio de no cortar texto.
+Si los textos caben se mide en la página, no se supone: en un móvil pequeño, el
+aviso de cookies abierto deja la portada en `single`, con el texto por encima del
+aviso, y al cerrarlo empieza el recorrido.
+
+Dibujar por software (máquinas virtuales, escritorios remotos) satura el
+procesador y deja la página sin responder. Se reconoce por
+`failIfMajorPerformanceCaveat` y por el nombre del dibujante, porque Chromium
+acepta SwiftShader aunque se le pida lo contrario. Si aun así cada fotograma tarda
+más de 80 ms con la calidad mínima, también se pasa a `stills`.
 
 **3. Altura del recorrido: 900 % de la ventana**, como el prototipo. Cinco tramos
 con espacio para leer. El enlace «Saltar el recorrido» está siempre a la vista, y
@@ -78,15 +90,19 @@ su luz. En su lugar:
   del texto;
 - la cabecera y la barra de controles llevan su propia franja con el mismo velo.
 
-La garantía no depende de la foto. Una E2E la comprueba en 390 × 844, 1280 × 760 y
-1440 × 900: la caja de cada texto visible queda dentro de la zona de velo pleno.
+La garantía no depende de la foto. Las E2E la comprueban de dos formas: la caja de
+cada texto visible queda dentro de la zona de velo pleno (390 × 844, 1280 × 760 y
+1440 × 900), y los píxeles que hay bajo el texto dan al menos 4,5:1 con una foto
+blanca. El velo de los controles va detrás de los textos para no apagarlos.
 *Descartado:* el degradado del prototipo, que en su borde baja de 4,5:1, y la
 sombra de texto, que no cuenta para el contraste.
 
 **5. Textos accesibles sin duplicarlos.** Las paradas que no tocan se ocultan con
 `opacity`, no con `visibility`, para que el lector de pantalla las lea. El único
 enlace en una parada oculta es el de la última: al recibir el foco, el recorrido
-va a esa parada. El lienzo es `aria-hidden`. Los textos son los del prototipo; la
+va a esa parada. En los extremos, «Acercar» y «Alejar» usan `aria-disabled` y no
+`disabled`, para no perder el foco del teclado. Los enlaces que salen de la portada
+saltan sin animación. El lienzo es `aria-hidden`. Los textos son los del prototipo; la
 primera parada conserva los actuales.
 
 **6. Control de movimiento.** El fuego y el agua se mueven solos más de cinco
@@ -136,8 +152,9 @@ opción `--sin-video`.
   se sustituirán por viviendas propias cambiando los ficheros y su relieve.
 - [Contraste de estilo con las secciones dibujadas] → aceptado aquí; cambiarlas es
   un trabajo posterior.
-- [Las E2E dibujan por software y van lentas] → comprueban el estado del DOM y no
-  píxeles ni fotogramas por segundo.
+- [Las E2E dibujan por software y van lentas] → la mayoría recorre la portada en
+  `stills`; las de la animación permiten el dibujo por software, van en serie y no
+  miden fotogramas por segundo.
 
 ## Migration Plan
 

@@ -52,79 +52,79 @@
       "key": "T1",
       "id": 480,
       "parent": 479,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "D1",
       "id": 481,
       "parent": 479,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "T2",
       "id": 482,
       "parent": 476,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "F1",
       "id": 483,
       "parent": 476,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "T3",
       "id": 484,
       "parent": 478,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "F2",
       "id": 485,
       "parent": 478,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "T4",
       "id": 486,
       "parent": 476,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "F3",
       "id": 487,
       "parent": 475,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "F4",
       "id": 488,
       "parent": 477,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "F5",
       "id": 489,
       "parent": 478,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "F6",
       "id": 490,
       "parent": 476,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "D2",
       "id": 491,
       "parent": 475,
-      "state": "open"
+      "state": "done"
     },
     {
       "key": "Q1",
       "id": 492,
       "parent": 478,
-      "state": "open"
+      "state": "done"
     }
   ],
   "bugs": [],

@@ -35,5 +35,5 @@
 
 - [x] D2 Actualizar `docs/style-guide.md` (concepto de la landing, uso de `photoVeil` bajo el texto) y `docs/desarrollo-local.md` (generación de imágenes sin vídeo). ref: Presentación de la propuesta de valor · est: 1h · disc: docs
   - GIVEN la guía de estilo WHEN se lee la sección «Landing» THEN describe el recorrido fotográfico
-- [ ] Q1 Ejecutar la puerta de calidad completa (formato, lint, tipos, cobertura, build y E2E) y revisar el recorrido entero en 390 × 844, 1280 × 760 y 1440 × 900, en los dos temas, y en un móvil real si hay uno disponible. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: qa
+- [x] Q1 Ejecutar la puerta de calidad completa (formato, lint, tipos, cobertura, build y E2E) y revisar el recorrido entero en 390 × 844, 1280 × 760 y 1440 × 900, en los dos temas, y en un móvil real si hay uno disponible. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: qa
   - GIVEN la rama del change WHEN se ejecuta la puerta THEN todo pasa con cobertura ≥ 80 %

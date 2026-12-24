@@ -135,7 +135,9 @@ export function initJourney(
   };
 
   const animate = (now: number) => {
-    const elapsed = previous ? Math.min(MAX_STEP, (now - previous) / 1000) : 0;
+    frame = 0;
+    const spent = previous ? (now - previous) / 1000 : 0;
+    const elapsed = Math.min(MAX_STEP, spent);
     previous = now;
     if (moving) time += elapsed;
     const goal = target();
@@ -146,13 +148,16 @@ export function initJourney(
       sway[axis] += (rest[axis] - sway[axis]) * Math.min(1, elapsed * SWAY_SPEED);
       if (Math.abs(rest[axis] - sway[axis]) < SETTLED) sway[axis] = rest[axis];
     }
-    if (quality.frame(elapsed)) resizeCanvas();
+    if (quality.frame(spent)) resizeCanvas();
+    if (quality.exhausted) {
+      giveUp();
+      return;
+    }
 
     const size = stageView();
     renderer?.draw(journeyShots(progress, size), size, { time, sway });
     showStops();
     const still = !moving && progress === goal && sway[0] === 0 && sway[1] === 0;
-    frame = 0;
     if (!still) wake();
     else previous = 0;
   };
@@ -189,7 +194,8 @@ export function initJourney(
 
   // ---------- Modo ----------
 
-  const onLost = () => {
+  /** El equipo no puede con el dibujo, o ha dejado de poder: fotos fijas el resto de la visita. */
+  const giveUp = () => {
     webgl = false;
     refresh();
   };
@@ -197,7 +203,7 @@ export function initJourney(
   /** El recorrido se puede dibujar; prepara el dibujo la primera vez que hace falta. */
   const canDraw = () => {
     if (webgl && !renderer) {
-      renderer = tools.createRenderer(canvas, onLost);
+      renderer = tools.createRenderer(canvas, giveUp);
       webgl = renderer !== null;
     }
     return webgl;
@@ -328,10 +334,13 @@ export function initJourney(
     pointer.y = (clientY / view.innerHeight) * 2 - 1;
   });
 
-  // El aviso de cookies quita sitio a los textos: al abrirse o cerrarse, se vuelve a medir
+  // El aviso de cookies quita sitio a los textos: al abrirse o cerrarse, se vuelve a medir. En el
+  // fotograma siguiente, cuando el propio aviso ya ha actualizado el espacio que reserva
   const banner = doc.querySelector('#cookie-banner');
   const observer =
-    banner && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refresh) : null;
+    banner && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => view.requestAnimationFrame(refresh))
+      : null;
   if (banner) observer?.observe(banner);
 
   buttons.sound.hidden = !sound;

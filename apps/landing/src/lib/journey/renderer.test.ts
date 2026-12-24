@@ -28,6 +28,26 @@ describe('Dibujo del recorrido', () => {
     expect(createRenderer(fakeWebGl({ available: false }).canvas, () => undefined)).toBeNull();
   });
 
+  it('Scenario: Sin aceleración gráfica - no acepta un dibujo por software, que satura el equipo', () => {
+    const { canvas } = fakeWebGl();
+    const getContext = vi.spyOn(canvas, 'getContext');
+    createRenderer(canvas, () => undefined);
+    expect(getContext).toHaveBeenCalledWith(
+      'webgl2',
+      expect.objectContaining({ failIfMajorPerformanceCaveat: true }),
+    );
+  });
+
+  it.each([
+    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',
+    'llvmpipe (LLVM 15.0.7, 256 bits)',
+    'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)',
+  ])('Scenario: Sin aceleración gráfica - reconoce el dibujo por software: %s', (device) => {
+    const gl = fakeWebGl({ device });
+    expect(createRenderer(gl.canvas, () => undefined)).toBeNull();
+    expect(gl.named('createProgram')).toHaveLength(0);
+  });
+
   it.each([{ compiles: false }, { links: false }])(
     'si el sombreador falla (%o) devuelve null y libera lo creado',
     (options) => {

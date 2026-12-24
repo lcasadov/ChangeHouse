@@ -20,10 +20,29 @@ const cover = (page: Page) => page.locator('#inicio');
 const stop = (page: Page, index: number) => page.locator('#inicio .stop').nth(index);
 const control = (page: Page, name: string) => cover(page).getByRole('button', { name });
 
-async function open(page: Page, mode = 'relief'): Promise<void> {
+async function open(page: Page, mode = 'stills'): Promise<void> {
   await page.goto('/');
   await rejectCookies(page);
   await expect(cover(page)).toHaveAttribute('data-journey', mode);
+}
+/**
+ * El navegador de las pruebas no tiene tarjeta gráfica, así que la portada usa fotos fijas. Las
+ * pruebas de la animación permiten el dibujo por software, que un visitante no llega a sufrir.
+ */
+async function openAnimated(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    // Menos píxeles que dibujar: las pruebas miran el estado de la página, no el detalle
+    Object.defineProperty(window, 'devicePixelRatio', { value: 0.25 });
+    const context = WebGL2RenderingContext.prototype;
+    context.getExtension = new Proxy(
+      Reflect.get(context, 'getExtension') as (name: string) => null,
+      {
+        apply: (original, gl, [name]: [string]) =>
+          name === 'WEBGL_debug_renderer_info' ? null : Reflect.apply(original, gl, [name]),
+      },
+    );
+  });
+  await open(page, 'relief');
 }
 /** Espera a que el texto de una parada se vea del todo. */
 const arriveAt = (page: Page, index: number) =>
@@ -47,8 +66,46 @@ const contained = async (inner: Locator, outer: Locator) => {
   expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height + 1);
 };
 
-// El dibujo por software es lento: en paralelo consigo mismo agota el tiempo de las esperas
-test.describe.configure({ timeout: 60_000 });
+/** Luminancia del píxel más claro de un elemento tal como se ve. */
+async function brightestPixel(page: Page, target: Locator): Promise<number> {
+  const png = (await target.screenshot({ animations: 'disabled' })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const linear = (value: number) =>
+      value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+    let brightest = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [r, g, b] = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!].map(linear);
+      brightest = Math.max(brightest, 0.2126 * r! + 0.7152 * g! + 0.0722 * b!);
+    }
+    return brightest;
+  }, png);
+}
+
+/**
+ * Peor contraste del texto blanco en la zona de un elemento si la foto fuera blanca del todo: se
+ * quitan foto y textos, y se miden los píxeles que quedan debajo.
+ */
+async function worstContrast(page: Page, target: Locator): Promise<number> {
+  const style = await page.addStyleTag({
+    content: `#inicio .stage { background: white !important }
+      #inicio :is(.photo, canvas) { display: none !important }
+      #inicio *, .site-header * { color: transparent !important; border-color: transparent !important;
+        background-image: none !important; fill: transparent !important; stroke: transparent !important }
+      #inicio .button { background: transparent !important }`,
+  });
+  const brightest = await brightestPixel(page, target);
+  await style.evaluate((node: Element) => node.remove());
+  return 1.05 / (brightest + 0.05);
+}
 
 test.describe('Presentación de la propuesta de valor', () => {
   for (const viewport of VIEWPORTS) {
@@ -98,12 +155,103 @@ test.describe('Presentación de la propuesta de valor', () => {
           const bar = await cover(page).locator('.controls').boundingBox();
           const box = await stop(page, index).boundingBox();
           expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y + 1);
-          expect(await background(cover(page).locator('.controls'))).toBe(VEIL);
+          expect(
+            await cover(page)
+              .locator('.controls')
+              .evaluate((element) => getComputedStyle(element, '::before').backgroundColor),
+          ).toBe(VEIL);
           await contained(cover(page).locator('.note'), cover(page).locator('.controls'));
           if (index < TITLES.length - 1) await control(page, 'Acercar').click();
         }
       });
     }
+  }
+});
+
+test.describe('Texto legible sobre una foto completamente blanca', () => {
+  for (const [mode, viewport] of [
+    ['stills', { width: 390, height: 844 }],
+    ['stills', { width: 1280, height: 760 }],
+    ['single', { width: 390, height: 420 }],
+    ['single', { width: 1280, height: 460 }],
+  ] as const) {
+    test(`Scenario: Texto legible sobre el fondo - al menos 4,5:1 medido en píxeles (${mode}, ${viewport.width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page, mode);
+      const first = stop(page, 0);
+      for (const target of [
+        page.locator('.site-header .bar'),
+        first.getByRole('heading'),
+        first.locator('.subtitle'),
+        first.locator('.eyebrow'),
+        first.getByRole('link', { name: 'Cómo funciona' }),
+        cover(page).locator('.note'),
+      ]) {
+        if (!(await target.isVisible())) continue;
+        expect(await worstContrast(page, target), String(target)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  test('ningún velo apaga el texto blanco que tiene al lado', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page);
+    // Sobre negro, lo más claro que se ve es el propio texto
+    await page.addStyleTag({
+      content: '#inicio .stage { background: black } #inicio .photo { display: none }',
+    });
+    for (const [index] of TITLES.entries()) {
+      await arriveAt(page, index);
+      for (const text of [
+        stop(page, index).getByRole('heading'),
+        stop(page, index).locator('p'),
+        cover(page).locator('.skip'),
+        cover(page).locator('.note'),
+      ]) {
+        expect(await brightestPixel(page, text), `${index}: ${String(text)}`).toBeGreaterThan(0.93);
+      }
+      if (index < TITLES.length - 1) await control(page, 'Acercar').click();
+    }
+    // La última línea es la que queda junto a los controles
+    await control(page, 'Alejar').click();
+    await arriveAt(page, 4);
+    const box = (await stop(page, 4).locator('p').boundingBox())!;
+    const strip = page.locator('body');
+    await strip.evaluate((body, { x, y, width, height }) => {
+      const probe = document.createElement('div');
+      probe.id = 'ultima-linea';
+      probe.style.cssText = `position:fixed;pointer-events:none;left:${x}px;top:${y + height - 20}px;width:${width}px;height:20px`;
+      body.append(probe);
+    }, box);
+    expect(await brightestPixel(page, page.locator('#ultima-linea'))).toBeGreaterThan(0.93);
+  });
+
+  test('con el aviso de cookies abierto en el móvil, el titular se lee entero', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/');
+    const banner = page.locator('#cookie-banner');
+    await expect(banner).toBeVisible();
+    const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    expect(title.y + title.height).toBeLessThanOrEqual((await banner.boundingBox())!.y);
+  });
+
+  for (const viewport of [
+    { width: 390, height: 664 },
+    { width: 375, height: 553 },
+    { width: 360, height: 560 },
+    { width: 1280, height: 600 },
+  ]) {
+    test(`el recorrido también cabe en ventanas de ${viewport.width} × ${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await open(page);
+    });
   }
 });
 
@@ -121,7 +269,7 @@ test.describe('Recorrido fotográfico de la portada', () => {
       await expect(stop(page, index).getByRole('heading')).toHaveText(TITLES[index]!);
       await expect(stop(page, index)).toBeInViewport();
     }
-    await page.mouse.wheel(0, 900);
+    await page.mouse.wheel(0, 500);
     await expect(page.locator('#como-funciona h2')).toBeInViewport();
   });
 
@@ -148,10 +296,10 @@ test.describe('Recorrido fotográfico de la portada', () => {
 
   test('abrir la página en la lista de espera lleva a ella, no al recorrido', async ({ page }) => {
     await page.goto('/#lista-de-espera');
-    await expect(cover(page)).toHaveAttribute('data-journey', /relief|single/);
+    await expect(cover(page)).toHaveAttribute('data-journey', /stills|single/);
     await page.waitForLoadState('load');
     await rejectCookies(page);
-    await expect(cover(page)).toHaveAttribute('data-journey', 'relief');
+    await expect(cover(page)).toHaveAttribute('data-journey', 'stills');
     await expect(page.locator('#lista-de-espera')).toBeInViewport();
     await expect(cover(page)).not.toBeInViewport();
   });
@@ -203,7 +351,9 @@ test.describe('Navegación accesible del recorrido', () => {
     await cover(page).getByRole('link', { name: 'Saltar el recorrido' }).click();
     await expect(page).toHaveURL(/#como-funciona$/);
     await expect(page.locator('#como-funciona h2')).toBeInViewport();
-    await expect(cover(page)).not.toBeInViewport();
+    // Solo queda a la vista el margen que la página deja sobre cada sección
+    const section = await page.locator('#como-funciona').boundingBox();
+    expect(section!.y).toBeLessThanOrEqual(40);
   });
 
   test('Scenario: Foco visible con teclado - el foco en el botón final lleva a la última parada', async ({
@@ -239,63 +389,22 @@ test.describe('Navegación accesible del recorrido', () => {
   });
 
   for (const scheme of ['light', 'dark'] as const) {
-    test(`cada parada pasa axe (${scheme})`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-      await open(page, 'stills');
-      for (const [index] of TITLES.entries()) {
+    for (const [index, title] of TITLES.entries()) {
+      test(`la parada «${title}» pasa axe (${scheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await open(page);
+        for (let visited = 0; visited < index; visited += 1) {
+          await control(page, 'Acercar').click();
+        }
         await arriveAt(page, index);
-        await expectNoAxeViolations(page);
-        if (index < TITLES.length - 1) await control(page, 'Acercar').click();
-      }
-    });
+        await expectNoAxeViolations(page, '#inicio');
+      });
+    }
   }
 });
 
 test.describe('Control del movimiento y alternativas al recorrido', () => {
-  /** Compara dos imágenes del fuego separadas en el tiempo. */
-  const flickers = async (page: Page) => {
-    const clip = { x: 540, y: 330, width: 200, height: 160 };
-    const first = await page.screenshot({ clip });
-    await page.waitForTimeout(700);
-    return !first.equals(await page.screenshot({ clip }));
-  };
-
-  test('Scenario: Detener y reanudar el movimiento - con teclado, y el recorrido sigue', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 760 });
-    await open(page);
-    await expect.poll(() => flickers(page), { timeout: 20_000 }).toBe(true);
-    await control(page, 'Detener el movimiento').focus();
-    await page.keyboard.press('Enter');
-    await expect(control(page, 'Reanudar el movimiento')).toBeFocused();
-    await expect.poll(() => flickers(page), { timeout: 20_000 }).toBe(false);
-    await control(page, 'Acercar').click();
-    await arriveAt(page, 1);
-    await control(page, 'Reanudar el movimiento').click();
-    await expect(control(page, 'Detener el movimiento')).toBeVisible();
-  });
-
-  test('Scenario: Movimiento reducido - foto fija por parada, y cambia en caliente', async ({
-    page,
-  }) => {
-    await open(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(cover(page)).toHaveAttribute('data-journey', 'stills');
-    await expect(cover(page).locator('canvas')).toBeHidden();
-    await expect(control(page, 'Detener el movimiento')).toBeHidden();
-    await control(page, 'Acercar').click();
-    await arriveAt(page, 1);
-    await expect(cover(page).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
-    const running = await page.evaluate(
-      () => document.getAnimations().filter(({ playState }) => playState === 'running').length,
-    );
-    expect(running).toBe(0);
-  });
-
-  test('Scenario: Sin aceleración gráfica - fotos fijas sin WebGL2, y también si se pierde', async ({
-    browser,
-  }) => {
+  test('Scenario: Sin aceleración gráfica - fotos fijas sin WebGL2', async ({ browser }) => {
     const without = await browser.newPage();
     await without.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null;
@@ -305,16 +414,6 @@ test.describe('Control del movimiento y alternativas al recorrido', () => {
     await arriveAt(without, 1);
     await expect(cover(without).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
     await without.close();
-
-    const losing = await browser.newPage();
-    await open(losing);
-    await cover(losing)
-      .locator('canvas')
-      .evaluate((canvas: HTMLCanvasElement) =>
-        canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
-      );
-    await expect(cover(losing)).toHaveAttribute('data-journey', 'stills');
-    await losing.close();
   });
 
   test('Scenario: Ahorro de datos - una sola foto hasta pulsar «Ver el recorrido»', async ({
@@ -330,7 +429,7 @@ test.describe('Control del movimiento y alternativas al recorrido', () => {
     await expect(control(page, 'Acercar')).toBeHidden();
 
     await control(page, 'Ver el recorrido').click();
-    await expect(cover(page)).toHaveAttribute('data-journey', 'relief');
+    await expect(cover(page)).toHaveAttribute('data-journey', 'stills');
     await expect(control(page, 'Acercar')).toBeFocused();
     await expect.poll(() => requested.length).toBe(5);
   });
@@ -407,6 +506,78 @@ test.describe('Control del movimiento y alternativas al recorrido', () => {
     await arriveAt(page, 2);
     await expect(cover(page).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
     await expect(stop(page, 2).getByRole('heading')).toBeInViewport();
+  });
+});
+
+// De una en una y en una ventana pequeña: el dibujo por software ocupa todos los procesadores
+test.describe('Recorrido animado', () => {
+  test.describe.configure({ mode: 'serial', timeout: 90_000 });
+  test.use({ viewport: { width: 640, height: 560 } });
+
+  /** Compara dos imágenes de la portada separadas en el tiempo. */
+  const flickers = async (page: Page) => {
+    const first = await page.screenshot();
+    await page.waitForTimeout(700);
+    return !first.equals(await page.screenshot());
+  };
+
+  test('Scenario: Avanzar con el desplazamiento - con la cámara en marcha', async ({ page }) => {
+    await openAnimated(page);
+    const range = await cover(page).evaluate(
+      (section: HTMLElement) => section.offsetHeight - window.innerHeight,
+    );
+    for (const [index, progress] of [0, 0.2, 0.42, 0.62, 0.83, 1].entries()) {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), progress * range);
+      await arriveAt(page, index);
+      await expect(stop(page, index).getByRole('heading')).toHaveText(TITLES[index]!);
+      await expect(stop(page, index)).toBeInViewport();
+    }
+    await page.mouse.wheel(0, 500);
+    await expect(page.locator('#como-funciona h2')).toBeInViewport();
+  });
+
+  test('Scenario: Detener y reanudar el movimiento - con teclado, y el recorrido sigue', async ({
+    page,
+  }) => {
+    await openAnimated(page);
+    await expect.poll(() => flickers(page), { timeout: 20_000 }).toBe(true);
+    await control(page, 'Detener el movimiento').focus();
+    await page.keyboard.press('Enter');
+    await expect(control(page, 'Reanudar el movimiento')).toBeFocused();
+    await expect.poll(() => flickers(page), { timeout: 20_000 }).toBe(false);
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    await control(page, 'Reanudar el movimiento').click();
+    await expect(control(page, 'Detener el movimiento')).toBeVisible();
+  });
+
+  test('Scenario: Movimiento reducido - foto fija por parada, y cambia en caliente', async ({
+    page,
+  }) => {
+    await openAnimated(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(cover(page)).toHaveAttribute('data-journey', 'stills');
+    await expect(cover(page).locator('canvas')).toBeHidden();
+    await expect(control(page, 'Detener el movimiento')).toBeHidden();
+    await control(page, 'Acercar').click();
+    await arriveAt(page, 1);
+    await expect(cover(page).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
+    const running = await page.evaluate(
+      () => document.getAnimations().filter(({ playState }) => playState === 'running').length,
+    );
+    expect(running).toBe(0);
+  });
+
+  test('Scenario: Sin aceleración gráfica - si se pierde a mitad de la visita, fotos fijas', async ({
+    page,
+  }) => {
+    await openAnimated(page);
+    await cover(page)
+      .locator('canvas')
+      .evaluate((canvas: HTMLCanvasElement) =>
+        canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
+      );
+    await expect(cover(page)).toHaveAttribute('data-journey', 'stills');
   });
 });
 

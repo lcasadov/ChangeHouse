@@ -78,7 +78,7 @@ const { overlay = false } = Astro.props;
     z-index: 5;
     /* Franja de velo pleno bajo el texto blanco, que se difumina por fuera */
     background: var(--color-photo-veil);
-    box-shadow: 0 0 var(--space-6) var(--space-3) var(--color-photo-veil);
+    box-shadow: 0 0 var(--space-5) var(--space-5) var(--color-photo-veil);
   }
 
   .overlay .brand,
@@ -95,5 +95,32 @@ const { overlay = false } = Astro.props;
     align-items: center;
     min-height: var(--touch-target);
     font-weight: var(--font-label-weight);
+  }
+
+  /* En la portada, una sola línea en el móvil: deja más sitio a la foto */
+  @media (max-width: 480px) {
+    .overlay .bar {
+      column-gap: var(--space-2);
+    }
+
+    .overlay .brand {
+      gap: var(--space-1);
+      font-size: calc(var(--font-body-size) * 1.125);
+    }
+
+    .overlay .links {
+      column-gap: var(--space-3);
+    }
+
+    .overlay .links a {
+      font-size: var(--font-label-size);
+    }
+  }
+
+  /* En ventanas bajas el titular queda cerca: la franja se difumina antes de llegar a él */
+  @media (max-height: 720px) {
+    .overlay {
+      box-shadow: 0 0 var(--space-4) var(--space-2) var(--color-photo-veil);
+    }
   }
 </style>

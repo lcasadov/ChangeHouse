@@ -56,9 +56,9 @@ function fakeView(options: Options) {
     scrolls,
     pending: () => frames.length,
     /** Deja pasar segundos de animación, fotograma a fotograma. */
-    run(seconds: number) {
-      for (let elapsed = 0; elapsed < seconds; elapsed += 0.02) {
-        clock += 20;
+    run(seconds: number, step = 0.02) {
+      for (let elapsed = 0; elapsed < seconds; elapsed += step) {
+        clock += step * 1000;
         for (const frame of frames.splice(0)) frame(clock);
       }
     },
@@ -384,6 +384,13 @@ describe('Control del movimiento y alternativas al recorrido', () => {
     expect(journey.pending()).toBe(0);
     journey.resize(HEIGHT);
     expect(journey.section.dataset.journey).toBe('stills');
+  });
+
+  it('Scenario: Sin aceleración gráfica - un equipo que no puede con la animación pasa a fotos fijas', async () => {
+    const journey = await setup();
+    journey.run(80, 0.3);
+    expect(journey.section.dataset.journey).toBe('stills');
+    expect(journey.pending()).toBe(0);
   });
 
   it('Scenario: Ahorro de datos - solo la primera foto hasta pulsar «Ver el recorrido»', async () => {
