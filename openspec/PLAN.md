@@ -38,13 +38,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
-| harden-security-followups | 🔄 EN PROGRESO | 93 % | 13/14 | E · Lanzamiento |
+| harden-security-followups | 🟢 COMPLETO — sin archivar | 100 % | 14/14 | E · Lanzamiento |
 
-**Progreso global de los changes activos**: 13/14 (93 %)
+**Progreso global de los changes activos**: 14/14 (100 %)
 
 | estado | changes |
 |---|---|
-| 🔄 EN PROGRESO | 1 |
+| 🟢 COMPLETO — sin archivar | 1 |
 | ✅ ARCHIVADO | 25 |
 
 ### Changes archivados

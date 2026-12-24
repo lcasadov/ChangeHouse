@@ -43,5 +43,5 @@
 
 ## 6. Cierre
 
-- [ ] D2 Actualizar `docs/datamodel.md` con `rate_limit_hits`, ejecutar la puerta de calidad completa (formato, lint, tipos, cobertura, build, integración, scripts y E2E de la app web) y sincronizar el plan. ref: Límites de peticiones compartidos entre instancias · est: 2h · disc: docs
+- [x] D2 Actualizar `docs/datamodel.md` con `rate_limit_hits`, ejecutar la puerta de calidad completa (formato, lint, tipos, cobertura, build, integración, scripts y E2E de la app web) y sincronizar el plan. ref: Límites de peticiones compartidos entre instancias · est: 2h · disc: docs
   - GIVEN la rama del change WHEN se ejecuta la puerta completa THEN todo pasa con la cobertura del código nuevo por encima del 80 %
