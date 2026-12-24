@@ -1,4 +1,4 @@
-import rateLimit from '@fastify/rate-limit';
+import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 
 import type { AccountExport } from '../../../application/account/account-export.js';
@@ -7,7 +7,8 @@ export interface AccountDataRouteOptions {
   deleteMe: (userId: string) => Promise<void>;
   exportMyData: (userId: string) => Promise<AccountExport>;
   /** Exportaciones permitidas por usuario en cada ventana; por defecto 5 por hora (design.md). */
-  exportRateLimit?: { max: number; windowSeconds: number };
+  exportRateLimit?: { max: number; windowSeconds: number };  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
+  rateLimitStore?: FastifyRateLimitStoreCtor;
 }
 
 const DEFAULT_EXPORT_LIMIT = { max: 5, windowSeconds: 3600 };
@@ -31,6 +32,7 @@ export function accountDataRoutes(options: AccountDataRouteOptions): FastifyPlug
     // Con `global: false` el límite solo rige en las rutas que lo piden
     await app.register(rateLimit, {
       global: false,
+      ...(options.rateLimitStore ? { store: options.rateLimitStore } : {}),
       // Se lanza como error para que lo traduzca el manejador único de Problem
       errorResponseBuilder: () =>
         Object.assign(new Error('Rate limit exceeded'), { statusCode: TOO_MANY_REQUESTS }),

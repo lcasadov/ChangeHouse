@@ -109,7 +109,7 @@ describe('DrizzleRetentionUnitOfWork', () => {
     });
 
     expect(outcome).toEqual({ ran: true, value: 'hecho' });
-    expect(Object.keys(scope ?? {}).sort()).toEqual(['audit', 'chats', 'waitlist']);
+    expect(Object.keys(scope ?? {}).sort()).toEqual(['audit', 'chats', 'rateLimits', 'waitlist']);
   });
 });
 

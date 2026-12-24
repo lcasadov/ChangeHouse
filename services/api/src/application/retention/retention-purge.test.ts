@@ -221,6 +221,31 @@ describe('purga de la lista de espera', () => {
   });
 });
 
+describe('purga de los límites de peticiones', () => {
+  const HOUR_MS = 3_600_000;
+  const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * HOUR_MS);
+
+  it('Scenario: Purga de entradas caducadas - borra las de más de 24 horas aunque no haya lanzamiento ni chats', async () => {
+    const env = setup();
+    env.units.rateLimitHits.push(hoursAgo(25), hoursAgo(24), hoursAgo(1));
+
+    await env.run();
+
+    expect(env.units.rateLimitHits).toEqual([hoursAgo(24), hoursAgo(1)]);
+    expect(env.audit.entries).toEqual([]);
+  });
+
+  it('si otra instancia tiene el bloqueo no borra nada', async () => {
+    const env = setup();
+    env.units.rateLimitHits.push(hoursAgo(30));
+    env.units.locked = true;
+
+    await env.run();
+
+    expect(env.units.rateLimitHits).toHaveLength(1);
+  });
+});
+
 describe('bloqueo consultivo', () => {
   it('Scenario: Bloqueo consultivo - si otra instancia tiene el bloqueo no hace nada', async () => {
     const env = setup({ launchDate: MONTH_AGO(13) });
