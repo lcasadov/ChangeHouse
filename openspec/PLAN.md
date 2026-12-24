@@ -38,14 +38,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
-| harden-security-followups | 🟢 COMPLETO — sin archivar | 100 % | 14/14 | E · Lanzamiento |
 
-**Progreso global de los changes activos**: 14/14 (100 %)
+
+**Progreso global de los changes activos**: 0/0 (0 %)
 
 | estado | changes |
 |---|---|
-| 🟢 COMPLETO — sin archivar | 1 |
-| ✅ ARCHIVADO | 25 |
+| ✅ ARCHIVADO | 26 |
 
 ### Changes archivados
 
@@ -76,5 +75,6 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-11-01-harden-security-before-launch | 17/17 | 2026-11-01 |
 | 2026-11-01-refresh-visual-design | 13/13 | 2026-11-01 |
 | 2026-11-02-auto-publish-homes | 8/8 | 2026-11-02 |
+| 2026-12-24-harden-security-followups | 14/14 | 2026-12-24 |
 
 <!-- catalogo:generado:fin -->
