@@ -52,6 +52,14 @@ describe('Resolución del dibujo', () => {
     expect(quality.exhausted).toBe(true);
   });
 
+  it('se da por vencido si cada fotograma tarda más de un segundo', () => {
+    const quality = adaptiveQuality();
+    feed(quality, 1.1, 4);
+    expect(quality.exhausted).toBe(false);
+    feed(quality, 1.1, 4);
+    expect(quality.exhausted).toBe(true);
+  });
+
   it('con la calidad mínima y una fluidez aceptable no se da por vencido', () => {
     const quality = adaptiveQuality();
     feed(quality, 0.06, 1000);

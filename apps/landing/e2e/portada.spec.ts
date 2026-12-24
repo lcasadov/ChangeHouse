@@ -21,13 +21,15 @@ const stop = (page: Page, index: number) => page.locator('#inicio .stop').nth(in
 const control = (page: Page, name: string) => cover(page).getByRole('button', { name });
 
 async function open(page: Page, mode = 'stills'): Promise<void> {
+  // Las fotos fijas no pueden depender de si el equipo de las pruebas tiene tarjeta gráfica
+  if (mode === 'stills') await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await rejectCookies(page);
   await expect(cover(page)).toHaveAttribute('data-journey', mode);
 }
 /**
- * El navegador de las pruebas no tiene tarjeta gráfica, así que la portada usa fotos fijas. Las
- * pruebas de la animación permiten el dibujo por software, que un visitante no llega a sufrir.
+ * Las pruebas de la animación permiten el dibujo por software, que un visitante no llega a sufrir:
+ * el navegador de las pruebas no suele tener tarjeta gráfica.
  */
 async function openAnimated(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -314,6 +316,7 @@ test.describe('Recorrido fotográfico de la portada', () => {
   });
 
   test('abrir la página en la lista de espera lleva a ella, no al recorrido', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/#lista-de-espera');
     await expect(cover(page)).toHaveAttribute('data-journey', /stills|single/);
     await page.waitForLoadState('load');
@@ -388,6 +391,15 @@ test.describe('Navegación accesible del recorrido', () => {
     expect(await link.evaluate((node) => getComputedStyle(node).outlineStyle)).not.toBe('none');
   });
 
+  test('el foco de la cabecera se dibuja en blanco sobre el velo', async ({ page }) => {
+    await open(page);
+    for (const link of await page.locator('.site-header a').all()) {
+      await link.focus();
+      await page.keyboard.press('Shift');
+      await expect(link).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+    }
+  });
+
   test('Scenario: Lector de pantalla - un h1 y los seis textos en orden sin desplazarse', async ({
     page,
   }) => {
@@ -428,7 +440,9 @@ test.describe('Control del movimiento y alternativas al recorrido', () => {
     await without.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null;
     });
-    await open(without, 'stills');
+    await without.goto('/');
+    await rejectCookies(without);
+    await expect(cover(without)).toHaveAttribute('data-journey', 'stills');
     await control(without, 'Acercar').click();
     await arriveAt(without, 1);
     await expect(cover(without).locator('.photo[data-shown]')).toHaveAttribute('src', /chimenea/);
@@ -441,6 +455,7 @@ test.describe('Control del movimiento y alternativas al recorrido', () => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
     });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const requested = photoRequests(page);
     await open(page, 'single');
     await page.waitForLoadState('networkidle');

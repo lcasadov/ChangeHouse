@@ -265,6 +265,12 @@ describe('Recorrido fotográfico de la portada', () => {
     expect(journey.scrolls).toHaveLength(visits);
   });
 
+  it('Scenario: Foco visible con teclado - el texto con el foco se ve sin esperar a la cámara', () => {
+    journey.run(0.1);
+    journey.fire(journey.stops[5]!.querySelector('a')!, 'focusin');
+    expect(journey.stops.map(({ style }) => Number(style.opacity))).toEqual([0, 0, 0, 0, 0, 1]);
+  });
+
   it('Scenario: Saltar el recorrido - el salto no pasa por las paradas que faltan', async () => {
     const root = journey.doc.documentElement;
     journey.fire(journey.section.querySelector('.skip')!, 'click');
@@ -442,6 +448,23 @@ describe('Control del movimiento y alternativas al recorrido', () => {
     expect(journey.section.dataset.journey).toBe('relief');
   });
 
+  it('Scenario: Ventana muy baja - a mitad del recorrido, vuelven el titular y la primera foto', async () => {
+    const journey = await setup();
+    journey.scroll(0.42 * RANGE);
+    journey.run(3);
+    expect(journey.photoShown()).toBe('jardin');
+    journey.resize(300);
+    expect(journey.photoShown()).toBe('salon');
+    for (const { style } of journey.stops) {
+      expect(style.opacity ?? '').toBe('');
+      expect(style.getPropertyValue('--drift') ?? '').toBe('');
+    }
+    journey.resize(HEIGHT);
+    journey.run(1);
+    expect(journey.activeStop()).toBe(0);
+    expect(Number(journey.stops[0]?.style.opacity)).toBe(1);
+  });
+
   it('si un texto no cabe, no hay recorrido y nada queda cortado', async () => {
     const journey = await setup({ textHeight: 700 });
     expect(journey.section.dataset.journey).toBe('single');
@@ -494,6 +517,46 @@ describe('Control del movimiento y alternativas al recorrido', () => {
     journey.resize(HEIGHT);
     journey.run(1);
     expect(journey.levels.at(-1)).toBe(0.5);
+  });
+
+  it('al retirarlo a mitad del recorrido vuelven el titular y la primera foto', async () => {
+    const journey = await setup();
+    journey.scroll(0.42 * RANGE);
+    journey.run(3);
+    journey.dispose();
+    expect(journey.photoShown()).toBe('salon');
+    expect(journey.activeStop()).toBe(-1);
+    expect(journey.stops[0]?.style.opacity ?? '').toBe('');
+  });
+
+  it('al retirarlo, las fotos que acaban de llegar ya no se usan', async () => {
+    const journey = await setup({ loaded: false });
+    journey.emit('load');
+    journey.dispose();
+    await flush();
+    expect(journey.uploaded).toEqual([]);
+    expect(journey.pending()).toBe(0);
+  });
+
+  it('al retirarlo, un cambio pendiente del aviso de cookies no lo vuelve a activar', async () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const journey = await setup({ reducedMotion: true });
+    vi.unstubAllGlobals();
+    resized();
+    expect(journey.pending()).toBe(1);
+    journey.dispose();
+    journey.run(0.1);
+    expect(journey.section.dataset.journey).toBeUndefined();
   });
 
   it('sin sonido en el navegador no se ofrece oírlo', async () => {

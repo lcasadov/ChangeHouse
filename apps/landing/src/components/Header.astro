@@ -90,6 +90,10 @@ const { overlay = false } = Astro.props;
     fill: var(--color-text-on-photo);
   }
 
+  .overlay :focus-visible {
+    outline-color: var(--color-text-on-photo);
+  }
+
   .links a {
     display: inline-flex;
     align-items: center;

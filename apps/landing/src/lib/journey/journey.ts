@@ -81,6 +81,8 @@ export function initJourney(
   let renderer: JourneyRenderer | null = null;
   let webgl = true;
   let moving = true;
+  /** Se ha retirado: lo que aún estuviera en marcha ya no debe tocar la página. */
+  let disposed = false;
   /** Parada a la que se está yendo con los controles, mientras dura el desplazamiento. */
   let aim: number | null = null;
   /** Avance que se ve; en el recorrido animado va por detrás del desplazamiento. */
@@ -95,6 +97,7 @@ export function initJourney(
 
   const sound = tools.createAudioContext && createFireSound(tools.createAudioContext);
   const stills = createStills(photo, tools.decode, (id, image) => {
+    if (disposed) return;
     if (mode === 'relief') renderer?.load(id, image);
     update();
   });
@@ -128,6 +131,18 @@ export function initJourney(
     }
     stills.show(active);
     updateSound();
+  };
+
+  /** Deja la primera pantalla como venía en la página, sin rastro de la parada en la que se estaba. */
+  const resetStops = () => {
+    progress = 0;
+    aim = null;
+    for (const stop of stops) {
+      stop.style.removeProperty('opacity');
+      stop.style.removeProperty('--drift');
+      stop.removeAttribute('data-active');
+    }
+    stills.show(0);
   };
 
   const showControls = () => {
@@ -179,7 +194,11 @@ export function initJourney(
 
   /** Lleva a la pantalla el desplazamiento actual, en el modo que toque. */
   function update() {
-    if (mode === 'single') return updateSound();
+    if (mode === 'single') {
+      resetStops();
+      updateSound();
+      return;
+    }
     if (aim === nearestStop(target())) aim = null;
     showControls();
     if (mode === 'stills') {
@@ -250,6 +269,7 @@ export function initJourney(
   };
 
   function refresh() {
+    if (disposed) return;
     const before = {
       bottom: section.getBoundingClientRect().bottom,
       height: section.offsetHeight,
@@ -318,7 +338,11 @@ export function initJourney(
   });
   listen(list, 'focusin', (event) => {
     const stop = stops.findIndex((item) => item.contains(event.target as Node));
-    if (mode !== 'single' && stop >= 0) goTo(stop, 'instant');
+    if (mode === 'single' || stop < 0 || stop === currentStop()) return;
+    goTo(stop, 'instant');
+    // El texto con el foco se ve ya, sin esperar a que llegue la cámara
+    progress = target();
+    showStops();
   });
   listen(view, 'scroll', update);
   for (const type of ['wheel', 'touchstart', 'scrollend'])
@@ -355,11 +379,13 @@ export function initJourney(
   refresh();
 
   return () => {
+    disposed = true;
     for (const retire of retired) retire();
     observer?.disconnect();
     sleep();
     sound?.dispose();
     renderer?.dispose();
+    resetStops();
     delete section.dataset.journey;
     section.removeAttribute('data-offer');
   };

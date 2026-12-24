@@ -47,7 +47,7 @@ float flame(vec2 u, float seed) {
   float side = abs(x - .5) * 2.;
   float top = (1. - pow(side, 2.6)) * (.3 + .85 * tongue);
   return smoothstep(0., .45, top - u.y * (.72 + body * .8)) * smoothstep(0., .1, u.y)
-    * smoothstep(1., .75, side) * (.5 + .75 * body);
+    * (1. - smoothstep(.75, 1., side)) * (.5 + .75 * body);
 }
 vec3 water(vec3 base) {
   float amount = smoothstep(.12, .3, base.b - base.r) * smoothstep(.02, .12, base.g - base.r)
@@ -68,7 +68,8 @@ vec3 fire(vec3 base) {
     float heat = clamp(flame(u, 0.) + .6 * flame(vec2(u.x, u.y * 1.35), 5.3), 0., 1.);
     vec3 glow = mix(vec3(.8, .14, .02), vec3(1., .5, .1), smoothstep(.1, .5, heat));
     glow = mix(glow, vec3(1., .9, .62), smoothstep(.5, .95, heat));
-    float edge = smoothstep(0., .04, u.x) * smoothstep(1., .96, u.x) * smoothstep(1., .9, u.y);
+    float edge = smoothstep(0., .04, u.x) * (1. - smoothstep(.96, 1., u.x))
+      * (1. - smoothstep(.9, 1., u.y));
     lit = lit * .62 + vec3(.3, .1, .02) * (1. - u.y) * edge;
     lit = 1. - (1. - clamp(lit, 0., 1.)) * (1. - glow * heat * edge);
   }

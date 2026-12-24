@@ -8,6 +8,8 @@ const QUALITY_STEP = 0.15;
 /** Un fotograma cuenta como lento entre estos segundos; más largo es una pausa, no lentitud. */
 const SLOW_FRAME = 0.045;
 const PAUSE = 1;
+/** Pausas seguidas que ya no son una pausa: el equipo tarda segundos en cada fotograma. */
+const MAX_PAUSES = 5;
 /** Por encima de esto, ni la calidad mínima da una animación que merezca la pena. */
 const UNUSABLE_FRAME = 0.08;
 const PATIENCE = 40;
@@ -29,16 +31,18 @@ export function adaptiveQuality(): AdaptiveQuality {
   let value = 1;
   let slow = 0;
   let unusable = 0;
+  let pauses = 0;
   const count = (current: number, late: boolean) => clamp(current + (late ? 1 : -1), 0, PATIENCE);
   return {
     get value() {
       return value;
     },
     get exhausted() {
-      return unusable === PATIENCE;
+      return unusable === PATIENCE || pauses >= MAX_PAUSES;
     },
     frame(seconds) {
-      if (seconds >= PAUSE) return false;
+      pauses = seconds >= PAUSE ? pauses + 1 : 0;
+      if (pauses > 0) return false;
       if (value <= MIN_QUALITY) {
         unusable = count(unusable, seconds > UNUSABLE_FRAME);
         return false;
