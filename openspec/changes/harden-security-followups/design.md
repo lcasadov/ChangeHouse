@@ -119,6 +119,7 @@ Los E2E y la semilla marcan los emails como verificados en el emulador de Auth
 ### D4. Auditoría de lecturas en los casos de uso
 
 Las lecturas con datos personales son `adminListUsers`, `adminListReports`,
+`adminExportWaitlist` (CSV de la lista de espera),
 `adminListHomes`, `adminListWaitlist` y `getMatch` cuando lo pide un admin que no
 participa en el match. Cada caso de uso, tras leer y antes de devolver, registra:
 

@@ -5,7 +5,7 @@
 ### Requirement: Auditoría de las consultas de datos personales
 
 Cada consulta del panel que devuelve datos personales (usuarios, denuncias,
-viviendas a moderar, lista de espera y el detalle de un match ajeno) SHALL dejar
+viviendas a moderar, lista de espera y su exportación, y el detalle de un match ajeno) SHALL dejar
 una entrada `admin.read` en la auditoría, sin datos personales. Si la entrada no
 se puede guardar, la consulta MUST NOT devolver los datos.
 
@@ -28,3 +28,8 @@ se puede guardar, la consulta MUST NOT devolver los datos.
 - **GIVEN** un admin en el panel
 - **WHEN** consulta las métricas o la propia auditoría
 - **THEN** no se añade ninguna entrada `admin.read`
+
+#### Scenario: Exportar la lista de espera deja rastro
+- **GIVEN** un admin en el panel
+- **WHEN** exporta la lista de espera en CSV con 4 personas
+- **THEN** la auditoría tiene una entrada `admin.read` con la operación `adminExportWaitlist` y el recuento 4
