@@ -7,7 +7,8 @@ export interface AccountDataRouteOptions {
   deleteMe: (userId: string) => Promise<void>;
   exportMyData: (userId: string) => Promise<AccountExport>;
   /** Exportaciones permitidas por usuario en cada ventana; por defecto 5 por hora (design.md). */
-  exportRateLimit?: { max: number; windowSeconds: number };  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
+  exportRateLimit?: { max: number; windowSeconds: number };
+  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
   rateLimitStore?: FastifyRateLimitStoreCtor;
 }
 

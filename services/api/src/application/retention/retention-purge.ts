@@ -1,4 +1,8 @@
-import { isWaitlistPurgeDue, rateLimitCutoff, retentionCutoff } from '../../domain/retention/retention.js';
+import {
+  isWaitlistPurgeDue,
+  rateLimitCutoff,
+  retentionCutoff,
+} from '../../domain/retention/retention.js';
 import type { ChatChannel } from '../chat/chat-channel.js';
 import type { ChatImageStorage } from '../chat/chat-image-storage.js';
 import type { Clock } from '../clock.js';

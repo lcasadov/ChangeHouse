@@ -79,7 +79,9 @@ describe('PostgresRateLimiter', () => {
     expect((await a.hit('ana', at(HOUR_MS))).allowed).toBe(true);
     expect((await a.hit('ana', at(HOUR_MS + 5000))).allowed).toBe(false);
     expect((await a.hit('ana', at(HOUR_MS + 10_000))).allowed).toBe(true);
-    const [row] = await sql<{ total: number }[]>`SELECT count(*)::int AS total FROM rate_limit_hits`;
+    const [row] = await sql<
+      { total: number }[]
+    >`SELECT count(*)::int AS total FROM rate_limit_hits`;
     expect(row?.total).toBe(2);
   });
 
@@ -119,7 +121,9 @@ describe('PostgresRateLimiter', () => {
 
     await a.hit('203.0.113.7', at(0));
 
-    const rows = await sql<{ key_hash: string; at: Date }[]>`SELECT key_hash, at FROM rate_limit_hits`;
+    const rows = await sql<
+      { key_hash: string; at: Date }[]
+    >`SELECT key_hash, at FROM rate_limit_hits`;
     expect(rows).toHaveLength(1);
     expect(rows[0]?.key_hash).toBe(sha256('waitlist:203.0.113.7'));
     expect(rows[0]?.at.toISOString()).toBe(START.toISOString());
@@ -135,7 +139,9 @@ describe('DrizzleRateLimitPurge', () => {
 
     const deleted = await new DrizzleRateLimitPurge(first.db).deleteOlderThan(at(-day));
 
-    const rows = await sql<{ key_hash: string }[]>`SELECT key_hash FROM rate_limit_hits ORDER BY key_hash`;
+    const rows = await sql<
+      { key_hash: string }[]
+    >`SELECT key_hash FROM rate_limit_hits ORDER BY key_hash`;
     expect(deleted).toBe(1);
     expect(rows.map((row) => row.key_hash)).toEqual(['limite', 'reciente']);
   });

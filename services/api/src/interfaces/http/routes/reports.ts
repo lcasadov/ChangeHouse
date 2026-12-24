@@ -14,7 +14,8 @@ export interface ReportRouteOptions {
   createReport: (reporterId: string, input: ReportInput) => Promise<ReportView>;
   blockUser: (blockerId: string, blockedId: BlockUserInput['userId']) => Promise<void>;
   /** Denuncias permitidas por usuario en cada ventana; por defecto 10 por hora (design.md). */
-  reportRateLimit?: { max: number; windowSeconds: number };  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
+  reportRateLimit?: { max: number; windowSeconds: number };
+  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
   rateLimitStore?: FastifyRateLimitStoreCtor;
 }
 

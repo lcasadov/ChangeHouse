@@ -8,7 +8,8 @@ import { ValidationFailedError } from '../problem.js';
 export interface WaitlistRouteOptions {
   joinWaitlist: (command: JoinWaitlistCommand) => Promise<unknown>;
   /** Altas permitidas por origen (IP) en cada ventana. */
-  rateLimit: { max: number; windowSeconds: number };  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
+  rateLimit: { max: number; windowSeconds: number };
+  /** Almacén compartido de los límites; sin él, el plugin cuenta en memoria del proceso. */
   rateLimitStore?: FastifyRateLimitStoreCtor;
 }
 
