@@ -2,16 +2,16 @@
 
 ## 1. Fotografías
 
-- [ ] T1 Escribir las pruebas de las fotografías del recorrido: existen los dos anchos de cada una en WebP, la primera pesa ≤ 150 KB y las cinco ≤ 1.300 KB a 1920 px y ≤ 900 KB a 1600 px; `journey.mjs` produce el ancho pedido. Comprobar que fallan. ref: Fotografías del recorrido · est: 2h · disc: qa
+- [x] T1 Escribir las pruebas de las fotografías del recorrido: existen los dos anchos de cada una en WebP, la primera pesa ≤ 150 KB y las cinco ≤ 1.300 KB a 1920 px y ≤ 900 KB a 1600 px; `journey.mjs` produce el ancho pedido. Comprobar que fallan. ref: Fotografías del recorrido · est: 2h · disc: qa
   - GIVEN los ficheros de `public/media/viaje/` WHEN se suman los de 1600 px THEN no superan 900 KB
-- [ ] D1 Implementar `scripts/media/journey.mjs`, generar y versionar los WebP, y documentar el origen y la licencia de cada foto en `docs/desarrollo-local.md`. Verificar que pasan las pruebas de T1. ref: Fotografías del recorrido · est: 2h · disc: devops
+- [x] D1 Implementar `scripts/media/journey.mjs`, generar y versionar los WebP, y documentar el origen y la licencia de cada foto en `docs/desarrollo-local.md`. Verificar que pasan las pruebas de T1. ref: Fotografías del recorrido · est: 2h · disc: devops
   - GIVEN la documentación WHEN se busca una foto del recorrido THEN consta su página de origen y su licencia
 
 ## 2. Lógica del recorrido
 
-- [ ] T2 Escribir las pruebas unitarias de `timeline`, `camera`, `relief`, `photos` y `mode`: paradas, avance acotado, visibilidad de textos, encuadre siempre dentro de la foto en vertical y en horizontal, profundidad entre 0,05 y 1, y modo según movimiento reducido, WebGL2, ahorro de datos y alto de ventana. Comprobar que fallan. ref: Recorrido fotográfico de la portada · est: 5h · disc: qa
+- [x] T2 Escribir las pruebas unitarias de `timeline`, `camera`, `relief`, `photos` y `mode`: paradas, avance acotado, visibilidad de textos, encuadre siempre dentro de la foto en vertical y en horizontal, profundidad entre 0,05 y 1, y modo según movimiento reducido, WebGL2, ahorro de datos y alto de ventana. Comprobar que fallan. ref: Recorrido fotográfico de la portada · est: 5h · disc: qa
   - GIVEN una ventana de 390 × 844 y cualquier avance WHEN se calcula el encuadre THEN nunca se ve más allá del borde de la foto
-- [ ] F1 Implementar `timeline`, `camera`, `relief`, `photos` y `mode` en `src/lib/journey/` a partir del prototipo, y verificar que pasan las pruebas de T2. ref: Recorrido fotográfico de la portada · est: 5h · disc: front
+- [x] F1 Implementar `timeline`, `camera`, `relief`, `photos` y `mode` en `src/lib/journey/` a partir del prototipo, y verificar que pasan las pruebas de T2. ref: Recorrido fotográfico de la portada · est: 5h · disc: front
   - GIVEN ahorro de datos declarado WHEN se decide el modo THEN es `single`
 - [ ] T3 Escribir las pruebas de `renderer` con un contexto WebGL falso (orden de dibujo, fallo de compilación, pérdida de contexto y liberación de recursos) y de `fire-sound` (nada suena sin pedirlo; se apaga al alejarse, al ocultar la pestaña y al silenciar). Comprobar que fallan. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: qa
   - GIVEN un contexto que se pierde WHEN se avisa al recorrido THEN pasa a `stills`

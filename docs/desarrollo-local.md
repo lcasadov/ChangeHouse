@@ -130,20 +130,45 @@ Para volver al estado inicial:
 3. Ejecuta `pnpm infra:up` y `pnpm db:migrate`.
 4. Arranca los emuladores y ejecuta `pnpm seed:demo`.
 
-### Imágenes y vídeo de prueba
+### Imágenes de prueba
 
 Las fotos de las casas de prueba, las imágenes de ambiente de la app
-(`apps/mobile/assets/ambient/`) y las de la landing, con el vídeo de fondo del
-héroe (`apps/landing/public/media/`), salen de un mismo generador
-(`scripts/media/`). Son escenas dibujadas por código: deterministas y sin
-licencias de terceros.
+(`apps/mobile/assets/ambient/`) y las de las secciones de la landing
+(`apps/landing/public/media/`) salen de un mismo generador (`scripts/media/`).
+Son escenas dibujadas por código: deterministas y sin licencias de terceros.
 
 Están versionadas; solo hace falta regenerarlas al cambiar una escena:
 
 ```bash
-pnpm media:generate             # imágenes y vídeo (graba el vídeo con el Chromium de Playwright)
-pnpm media:generate --sin-video # solo las imágenes
+pnpm media:generate
 ```
+
+### Fotografías de la portada
+
+El recorrido de la portada usa cinco fotografías reales de Pexels, en
+`apps/landing/public/media/viaje/`. Su licencia
+(https://www.pexels.com/license/) permite el uso comercial sin atribución. Son
+imágenes de ejemplo y la portada lo avisa.
+
+| Fichero | Qué se ve | Página de origen |
+|---|---|---|
+| `salon` | Tu salón | https://www.pexels.com/photo/8134818/ |
+| `chimenea` | La chimenea junto al ventanal | https://www.pexels.com/photo/8134753/ |
+| `jardin` | El jardín con piscina | https://www.pexels.com/photo/8134849/ |
+| `enfrente` | La casa de enfrente | https://www.pexels.com/photo/7587882/ |
+| `salon2` | Su salón | https://www.pexels.com/photo/36710315/ |
+
+Cada una se sirve a 1600 y 1920 px. Los originales no se versionan. Para cambiar
+una foto, descárgala a 2400 px de ancho con el nombre de la tabla y en `.jpg`, y
+ejecuta:
+
+```bash
+pnpm media:journey <carpeta de los originales>
+```
+
+El relieve de cada foto (qué está cerca y qué está lejos) se describe a mano en
+`apps/landing/src/lib/journey/photos.ts`: si cambias una foto, hay que rehacer
+el suyo.
 
 ### Hacerte admin
 
