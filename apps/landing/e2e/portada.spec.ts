@@ -548,10 +548,13 @@ test.describe('Recorrido animado', () => {
   test.describe.configure({ mode: 'serial', timeout: 90_000 });
   test.use({ viewport: { width: 640, height: 560 } });
 
-  /** Compara dos imágenes de la portada separadas en el tiempo. */
+  /** Compara dos imágenes de la portada separadas por varios fotogramas. */
   const flickers = async (page: Page) => {
     const first = await page.screenshot();
-    await page.waitForTimeout(700);
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 20; frame += 1)
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
     return !first.equals(await page.screenshot());
   };
 

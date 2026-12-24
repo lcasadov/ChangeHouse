@@ -18,7 +18,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: browser, grepInvert: ANIMATED },
-    // El recorrido animado se dibuja con el procesador: va al final para no quitar tiempo a las demás
+    // El recorrido animado se dibuja con el procesador: va al final para no quitar tiempo a las demás.
+    // Si otra falla, no se ejecuta: el job ya está en rojo y se repite al corregirla
     { name: 'animado', use: browser, grep: ANIMATED, dependencies: ['chromium'] },
   ],
   webServer: {

@@ -1,5 +1,7 @@
 # Tasks
 
+Feature: #474
+
 ## 1. Fotografías
 
 - [x] T1 Escribir las pruebas de las fotografías del recorrido: existen los dos anchos de cada una en WebP, la primera pesa ≤ 150 KB y las cinco ≤ 1.300 KB a 1920 px y ≤ 900 KB a 1600 px; `journey.mjs` produce el ancho pedido. Comprobar que fallan. ref: Fotografías del recorrido · est: 2h · disc: qa

@@ -161,9 +161,15 @@ opción `--sin-video`.
   un trabajo posterior.
 - [Las E2E dibujan por software y van lentas] → la mayoría recorre la portada en
   `stills`; las de la animación permiten el dibujo por software, van en serie y al
-  final, y no miden fotogramas por segundo.
+  final, y no miden fotogramas por segundo. Si antes falla otra E2E, no se
+  ejecutan: se acepta, porque el job ya queda en rojo y se repite tras corregirlo.
 
 ## Migration Plan
 
 Se publica con el despliegue normal de la web. Para volver atrás basta con
 revertir la integración: no hay datos ni API.
+
+## Open Questions
+
+- Fluidez en un teléfono real y aspecto en iOS 16: pendiente de probar antes de
+  integrar.
