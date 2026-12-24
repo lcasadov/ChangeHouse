@@ -574,6 +574,45 @@ describe.skipIf(!emulatorAvailable())('match directo con tokens reales y Postgre
       }
     });
 
+    it('Scenario: Detalle de un match ajeno - un admin deja una entrada admin.read con el id del match y un participante no', async () => {
+      const { mine, matchId } = await pair();
+      const admin = await registered('Admin');
+      await sql`UPDATE users SET assigned_role = 'admin' WHERE id = ${admin.id}`;
+
+      const asParticipant = await detail(mine.person, matchId);
+      const asAdmin = await detail(admin, matchId);
+
+      expect([asParticipant.statusCode, asAdmin.statusCode]).toEqual([200, 200]);
+      expect(
+        await sql`SELECT actor_id, entity, entity_id, detail FROM audit_log WHERE action = 'admin.read'`,
+      ).toEqual([
+        { actor_id: admin.id, entity: 'getMatch', entity_id: matchId, detail: { count: 1 } },
+      ]);
+    });
+
+    it('Scenario: Sin auditoría no hay datos - si la entrada falla, el admin recibe 500 sin el match', async () => {
+      const { matchId } = await pair();
+      const admin = await registered('Admin');
+      await sql`UPDATE users SET assigned_role = 'admin' WHERE id = ${admin.id}`;
+      await sql.unsafe(`
+        CREATE FUNCTION fail_audit() RETURNS trigger LANGUAGE plpgsql AS $f$
+        BEGIN RAISE EXCEPTION 'fallo simulado de auditoria'; END; $f$`);
+      await sql.unsafe(
+        'CREATE TRIGGER fail_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION fail_audit()',
+      );
+
+      try {
+        const response = await detail(admin, matchId);
+
+        expect(response.statusCode).toBe(500);
+        expect(response.body).not.toContain(matchId);
+        expect(response.body).not.toContain('auditoria');
+      } finally {
+        await sql.unsafe('DROP TRIGGER fail_audit ON audit_log');
+        await sql.unsafe('DROP FUNCTION fail_audit()');
+      }
+    });
+
     it('Scenario: Sin autorización - el otro participante no ve el teléfono mientras no lo autorice', async () => {
       const { mine, matchId } = await pair();
 
