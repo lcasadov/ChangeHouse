@@ -20,7 +20,7 @@
 
 ## 3. Datos de prueba, E2E y documentación
 
-- [ ] T4 Adaptar los E2E de la app web: el alta termina en `published`, y los que necesitan una vivienda en la cola la consiguen denunciándola (`reportHome` en `e2e/support/api.ts`). ref: Cola de moderación de viviendas · est: 2h · disc: qa
+- [x] T4 Adaptar los E2E de la app web: el alta termina en `published`, y los que necesitan una vivienda en la cola la consiguen denunciándola (`reportHome` en `e2e/support/api.ts`). ref: Cola de moderación de viviendas · est: 2h · disc: qa
   - GIVEN el asistente completo WHEN el propietario pulsa «Publicar» THEN la API devuelve la vivienda `published`
 - [x] D1 Ajustar `scripts/seed-demo.mjs` y `docs/desarrollo-local.md` a la publicación automática, ejecutar la puerta de calidad completa (lint, typecheck, cobertura, build, integración) y sincronizar el plan. ref: Publicación al enviar · est: 2h · disc: devops
   - GIVEN una base vacía WHEN se ejecuta `pnpm seed:demo` THEN todas las casas de prueba quedan publicadas sin pasar por el administrador

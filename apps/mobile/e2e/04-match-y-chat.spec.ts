@@ -37,8 +37,14 @@ test.describe('descubrimiento, match directo y chat', () => {
     await expect(betoPage.getByText('Match con Ana Getafe')).toBeVisible();
 
     // Chat: Ana escribe y Beto lo ve (Firestore del emulador)
+    // El chat se crea en segundo plano tras el match: si aún no está listo, la app lo dice y se
+    // vuelve a comprobar, como haría una persona.
     await page.getByRole('button', { name: 'Abrir chat' }).click();
-    await expect(page.getByText('Chat con Beto Alcalá')).toBeVisible();
+    await expect(async () => {
+      const retry = page.getByRole('button', { name: 'Comprobar de nuevo' });
+      if (await retry.isVisible()) await retry.click();
+      await expect(page.getByText('Chat con Beto Alcalá')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.getByLabel('Escribe un mensaje').fill('Hola Beto, ¿quedamos para ver las casas?');
     await page.getByRole('button', { name: 'Enviar', exact: true }).click();
     await expect(page.getByText('Hola Beto, ¿quedamos para ver las casas?')).toBeVisible();

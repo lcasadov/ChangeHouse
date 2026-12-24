@@ -58,7 +58,9 @@ test.describe('denuncias, bloqueos y suspensiones', () => {
     await adminPage.getByRole('tab', { name: 'Denuncias' }).click();
     await expect(adminPage.getByText('Motivo: Posible estafa')).toBeVisible();
     await expect(adminPage.getByText('«Te ofrezco un chollo, mándame dinero ya»')).toBeVisible();
-    await adminPage.getByRole('button', { name: /^Resolver la denuncia/ }).click();
+    // La cola es compartida con otros specs (p. ej. las viviendas denunciadas del 03): se resuelve
+    // la denuncia de este escenario por su motivo, no la primera que aparezca.
+    await adminPage.getByRole('button', { name: 'Resolver la denuncia «Posible estafa»' }).click();
     await adminPage.getByLabel('Nota de la resolución').fill('Mensaje revisado: intento de estafa');
     await adminPage.getByRole('button', { name: 'Resolver denuncia' }).click();
     await expect(adminPage.getByText('Denuncia resuelta: ya no aparece en la cola.')).toBeVisible();
