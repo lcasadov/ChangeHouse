@@ -16,6 +16,8 @@ export type HomesApiErrorKind =
   | 'network'
   /** El token no vale (401). */
   | 'unauthorized'
+  /** Publicar exige el email verificado (403 `EMAIL_NOT_VERIFIED`). */
+  | 'email-not-verified'
   /** La vivienda no existe o no es de esta persona (404). */
   | 'not-found'
   /** La vivienda ya no admite el cambio: en operación, cerrada, ya enviada o en otro estado (409). */

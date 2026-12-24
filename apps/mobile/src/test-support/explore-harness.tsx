@@ -53,6 +53,7 @@ export async function openExplore({
   matches,
   url,
 }: ExploreOptions = {}) {
+  const auth = new FakeAuthService({ initialUser: authUser() });
   const backend = new FakeBackend({
     registered: true,
     profile,
@@ -62,10 +63,10 @@ export async function openExplore({
   });
   if (pageSize) backend.discovery.pageSize = pageSize;
   const view = await renderSessionApp({
-    auth: new FakeAuthService({ initialUser: authUser() }),
+    auth,
     backend,
     ...(theme ? { theme } : {}),
     ...(url ? { url } : {}),
   });
-  return { backend, homeId: homes[0]?.id ?? '', cards, view };
+  return { auth, backend, homeId: homes[0]?.id ?? '', cards, view };
 }

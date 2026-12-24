@@ -262,6 +262,29 @@ describe('createFirebaseAuthService', () => {
       expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ emailVerified: true }));
     });
 
+    it('tras releer la cuenta fuerza un ID token nuevo, para que la API vea el email verificado', async () => {
+      mocked.onAuthStateChanged.mockReturnValue(jest.fn());
+      const getIdToken = jest.fn().mockResolvedValue('token-nuevo');
+      const user = firebaseUser({ getIdToken });
+      mocked.reload.mockResolvedValueOnce(undefined);
+
+      await createFirebaseAuthService(authWith(user)).refreshUser();
+
+      expect(getIdToken).toHaveBeenCalledWith(true);
+      expect(mocked.reload.mock.invocationCallOrder[0]).toBeLessThan(
+        getIdToken.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it('si falla la renovación del token se traduce', async () => {
+      const getIdToken = jest.fn().mockRejectedValue(failure('auth/network-request-failed'));
+      mocked.reload.mockResolvedValueOnce(undefined);
+
+      await expect(
+        createFirebaseAuthService(authWith(firebaseUser({ getIdToken }))).refreshUser(),
+      ).rejects.toMatchObject({ code: 'network' });
+    });
+
     it('refrescar sin sesión no hace nada', async () => {
       await createFirebaseAuthService(authWith(null)).refreshUser();
 

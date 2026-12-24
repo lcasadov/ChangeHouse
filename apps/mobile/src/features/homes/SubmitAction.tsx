@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, Notice } from '../../ui';
+import { VerifyEmailNotice } from '../auth/VerifyEmailNotice';
 import { stepOfFields, type WizardStep } from './home-form';
 import { type Home, HomesApiError } from './homes-api';
 import { useSubmitHome } from './use-homes';
@@ -29,7 +30,7 @@ const isSubmitField = (field: string): field is SubmitField =>
 
 type Failure =
   | { kind: 'missing'; fields: readonly SubmitField[]; step: WizardStep }
-  | { kind: 'network' | 'conflict' | 'unknown' };
+  | { kind: 'network' | 'conflict' | 'email' | 'unknown' };
 
 function failureOf(error: unknown): Failure {
   if (!(error instanceof HomesApiError)) return { kind: 'unknown' };
@@ -38,6 +39,7 @@ function failureOf(error: unknown): Failure {
     if (fields.length > 0) return { kind: 'missing', fields, step: stepOfFields(fields) };
   }
   if (error.kind === 'network' || error.kind === 'conflict') return { kind: error.kind };
+  if (error.kind === 'email-not-verified') return { kind: 'email' };
   return { kind: 'unknown' };
 }
 
@@ -92,7 +94,10 @@ export function SubmitAction({ home, onSubmitted, onComplete }: Readonly<SubmitA
           />
         </>
       ) : null}
-      {failure && failure.kind !== 'missing' ? (
+      {failure?.kind === 'email' ? (
+        <VerifyEmailNotice>{t('auth.verify.required')}</VerifyEmailNotice>
+      ) : null}
+      {failure && failure.kind !== 'missing' && failure.kind !== 'email' ? (
         <Notice tone="danger">{t(`homes.submit.${failure.kind}`)}</Notice>
       ) : null}
       <Button
