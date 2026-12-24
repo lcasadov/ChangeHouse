@@ -20,9 +20,9 @@
   - GIVEN un owner sin email verificado WHEN da me gusta THEN recibe 403 `EMAIL_NOT_VERIFIED` y no hay decisión guardada
 - [ ] B3 Añadir `verifiedEmail` a la política (`submitHome` y `likeHome`) y la denegación `EMAIL_NOT_VERIFIED` en `decide`, y actualizar `docs/api/openapi.yaml` y `docs/rbac-matrix.md`. Verificar que pasan las pruebas de T3. ref: Email verificado para publicar e iniciar matches · est: 2h · disc: back
   - GIVEN una cuenta suspendida y sin email verificado WHEN publica THEN recibe `ACCOUNT_SUSPENDED`
-- [ ] T4 Escribir las pruebas de flujo de la app: al publicar o dar me gusta con la respuesta `EMAIL_NOT_VERIFIED`, la app explica que hay que confirmar el email y ofrece «Reenviar enlace» y «Ya lo he confirmado». Comprobar que fallan. ref: Email verificado para publicar e iniciar matches · est: 2h · disc: qa
+- [x] T4 Escribir las pruebas de flujo de la app: al publicar o dar me gusta con la respuesta `EMAIL_NOT_VERIFIED`, la app explica que hay que confirmar el email y ofrece «Reenviar enlace» y «Ya lo he confirmado». Comprobar que fallan. ref: Email verificado para publicar e iniciar matches · est: 2h · disc: qa
   - GIVEN un borrador completo y un email sin verificar WHEN pulsa «Publicar» THEN ve el mensaje de confirmar el email con «Reenviar enlace»
-- [ ] F1 Reconocer `EMAIL_NOT_VERIFIED` en el cliente HTTP y mostrar el mensaje con las acciones de verificación al publicar y al dar me gusta, con los textos en `es-ES` y el doble `fake-backend`. Verificar que pasan las pruebas de T4. ref: Email verificado para publicar e iniciar matches · est: 3h · disc: front
+- [x] F1 Reconocer `EMAIL_NOT_VERIFIED` en el cliente HTTP y mostrar el mensaje con las acciones de verificación al publicar y al dar me gusta, con los textos en `es-ES` y el doble `fake-backend`. Verificar que pasan las pruebas de T4. ref: Email verificado para publicar e iniciar matches · est: 3h · disc: front
   - GIVEN el mensaje de email sin verificar WHEN pulsa «Reenviar enlace» THEN la app pide el reenvío del enlace
 - [ ] T5 Marcar como verificado el email de los usuarios de los E2E de la app web en el emulador de Auth (`e2e/support/api.ts`) y comprobar que los E2E pasan. ref: Email verificado para publicar e iniciar matches · est: 1h · disc: qa
   - GIVEN la suite E2E de la app web WHEN se ejecuta con la API nueva THEN pasan todos los escenarios

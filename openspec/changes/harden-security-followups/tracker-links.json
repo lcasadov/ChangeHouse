@@ -97,13 +97,13 @@
       "key": "T4",
       "id": 466,
       "parent": 389,
-      "state": "In Progress"
+      "state": "Done"
     },
     {
       "key": "F1",
       "id": 467,
       "parent": 389,
-      "state": "Todo"
+      "state": "Done"
     },
     {
       "key": "T5",
