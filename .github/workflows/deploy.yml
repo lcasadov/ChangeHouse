@@ -68,7 +68,7 @@ jobs:
           flags: >-
             --service-account=${{ vars.GCP_API_SERVICE_ACCOUNT }}
             --add-cloudsql-instances=${{ vars.CLOUD_SQL_INSTANCE }}
-            --min-instances=0 --allow-unauthenticated
+            --min-instances=0
       - if: steps.enabled.outputs.on == 'true'
         uses: ./.github/actions/setup
       - name: Construir y publicar landing y app web
@@ -125,7 +125,7 @@ jobs:
           flags: >-
             --service-account=${{ vars.GCP_API_SERVICE_ACCOUNT }}
             --add-cloudsql-instances=${{ vars.CLOUD_SQL_INSTANCE }}
-            --min-instances=0 --allow-unauthenticated
+            --min-instances=0
       # Las reglas son las del repositorio en la versión que se despliega, igual que en DES
       - uses: ./.github/actions/setup
       - name: Desplegar las reglas de Firestore y Storage
