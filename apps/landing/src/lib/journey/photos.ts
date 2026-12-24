@@ -35,7 +35,7 @@ export const STOP_PHOTOS: readonly PhotoId[] = [
 export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
   salon: {
     relief: [
-      { area: null, depth: (x, y) => (y - 0.47) / 0.53 },
+      { area: null, depth: (_x, y) => (y - 0.47) / 0.53 },
       {
         area: [
           [0, 0],
@@ -113,7 +113,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
           [0.36, 1],
           [0.32, 0.82],
         ],
-        depth: (x, y) => clamp((1.35 * (y - 0.47)) / 0.53, 0.45, 0.98),
+        depth: (_x, y) => clamp((1.35 * (y - 0.47)) / 0.53, 0.45, 0.98),
       },
       {
         area: [
@@ -149,7 +149,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
   },
   chimenea: {
     relief: [
-      { area: null, depth: (x, y) => (y - 0.458) / 0.542 },
+      { area: null, depth: (_x, y) => (y - 0.458) / 0.542 },
       {
         area: [
           [0, 0],
@@ -228,7 +228,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
           [0.74, 1],
           [0, 1],
         ],
-        depth: (x, y) => clamp((1.25 * (y - 0.458)) / 0.542, 0.6, 1),
+        depth: (_x, y) => clamp((1.25 * (y - 0.458)) / 0.542, 0.6, 1),
       },
       {
         area: [
@@ -241,7 +241,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
           [1, 1],
           [0.735, 1],
         ],
-        depth: (x, y) => clamp((1.2 * (y - 0.458)) / 0.542, 0.6, 1),
+        depth: (_x, y) => clamp((1.2 * (y - 0.458)) / 0.542, 0.6, 1),
       },
     ],
     holes: [
@@ -274,7 +274,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
   },
   jardin: {
     relief: [
-      { area: null, depth: (x, y) => (y - 0.56) / 0.44 },
+      { area: null, depth: (_x, y) => (y - 0.56) / 0.44 },
       {
         area: [
           [0, 0],
@@ -324,7 +324,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
   },
   enfrente: {
     relief: [
-      { area: null, depth: (x, y) => (y - 0.53) / 0.47 },
+      { area: null, depth: (_x, y) => (y - 0.53) / 0.47 },
       {
         area: [
           [0, 0],
@@ -372,7 +372,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
   },
   salon2: {
     relief: [
-      { area: null, depth: (x, y) => (y - 0.5) / 0.5 },
+      { area: null, depth: (_x, y) => (y - 0.5) / 0.5 },
       {
         area: [
           [0, 0],
@@ -460,7 +460,7 @@ export const JOURNEY_PHOTOS: Record<PhotoId, JourneyPhoto> = {
           [0.2, 1],
           [0, 1],
         ],
-        depth: (x, y) => clamp((1.25 * (y - 0.5)) / 0.5, 0.42, 0.85),
+        depth: (_x, y) => clamp((1.25 * (y - 0.5)) / 0.5, 0.42, 0.85),
       },
       {
         area: [

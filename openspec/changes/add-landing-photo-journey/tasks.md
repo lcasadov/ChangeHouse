@@ -13,9 +13,9 @@
   - GIVEN una ventana de 390 × 844 y cualquier avance WHEN se calcula el encuadre THEN nunca se ve más allá del borde de la foto
 - [x] F1 Implementar `timeline`, `camera`, `relief`, `photos` y `mode` en `src/lib/journey/` a partir del prototipo, y verificar que pasan las pruebas de T2. ref: Recorrido fotográfico de la portada · est: 5h · disc: front
   - GIVEN ahorro de datos declarado WHEN se decide el modo THEN es `single`
-- [ ] T3 Escribir las pruebas de `renderer` con un contexto WebGL falso (orden de dibujo, fallo de compilación, pérdida de contexto y liberación de recursos) y de `fire-sound` (nada suena sin pedirlo; se apaga al alejarse, al ocultar la pestaña y al silenciar). Comprobar que fallan. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: qa
+- [x] T3 Escribir las pruebas de `renderer` con un contexto WebGL falso (orden de dibujo, fallo de compilación, pérdida de contexto y liberación de recursos) y de `fire-sound` (nada suena sin pedirlo; se apaga al alejarse, al ocultar la pestaña y al silenciar). Comprobar que fallan. ref: Control del movimiento y alternativas al recorrido · est: 3h · disc: qa
   - GIVEN un contexto que se pierde WHEN se avisa al recorrido THEN pasa a `stills`
-- [ ] F2 Implementar `renderer` y `fire-sound`, con límite de resolución y calidad adaptable, y verificar que pasan las pruebas de T3. ref: Control del movimiento y alternativas al recorrido · est: 5h · disc: front
+- [x] F2 Implementar `renderer` y `fire-sound`, con límite de resolución y calidad adaptable, y verificar que pasan las pruebas de T3. ref: Control del movimiento y alternativas al recorrido · est: 5h · disc: front
   - GIVEN un sombreador que no compila WHEN se crea el dibujo THEN devuelve un fallo controlado y no una pantalla vacía
 
 ## 3. Portada
