@@ -62,12 +62,30 @@ for SA in api deployer; do
 done
 API_SA="api@${PROJECT}.iam.gserviceaccount.com"
 DEPLOY_SA="deployer@${PROJECT}.iam.gserviceaccount.com"
-for ROLE in roles/cloudsql.client roles/secretmanager.secretAccessor roles/datastore.user roles/firebaseauth.viewer roles/firebasecloudmessaging.admin; do
+# Rol propio para enviar notificaciones: solo cloudmessaging.messages.create (no roles/firebasecloudmessaging.admin)
+if ! gcloud iam roles describe fcmSender --project="$PROJECT" >/dev/null 2>&1; then
+  gcloud iam roles create fcmSender --project="$PROJECT" --title="FCM sender" \
+    --description="Enviar mensajes con FCM HTTP v1" --permissions=cloudmessaging.messages.create --stage=GA >/dev/null
+fi
+for ROLE in roles/cloudsql.client roles/secretmanager.secretAccessor roles/datastore.user roles/firebaseauth.viewer "projects/${PROJECT}/roles/fcmSender"; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${API_SA}" --role="$ROLE" --condition=None >/dev/null
 done
-for ROLE in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser roles/firebasehosting.admin roles/cloudsql.client roles/secretmanager.secretAccessor; do
+# run.developer despliega revisiones pero no puede cambiar la política IAM del servicio (a diferencia de run.admin)
+for ROLE in roles/run.developer roles/artifactregistry.writer roles/firebasehosting.admin roles/cloudsql.client roles/secretmanager.secretAccessor; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${DEPLOY_SA}" --role="$ROLE" --condition=None >/dev/null
 done
+# El deployer solo puede actuar como la cuenta de la API (--service-account), no como cualquiera del proyecto
+gcloud iam service-accounts add-iam-policy-binding "$API_SA" \
+  --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser >/dev/null
+
+echo "== Servicio api de Cloud Run (público)"
+# Se crea aquí, con una imagen provisional, para que el despliegue no necesite run.admin ni
+# --allow-unauthenticated: la invocación pública se concede una sola vez sobre este servicio.
+gcloud run services describe api --region="$REGION" >/dev/null 2>&1 || \
+  gcloud run deploy api --region="$REGION" --image=us-docker.pkg.dev/cloudrun/container/hello \
+    --service-account="$API_SA" --min-instances=0 --quiet
+gcloud run services add-iam-policy-binding api --region="$REGION" \
+  --member=allUsers --role=roles/run.invoker >/dev/null
 
 echo "== Buckets de fotos"
 # Acceso uniforme a nivel de bucket en ambos. El privado impide cualquier acceso público.

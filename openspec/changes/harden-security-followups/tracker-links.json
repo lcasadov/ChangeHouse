@@ -1,0 +1,147 @@
+{
+  "tracker": "github-issues",
+  "change": "harden-security-followups",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "platform-security",
+    "id": 347,
+    "reused": true
+  },
+  "related_epics": [
+    {
+      "capability": "accounts",
+      "id": 59
+    },
+    {
+      "capability": "admin",
+      "id": 304
+    }
+  ],
+  "feature": {
+    "id": 459,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Límites de peticiones compartidos entre instancias",
+      "id": 387,
+      "reused": true,
+      "prio": "P2"
+    },
+    {
+      "key": "Autenticación de las peticiones",
+      "id": 388,
+      "reused": true,
+      "prio": "P2"
+    },
+    {
+      "key": "Email verificado para publicar e iniciar matches",
+      "id": 389,
+      "reused": true,
+      "prio": "P2"
+    },
+    {
+      "key": "Auditoría de las consultas de datos personales",
+      "id": 390,
+      "reused": true,
+      "prio": "P2"
+    },
+    {
+      "key": "Permisos mínimos de las cuentas de servicio",
+      "id": 391,
+      "reused": true,
+      "prio": "P2"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 460,
+      "parent": 387,
+      "state": "Done"
+    },
+    {
+      "key": "B1",
+      "id": 461,
+      "parent": 387,
+      "state": "Done"
+    },
+    {
+      "key": "T2",
+      "id": 462,
+      "parent": 388,
+      "state": "Done"
+    },
+    {
+      "key": "B2",
+      "id": 463,
+      "parent": 388,
+      "state": "Done"
+    },
+    {
+      "key": "T3",
+      "id": 464,
+      "parent": 389,
+      "state": "Done"
+    },
+    {
+      "key": "B3",
+      "id": 465,
+      "parent": 389,
+      "state": "Done"
+    },
+    {
+      "key": "T4",
+      "id": 466,
+      "parent": 389,
+      "state": "Done"
+    },
+    {
+      "key": "F1",
+      "id": 467,
+      "parent": 389,
+      "state": "Done"
+    },
+    {
+      "key": "T5",
+      "id": 468,
+      "parent": 389,
+      "state": "Done"
+    },
+    {
+      "key": "T6",
+      "id": 469,
+      "parent": 390,
+      "state": "Done"
+    },
+    {
+      "key": "B4",
+      "id": 470,
+      "parent": 390,
+      "state": "Done"
+    },
+    {
+      "key": "T7",
+      "id": 471,
+      "parent": 391,
+      "state": "Done"
+    },
+    {
+      "key": "D1",
+      "id": 472,
+      "parent": 391,
+      "state": "Done"
+    },
+    {
+      "key": "D2",
+      "id": 473,
+      "parent": 387,
+      "state": "Done"
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}

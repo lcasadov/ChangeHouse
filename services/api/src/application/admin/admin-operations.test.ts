@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { InMemoryAuditLog } from '../../../test/fakes.js';
 import { resolvePeriod } from '../../domain/admin/period.js';
 import { encodeCursor } from '../moderation/cursor.js';
 import {
@@ -11,6 +12,7 @@ import {
 } from './admin-operations.js';
 
 const AT = new Date('2026-10-20T10:00:00.000Z');
+const ADMIN = 'admin-1';
 const METRICS: ProductMetrics = {
   signups: 4,
   publishedHomesByZone: [{ zone: 'Getafe', count: 2 }],
@@ -52,7 +54,10 @@ function setup(
     audit: [] as unknown[],
     waitlist: [] as unknown[],
   };
+  const auditLog = new InMemoryAuditLog();
   const operations = adminOperations({
+    auditLog,
+    clock: { now: () => AT },
     metrics: {
       read: (window) => {
         calls.metrics.push(window);
@@ -80,7 +85,7 @@ function setup(
       },
     },
   });
-  return { operations, calls };
+  return { operations, calls, auditLog };
 }
 
 describe('adminGetMetrics', () => {
@@ -108,7 +113,7 @@ describe('adminListUsers', () => {
       ],
     });
 
-    const page = await operations.adminListUsers({ q: 'ana@', limit: 20 });
+    const page = await operations.adminListUsers(ADMIN, { q: 'ana@', limit: 20 });
 
     expect(page.nextCursor).toBeNull();
     expect(page.items).toEqual([
@@ -129,7 +134,7 @@ describe('adminListUsers', () => {
   it('pide una fila más que el límite y emite cursor solo si hay otra página', async () => {
     const { operations, calls } = setup({ users: [user('a'), user('b'), user('c')] });
 
-    const first = await operations.adminListUsers({ limit: 2 });
+    const first = await operations.adminListUsers(ADMIN, { limit: 2 });
 
     expect(calls.users).toEqual([{ limit: 3 }]);
     expect(first.items.map((item) => item.id)).toEqual(['a', 'b']);
@@ -140,7 +145,7 @@ describe('adminListUsers', () => {
     const { operations, calls } = setup();
     const cursor = { at: AT, id: 'b' };
 
-    await operations.adminListUsers({ q: 'ana', cursor, limit: 5 });
+    await operations.adminListUsers(ADMIN, { q: 'ana', cursor, limit: 5 });
 
     expect(calls.users).toEqual([{ q: 'ana', after: cursor, limit: 6 }]);
   });
@@ -190,7 +195,7 @@ describe('lista de espera', () => {
   it('lista una página filtrada por municipio con el contrato de WaitlistEntry', async () => {
     const { operations, calls } = setup({ waitlist: all });
 
-    const page = await operations.adminListWaitlist({ municipality: 'Getafe', limit: 2 });
+    const page = await operations.adminListWaitlist(ADMIN, { municipality: 'Getafe', limit: 2 });
 
     expect(calls.waitlist).toEqual([{ municipality: 'Getafe', limit: 3 }]);
     expect(page.items).toEqual([
@@ -210,11 +215,102 @@ describe('lista de espera', () => {
     const many = Array.from({ length: 1201 }, (_, index) => waitlist(index + 1));
     const { operations, calls } = setup({ waitlist: many });
 
-    const rows = await operations.adminExportWaitlist({ municipality: 'Getafe' });
+    const rows = await operations.adminExportWaitlist(ADMIN, { municipality: 'Getafe' });
 
     expect(rows).toHaveLength(1201);
     expect(rows[0]?.email).toBe('w1@example.com');
     expect(rows.at(-1)?.email).toBe('w1201@example.com');
     expect(calls.waitlist.length).toBeGreaterThan(1);
+  });
+});
+
+describe('auditoría de las lecturas con datos personales', () => {
+  it('Scenario: Consultar los usuarios deja rastro - admin, operación y recuento, sin filtros', async () => {
+    const { operations, auditLog } = setup({ users: [user('a'), user('b'), user('c')] });
+
+    await operations.adminListUsers(ADMIN, { q: 'secreto@example.com', limit: 20 });
+
+    expect(auditLog.entries).toEqual([
+      {
+        actorId: ADMIN,
+        action: 'admin.read',
+        entity: 'adminListUsers',
+        entityId: null,
+        detail: { count: 3 },
+        at: AT,
+      },
+    ]);
+  });
+
+  it('cuenta los elementos devueltos, no la fila extra de la paginación', async () => {
+    const { operations, auditLog } = setup({ users: [user('a'), user('b'), user('c')] });
+
+    await operations.adminListUsers(ADMIN, { limit: 2 });
+
+    expect(auditLog.entries[0]?.detail).toEqual({ count: 2 });
+  });
+
+  it('audita también la lista de espera, con el recuento devuelto', async () => {
+    const { operations, auditLog } = setup({ waitlist: [1, 2, 3].map(waitlist) });
+
+    await operations.adminListWaitlist(ADMIN, { municipality: 'Getafe', limit: 20 });
+
+    expect(auditLog.entries).toEqual([
+      expect.objectContaining({
+        actorId: ADMIN,
+        action: 'admin.read',
+        entity: 'adminListWaitlist',
+        entityId: null,
+        detail: { count: 3 },
+      }),
+    ]);
+  });
+
+  it('Scenario: Exportar la lista de espera deja rastro - operación y filas exportadas, sin filtros', async () => {
+    const many = Array.from({ length: 1201 }, (_, index) => waitlist(index + 1));
+    const { operations, auditLog } = setup({ waitlist: many });
+
+    await operations.adminExportWaitlist(ADMIN, { municipality: 'Getafe' });
+
+    expect(auditLog.entries).toEqual([
+      {
+        actorId: ADMIN,
+        action: 'admin.read',
+        entity: 'adminExportWaitlist',
+        entityId: null,
+        detail: { count: 1201 },
+        at: AT,
+      },
+    ]);
+  });
+
+  it('si la auditoría de la exportación falla, no se devuelve ninguna fila', async () => {
+    const { operations, auditLog } = setup({ waitlist: [waitlist(1)] });
+    auditLog.failWith = new Error('auditoría caída');
+
+    await expect(operations.adminExportWaitlist(ADMIN, {})).rejects.toThrow('auditoría caída');
+  });
+
+  it('Scenario: Sin auditoría no hay datos - si no se puede guardar, la consulta falla', async () => {
+    const { operations, auditLog } = setup({ users: [user('a')], waitlist: [waitlist(1)] });
+    auditLog.failWith = new Error('auditoría caída');
+
+    await expect(operations.adminListUsers(ADMIN, { limit: 20 })).rejects.toThrow(
+      'auditoría caída',
+    );
+    await expect(operations.adminListWaitlist(ADMIN, { limit: 20 })).rejects.toThrow(
+      'auditoría caída',
+    );
+  });
+
+  it('Scenario: Consultas sin datos personales - métricas y auditoría no dejan entrada', async () => {
+    const { operations, auditLog } = setup({ audit: [] });
+    const resolved = resolvePeriod('2026-10-01', '2026-10-31');
+    if (!resolved.success) throw new Error('periodo válido');
+
+    await operations.adminGetMetrics(resolved.period);
+    await operations.adminListAuditLog({ limit: 20 });
+
+    expect(auditLog.entries).toEqual([]);
   });
 });

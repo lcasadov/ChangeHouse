@@ -129,13 +129,23 @@ describe('política de autorización', () => {
       registerDevice: { kind: 'roles', roles: everyone, denyStatus: 404 },
       // Eliminar la cuenta y exportar los datos (RF-05): la propia; agency solo puede exportar. Un
       // suspendido conserva ambos derechos
-      deleteMe: { kind: 'roles', roles: ['seeker', 'owner'], allowSuspended: true },
-      exportMyData: { kind: 'roles', roles: ['seeker', 'owner', 'agency'], allowSuspended: true },
+      deleteMe: {
+        kind: 'roles',
+        roles: ['seeker', 'owner'],
+        allowSuspended: true,
+        checkRevoked: true,
+      },
+      exportMyData: {
+        kind: 'roles',
+        roles: ['seeker', 'owner', 'agency'],
+        allowSuspended: true,
+        checkRevoked: true,
+      },
       // RC-19: agency y admin no publican ni gestionan viviendas; getHome añade al admin (forma pública)
       listMyHomes: { kind: 'roles', roles: ['seeker', 'owner'] },
       createHome: { kind: 'roles', roles: ['seeker', 'owner'] },
       updateHome: { kind: 'roles', roles: ['seeker', 'owner'] },
-      submitHome: { kind: 'roles', roles: ['seeker', 'owner'] },
+      submitHome: { kind: 'roles', roles: ['seeker', 'owner'], verifiedEmail: true },
       // Pausar y reactivar: mismos roles que la vivienda; el estado (409) lo resuelve el caso de uso
       pauseHome: { kind: 'roles', roles: ['seeker', 'owner'] },
       resumeHome: { kind: 'roles', roles: ['seeker', 'owner'] },
@@ -153,7 +163,7 @@ describe('política de autorización', () => {
       discoverHomes: { kind: 'roles', roles: ['seeker', 'owner'] },
       // Decisiones: el me gusta exige vivienda publicada (RN-01), es decir, owner; descartar y deshacer
       // también las puede hacer un seeker desde su cuenta
-      likeHome: { kind: 'roles', roles: ['owner'] },
+      likeHome: { kind: 'roles', roles: ['owner'], verifiedEmail: true },
       dismissHome: { kind: 'roles', roles: ['seeker', 'owner'] },
       undoLastAction: { kind: 'roles', roles: ['seeker', 'owner'] },
       // Matches: los propios; un seeker (p. ej. con su vivienda pausada) también los consulta
@@ -169,20 +179,87 @@ describe('política de autorización', () => {
       createChatImageUpload: { kind: 'roles', roles: ['seeker', 'owner'] },
       sendMatchMessage: { kind: 'roles', roles: ['seeker', 'owner'] },
       // Moderación: solo el admin (RF-18, RF-93)
-      adminListHomes: { kind: 'roles', roles: ['admin'] },
-      adminModerateHome: { kind: 'roles', roles: ['admin'] },
+      adminListHomes: { kind: 'roles', roles: ['admin'], checkRevoked: true },
+      adminModerateHome: { kind: 'roles', roles: ['admin'], checkRevoked: true },
       // Suspensión de usuarios: solo el admin (RF-90, RF-93)
-      adminSetUserSuspension: { kind: 'roles', roles: ['admin'] },
+      adminSetUserSuspension: { kind: 'roles', roles: ['admin'], checkRevoked: true },
       // Denuncias y bloqueos (RF-63): owner y seeker; la cola y su resolución, solo el admin
       createReport: { kind: 'roles', roles: ['seeker', 'owner'] },
       blockUser: { kind: 'roles', roles: ['seeker', 'owner'] },
-      adminListReports: { kind: 'roles', roles: ['admin'] },
-      adminResolveReport: { kind: 'roles', roles: ['admin'] },
-      adminListUsers: { kind: 'roles', roles: ['admin'] },
-      adminGetMetrics: { kind: 'roles', roles: ['admin'] },
-      adminListAuditLog: { kind: 'roles', roles: ['admin'] },
-      adminListWaitlist: { kind: 'roles', roles: ['admin'] },
+      adminListReports: { kind: 'roles', roles: ['admin'], checkRevoked: true },
+      adminResolveReport: { kind: 'roles', roles: ['admin'], checkRevoked: true },
+      adminListUsers: { kind: 'roles', roles: ['admin'], checkRevoked: true },
+      adminGetMetrics: { kind: 'roles', roles: ['admin'], checkRevoked: true },
+      adminListAuditLog: { kind: 'roles', roles: ['admin'], checkRevoked: true },
+      adminListWaitlist: { kind: 'roles', roles: ['admin'], checkRevoked: true },
     });
+  });
+});
+
+describe('decide con el email sin verificar', () => {
+  const access = { kind: 'roles', roles: ['owner'], verifiedEmail: true } as const;
+
+  it('Scenario: Me gusta sin email verificado - deniega con 403 y EMAIL_NOT_VERIFIED', () => {
+    expect(decide(access, 'owner', false, false)).toEqual({
+      allowed: false,
+      status: 403,
+      code: 'EMAIL_NOT_VERIFIED',
+    });
+  });
+
+  it('Scenario: Con el email verificado - admite al rol', () => {
+    expect(decide(access, 'owner', false, true)).toEqual({ allowed: true });
+  });
+
+  it('una operación sin la bandera no exige el email verificado', () => {
+    expect(decide({ kind: 'roles', roles: ['owner'] }, 'owner', false, false)).toEqual({
+      allowed: true,
+    });
+    expect(decide({ kind: 'authenticated' }, 'unregistered', false, false)).toEqual({
+      allowed: true,
+    });
+  });
+
+  it('el rol se comprueba antes que el email: un rol no admitido recibe su denegación habitual', () => {
+    expect(decide(access, 'seeker', false, false)).toEqual({ allowed: false, status: 403 });
+    expect(decide({ ...access, denyStatus: 404 }, 'unregistered', false, false)).toEqual({
+      allowed: false,
+      status: 404,
+    });
+  });
+
+  it('una cuenta suspendida y sin verificar recibe ACCOUNT_SUSPENDED', () => {
+    expect(decide(access, 'owner', true, false)).toEqual({
+      allowed: false,
+      status: 403,
+      code: 'ACCOUNT_SUSPENDED',
+    });
+  });
+
+  it('una operación pública no exige el email', () => {
+    expect(decide({ kind: 'public' }, 'unregistered', false, false)).toEqual({ allowed: true });
+  });
+
+  it('en la política real solo submitHome y likeHome exigen el email verificado', () => {
+    const requiring = Object.entries(realPolicy)
+      .filter(([, rule]) => rule.kind !== 'public' && rule.verifiedEmail === true)
+      .map(([operationId]) => operationId);
+
+    expect(requiring.sort()).toEqual(['likeHome', 'submitHome']);
+  });
+
+  it('en la política real comprueban la revocación las operaciones admin*, exportMyData y deleteMe', () => {
+    const checking = Object.entries(realPolicy)
+      .filter(([, rule]) => rule.kind !== 'public' && rule.checkRevoked === true)
+      .map(([operationId]) => operationId);
+    const expected = Object.keys(realPolicy).filter(
+      (operationId) =>
+        operationId.startsWith('admin') ||
+        operationId === 'exportMyData' ||
+        operationId === 'deleteMe',
+    );
+
+    expect(checking.sort()).toEqual(expected.sort());
   });
 });
 

@@ -211,7 +211,7 @@ operación de la API sin filas en ese fichero hace fallar la prueba.
 | `dismissHome` | 401 | ✅ | ✅ | 403 | `owner`: `fromHomeId` propia y publicada (sin ella, 400); `seeker`: desde su cuenta |
 | `undoLastAction` | 401 | ✅ | ✅ | 403 | `homeId` propia (ajena → 404); sin acción → 404; like en un match → 409 |
 | `listMyMatches` | 401 | ✅ (vacío) | ✅ | 403 | solo los propios |
-| `getMatch` | 401 | `participant` / 404 | `participant` / 404 | ✅ sin teléfono ni dirección exacta | no participante → 404 sin descifrar nada; `phone` solo si el titular lo autorizó (RC-11) |
+| `getMatch` | 401 | `participant` / 404 | `participant` / 404 | ✅ sin teléfono ni dirección exacta | no participante → 404 sin descifrar nada; el `admin` ajeno al match deja auditoría `admin.read`; `phone` solo si el titular lo autorizó (RC-11) |
 | `confirmMatch` | 401 | `participant` / 404 | `participant` / 404 | 403 | no participante → 404; estado → 409 (`MATCH_NOT_OPEN`); confirmar de nuevo es idempotente |
 | `withdrawFromMatch` | 401 | `participant` / 404 | `participant` / 404 | 403 | no participante → 404; estado → 409 (`MATCH_NOT_OPEN`); queda en `audit_log` |
 | `setPhoneSharing` | 401 | `participant` / 404 | `participant` / 404 | 403 | solo la fila propia; match `closed` → 409 |
@@ -225,15 +225,15 @@ matriz como datos, que no crea matches, los actores `seeker` y `owner` obtienen
 `matches.int.test.ts`.
 | `createReport` | 401 | ✅ | ✅ | 403 | 10 por usuario y hora (429); mensaje de un chat ajeno o inexistente → 404; lo propio → 400; la denuncia de un mensaje guarda su evidencia |
 | `blockUser` | 401 | ✅ | ✅ | 403 | idempotente (204); a uno mismo → 400; inexistente → 404; efecto en los dos sentidos |
-| `adminListHomes` | 401 | 403 | 403 | ✅ | cola `in_review` por envío; sin dirección exacta |
+| `adminListHomes` | 401 | 403 | 403 | ✅ | cola `in_review` por envío; sin dirección exacta; deja auditoría `admin.read` (sin datos personales) |
 | `adminModerateHome` | 401 | 403 | 403 | ✅ | auditoría en la misma transacción; fuera de revisión → 409; rechazar sin motivo → 400 |
-| `adminListReports` | 401 | 403 | 403 | ✅ | abiertas por defecto, de la más antigua a la más reciente, con evidencia |
+| `adminListReports` | 401 | 403 | 403 | ✅ | abiertas por defecto, de la más antigua a la más reciente, con evidencia; deja auditoría `admin.read` (sin datos personales) |
 | `adminResolveReport` | 401 | 403 | 403 | ✅ | nota obligatoria (400); auditoría `report.resolve`/`report.dismiss` en la misma transacción; ya cerrada → 409 |
-| `adminListUsers` | 401 | 403 | 403 | ✅ | búsqueda por prefijo de email o nombre; cursor; sin cuentas borradas |
+| `adminListUsers` | 401 | 403 | 403 | ✅ | búsqueda por prefijo de email o nombre; cursor; sin cuentas borradas; deja auditoría `admin.read` (sin datos personales) |
 | `adminSetUserSuspension` | 401 | 403 | 403 | ✅ | motivo obligatorio (sin él, 400); auditoría en la misma transacción; a sí mismo u otro admin → 409 |
 | `adminGetMetrics` | 401 | 403 | 403 | ✅ | `to` anterior a `from` o más de 366 días → 400 |
 | `adminListAuditLog` | 401 | 403 | 403 | ✅ | solo lectura, del más reciente al más antiguo |
-| `adminListWaitlist` | 401 | 403 | 403 | ✅ | exportación CSV |
+| `adminListWaitlist` | 401 | 403 | 403 | ✅ | exportación CSV; la lista y la exportación dejan auditoría `admin.read` (sin datos personales) |
 | `joinWaitlist` | ✅ 202 | ✅ 202 | ✅ 202 | ✅ 202 | límite de peticiones, anti-bots |
 
 `agency` no tiene operaciones en el MVP: todas le devuelven 403 salvo las de
@@ -245,6 +245,17 @@ operación autenticada le devuelve **403** con `code: ACCOUNT_SUSPENDED`, sea cu
 públicas (`joinWaitlist`) no cambian. La regla vive en la política central (`allowSuspended` en
 `policy.ts`), no en cada caso de uso.
 
+**Email sin verificar** (actor `unverified` en la matriz como datos: un `owner` con el email sin
+verificar). `submitHome` y `likeHome` le devuelven **403** con `code: EMAIL_NOT_VERIFIED`; el resto
+de operaciones se comportan como con un `owner` (darse de alta, preparar borradores y descartar no
+lo exigen). La regla vive en la política central (`verifiedEmail` en `policy.ts`). El orden de las
+comprobaciones es suspensión, rol y email: una cuenta suspendida y sin verificar recibe
+`ACCOUNT_SUSPENDED`. Las cuentas de Google y Apple llegan con el email verificado.
+
+**Sesión revocada.** Las operaciones `admin*`, `exportMyData` y `deleteMe` declaran `checkRevoked` en
+la política: la API pide a Firebase Auth que compruebe que la sesión no se ha revocado y responde
+**401** si lo está. El resto acepta un token revocado hasta que caduque (como máximo una hora).
+
 ## 6 · Comportamiento ante denegación
 
 | Caso | Respuesta | Qué se registra |
@@ -254,6 +265,8 @@ públicas (`joinWaitlist`) no cambian. La regla vive en la política central (`a
 | Autenticado sin permiso sobre un recurso cuya existencia no debe revelarse (vivienda ajena no publicada, match ajeno) | **404** `Problem`, idéntico al de un recurso inexistente | Log `info` con `correlationId`, `userId`, `operationId`, id del recurso |
 | Transición de estado no permitida (sobre un recurso que sí puede ver) | **409** `Problem` con `code` estable | Log `info` |
 | Usuario suspendido | **403** `Problem` con `code: ACCOUNT_SUSPENDED` | Log `warn` |
+| Email sin verificar en `submitHome` o `likeHome` | **403** `Problem` con `code: EMAIL_NOT_VERIFIED` | Log `info` |
+| Sesión revocada en una operación sensible (`admin*`, `exportMyData`, `deleteMe`) | **401** `Problem`, idéntico al de un token inválido | Log `warn` |
 | Repetición anómala de 403/404 desde un mismo usuario | La misma respuesta | ⚠️ PENDIENTE: umbral de alerta |
 
 Nunca se incluyen en la respuesta ni en los logs: tokens, datos personales,
@@ -275,6 +288,9 @@ y en `services/api/test/authorization/rbac-matrix.json`:
 - **Usuario suspendido** (403 `ACCOUNT_SUSPENDED`): implementado con `add-user-suspension`
   (2026-10-23). `getMe`, `exportMyData` y, desde `harden-security-before-launch`, `deleteMe` son las únicas
   operaciones que lo admiten; el resto, incluidas las denuncias, los bloqueos y el chat, lo deniegan.
+- **Email sin verificar** (403 `EMAIL_NOT_VERIFIED`): `harden-security-followups`. Lo exigen `submitHome` y
+  `likeHome`; el actor `unverified` de la matriz es un `owner` con el email sin verificar. Las
+  operaciones `admin*`, `exportMyData` y `deleteMe` comprueban además la revocación de la sesión.
 - **Cuenta eliminada** (`add-account-deletion-and-export`): su token se trata como no válido (401) desde
   que se confirma la eliminación, aunque Firebase Auth tarde en darla de baja. `deleteMe` y
   `exportMyData` niegan con 403 a quien no tiene el rol (incluido `unregistered`); `deleteMe` no admite

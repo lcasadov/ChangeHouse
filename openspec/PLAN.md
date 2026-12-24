@@ -30,6 +30,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | add-admin-panel | D · MVP | add-home-moderation, add-waitlist | Incluye exportación de la lista de espera |
 | add-landing-blog | D · MVP | add-landing | Prioridad baja |
 | harden-security-before-launch | E · Lanzamiento | MVP completo | Hallazgos de la auditoría de seguridad; bloquea el primer despliegue |
+| harden-security-followups | E · Lanzamiento | harden-security-before-launch | Hallazgos aplazados de la auditoría (#387–#391); antes del primer despliegue |
 
 <!-- catalogo:generado:inicio -->
 
@@ -38,13 +39,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
 | add-landing-photo-journey | 🟢 COMPLETO — sin archivar | 100 % | 13/13 | |
+| harden-security-followups | 🟢 COMPLETO — sin archivar | 100 % | 14/14 | E · Lanzamiento |
 
-
-**Progreso global de los changes activos**: 13/13 (100 %)
+**Progreso global de los changes activos**: 27/27 (100 %)
 
 | estado | changes |
 |---|---|
-| 🟢 COMPLETO — sin archivar | 1 |
+| 🟢 COMPLETO — sin archivar | 2 |
 | ✅ ARCHIVADO | 25 |
 
 ### Changes archivados
@@ -75,6 +76,6 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-10-31-add-user-suspension | 5/5 | 2026-10-31 |
 | 2026-11-01-harden-security-before-launch | 17/17 | 2026-11-01 |
 | 2026-11-01-refresh-visual-design | 13/13 | 2026-11-01 |
-| 2026-11-02-auto-publish-homes | 7/8 | 2026-11-02 |
+| 2026-11-02-auto-publish-homes | 8/8 | 2026-11-02 |
 
 <!-- catalogo:generado:fin -->

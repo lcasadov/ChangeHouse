@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { Notice } from '../../ui';
+import { VerifyEmailNotice } from '../auth/VerifyEmailNotice';
 import { MatchCelebrationHost } from '../matches/MatchCelebrationHost';
 import { NotificationPermissionDialog } from '../notifications/NotificationPermissionDialog';
 import { CardStack } from './CardStack';
@@ -114,7 +115,10 @@ export function CardDeck({
   return (
     <View style={[styles.deck, { gap: theme.space[3] }]}>
       <View style={styles.stack}>{stack()}</View>
-      {decisions.notice ? (
+      {decisions.notice?.verifyEmail ? (
+        <VerifyEmailNotice>{decisions.notice.message}</VerifyEmailNotice>
+      ) : null}
+      {decisions.notice && !decisions.notice.verifyEmail ? (
         <Notice tone={decisions.notice.tone}>{decisions.notice.message}</Notice>
       ) : null}
       {decisions.offer ? (

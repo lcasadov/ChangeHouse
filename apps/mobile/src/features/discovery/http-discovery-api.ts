@@ -21,6 +21,7 @@ const TOO_MANY_REQUESTS = 429;
 const HOME_ID_REQUIRED = 'HOME_ID_REQUIRED';
 const PREFERENCES_REQUIRED = 'SEARCH_PREFERENCES_REQUIRED';
 const HOME_NOT_PUBLISHED = 'HOME_NOT_PUBLISHED';
+const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
 const LIKE_EXISTS = 'LIKE_EXISTS';
 const LIKE_IN_MATCH = 'LIKE_IN_MATCH';
 const WHOLE_SECONDS = /^\d+$/;
@@ -64,7 +65,11 @@ function conflictOf(problem: Problem | undefined): DecisionApiError {
 function decisionFailureOf(response: Response, problem: Problem | undefined): DecisionApiError {
   const { status } = response;
   if (status === UNAUTHORIZED) return new DecisionApiError('unauthorized');
-  if (status === FORBIDDEN) return new DecisionApiError('forbidden');
+  if (status === FORBIDDEN) {
+    return new DecisionApiError(
+      problem?.code === EMAIL_NOT_VERIFIED ? 'email-not-verified' : 'forbidden',
+    );
+  }
   if (status === NOT_FOUND) return new DecisionApiError('not-found');
   if (status === BAD_REQUEST) return new DecisionApiError('invalid');
   if (status === CONFLICT) return conflictOf(problem);

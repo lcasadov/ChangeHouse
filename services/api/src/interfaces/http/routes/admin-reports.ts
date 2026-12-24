@@ -16,7 +16,7 @@ import { type FieldError, ValidationFailedError } from '../problem.js';
 import { accountId, type PageParams, parsePage, uuidOr404, validated } from './request-helpers.js';
 
 export interface AdminReportRouteOptions {
-  adminListReports: (query: AdminReportsQuery) => Promise<AdminReportsPage>;
+  adminListReports: (adminId: string, query: AdminReportsQuery) => Promise<AdminReportsPage>;
   adminResolveReport: (
     adminId: string,
     reportId: string,
@@ -54,7 +54,7 @@ export function adminReportRoutes(options: AdminReportRouteOptions): FastifyPlug
     app.get<{ Querystring: ListQuery }>(
       '/admin/reports',
       { config: { operationId: 'adminListReports' } },
-      (request) => options.adminListReports(parseListQuery(request.query)),
+      (request) => options.adminListReports(accountId(request), parseListQuery(request.query)),
     );
 
     app.patch<{ Params: { reportId: string } }>(

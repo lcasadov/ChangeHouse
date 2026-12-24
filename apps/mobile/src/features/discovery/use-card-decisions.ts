@@ -30,6 +30,8 @@ interface Offer {
 export interface DecisionNotice {
   message: string;
   tone: NoticeTone;
+  /** Hay que confirmar el email: el aviso ofrece reenviar el enlace y volver a comprobarlo. */
+  verifyEmail?: true;
 }
 
 export interface CardDecisionsOptions {
@@ -94,6 +96,9 @@ export function useCardDecisions({ homeId }: Readonly<CardDecisionsOptions>) {
                 time: formatLocalTime(availableAgainAt(retryAfterSeconds), i18n.language),
               }),
       };
+    }
+    if (error.kind === 'email-not-verified') {
+      return { message: t('auth.verify.required'), tone: 'warning', verifyEmail: true };
     }
     if (error.kind === 'network') {
       return { message: t('discovery.decision.errors.network'), tone: 'danger' };

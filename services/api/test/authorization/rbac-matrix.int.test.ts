@@ -346,7 +346,8 @@ async function authorizationFor(
     openReportId: MISSING_HOME,
   };
   if (actor === 'anon') return { headers: {}, context };
-  const { uid, email, idToken } = await signUp();
+  // Todos con el email verificado salvo el actor `unverified`: lo exigen `submitHome` y `likeHome`
+  const { uid, email, idToken } = await signUp(undefined, { verified: actor !== 'unverified' });
   const headers = { authorization: `Bearer ${idToken}` };
   if (actor === 'unregistered') return { headers, context };
 
@@ -363,8 +364,10 @@ async function authorizationFor(
     await sql`INSERT INTO reports (id, reporter_id, target_type, target_id, reason)
               VALUES (${context.openReportId}, ${id}, 'user', ${context.strangerId}, 'Acoso')`;
   }
-  // La cuenta suspendida es un owner con todo preparado: lo único que cambia es la suspensión
-  if (actor === 'owner' || actor === 'suspended') ownership.owners.add(id);
+  // La cuenta suspendida y la que no ha verificado su email son un owner con todo preparado: lo único
+  // que cambia es la suspensión o la verificación
+  if (actor === 'owner' || actor === 'suspended' || actor === 'unverified')
+    ownership.owners.add(id);
   if (assigned === null) {
     const created = await api.app.inject({
       method: 'POST',

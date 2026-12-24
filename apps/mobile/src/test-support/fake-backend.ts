@@ -83,6 +83,9 @@ export const DEFAULT_SEARCH_PREFERENCES: SearchPreferences = {
   valueReferencePct: 50,
 };
 
+/** Lo que la API exige verificar en el email: publicar una vivienda y dar me gusta. */
+const NEEDS_VERIFIED_EMAIL = /^(POST \/homes\/[^/]+\/submit|POST \/me\/likes)$/;
+
 const SUSPENDED_ALLOWED: ReadonlySet<string> = new Set(['GET /me', 'GET /me/export', 'DELETE /me']);
 
 export type Failure = 'network' | 'server' | 'legal-outdated' | 'unauthorized' | 'invalid';
@@ -95,6 +98,8 @@ export class FakeBackend {
   readonly requests: RecordedRequest[] = [];
   registered: boolean;
   failNext: Failure | null = null;
+  /** `false`: la API responde 403 `EMAIL_NOT_VERIFIED` al publicar y al dar me gusta. */
+  emailVerified = true;
   /** La cuenta se ha eliminado con `DELETE /me`. */
   deleted = false;
   profile: Me;
@@ -231,6 +236,9 @@ export class FakeBackend {
     // Como la API: una cuenta suspendida solo consulta su cuenta, exporta sus datos y la elimina
     if (this.profile.suspended && !SUSPENDED_ALLOWED.has(`${method} ${path}`)) {
       return problem(403, { code: 'ACCOUNT_SUSPENDED' });
+    }
+    if (!this.emailVerified && NEEDS_VERIFIED_EMAIL.test(`${method} ${path}`)) {
+      return problem(403, { code: 'EMAIL_NOT_VERIFIED' });
     }
     if (path.startsWith('/admin/')) {
       if (!this.profile.roles.includes('admin')) return problem(403);

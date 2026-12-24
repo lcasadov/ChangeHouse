@@ -57,6 +57,7 @@ function setup() {
     units: new InMemoryUnitOfWork(homes, audit, reports),
     homes,
     users,
+    audit,
     blockUnits: new InMemoryBlockUnitOfWork(blocks, matches, audit, outbox),
     memberships: chat,
     messages: chat,
@@ -510,7 +511,7 @@ describe('adminListReports', () => {
     const fixture = setup();
     await seedQueue(fixture);
 
-    const page = await fixture.adminListReports({ limit: 20 });
+    const page = await fixture.adminListReports(ADMIN, { limit: 20 });
 
     expect(page.items.map((item) => item.id)).toEqual(['a', 'b', 'c']);
     expect(page.items[0]?.evidence).toEqual({
@@ -525,9 +526,9 @@ describe('adminListReports', () => {
     const fixture = setup();
     await seedQueue(fixture);
 
-    const first = await fixture.adminListReports({ limit: 2 });
+    const first = await fixture.adminListReports(ADMIN, { limit: 2 });
     const cursor = decodeCursor(first.nextCursor ?? '');
-    const second = await fixture.adminListReports({ limit: 2, cursor: cursor ?? undefined });
+    const second = await fixture.adminListReports(ADMIN, { limit: 2, cursor: cursor ?? undefined });
 
     expect(first.items.map((item) => item.id)).toEqual(['a', 'b']);
     expect(cursor).toEqual({ at: new Date('2026-10-28T12:00:00.000Z'), id: 'b' });
@@ -540,8 +541,8 @@ describe('adminListReports', () => {
     await seedQueue(fixture);
     await fixture.adminResolveReport(ADMIN, 'a', { status: 'dismissed', resolution: 'No procede' });
 
-    const dismissed = await fixture.adminListReports({ status: 'dismissed', limit: 20 });
-    const open = await fixture.adminListReports({ limit: 20 });
+    const dismissed = await fixture.adminListReports(ADMIN, { status: 'dismissed', limit: 20 });
+    const open = await fixture.adminListReports(ADMIN, { limit: 20 });
 
     expect(dismissed.items.map((item) => item.id)).toEqual(['a']);
     expect(dismissed.items[0]?.resolution).toBe('No procede');
@@ -610,5 +611,34 @@ describe('adminResolveReport', () => {
       fixture.adminResolveReport(ADMIN, 'a', { status: 'resolved', resolution: 'Hecho' }),
     ).rejects.toThrow('auditoría caída');
     expect(fixture.reports.reports.get('a')?.status).toBe('open');
+  });
+});
+
+describe('auditoría de adminListReports', () => {
+  it('Scenario: deja una entrada admin.read con el recuento devuelto y sin filtros', async () => {
+    const fixture = setup();
+    await seedQueue(fixture);
+
+    const page = await fixture.adminListReports(ADMIN, { status: 'open', limit: 2 });
+
+    expect(fixture.audit.entries).toEqual([
+      {
+        actorId: ADMIN,
+        action: 'admin.read',
+        entity: 'adminListReports',
+        entityId: null,
+        detail: { count: page.items.length },
+        at: NOW,
+      },
+    ]);
+    expect(page.items).toHaveLength(2);
+  });
+
+  it('Scenario: Sin auditoría no hay datos - si no se puede guardar, la consulta falla', async () => {
+    const fixture = setup();
+    await seedQueue(fixture);
+    fixture.audit.failWith = new Error('auditoría caída');
+
+    await expect(fixture.adminListReports(ADMIN, { limit: 20 })).rejects.toThrow('auditoría caída');
   });
 });

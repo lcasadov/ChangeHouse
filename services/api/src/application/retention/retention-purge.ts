@@ -1,4 +1,8 @@
-import { isWaitlistPurgeDue, retentionCutoff } from '../../domain/retention/retention.js';
+import {
+  isWaitlistPurgeDue,
+  rateLimitCutoff,
+  retentionCutoff,
+} from '../../domain/retention/retention.js';
 import type { ChatChannel } from '../chat/chat-channel.js';
 import type { ChatImageStorage } from '../chat/chat-image-storage.js';
 import type { Clock } from '../clock.js';
@@ -25,8 +29,15 @@ export interface WaitlistPurgeStore {
   deleteAll(): Promise<number>;
 }
 
+/** Puerto de salida: las entradas de los límites de peticiones, solo para purgarlas. */
+export interface RateLimitPurgeStore {
+  /** Borra las entradas anteriores a `cutoff` y devuelve cuántas había. */
+  deleteOlderThan(cutoff: Date): Promise<number>;
+}
+
 export interface RetentionScope {
   chats: ExpiredChatStore;
+  rateLimits: RateLimitPurgeStore;
   waitlist: WaitlistPurgeStore;
   audit: AuditLog;
 }
@@ -124,8 +135,12 @@ async function run(deps: RetentionDeps): Promise<PurgeSummary> {
   const outcome = await deps.units.runExclusive(async (scope) => ({
     chats: await purgeChats(deps, scope, now),
     waitlist: await purgeWaitlist(deps, scope, now),
+    // Sin datos personales (solo hashes): se borra sin auditoría ni recuento en el resumen
+    rateLimits: await scope.rateLimits.deleteOlderThan(rateLimitCutoff(now)),
   }));
-  return outcome.ran ? { ran: true, ...outcome.value } : { ran: false, chats: 0, waitlist: 0 };
+  return outcome.ran
+    ? { ran: true, chats: outcome.value.chats, waitlist: outcome.value.waitlist }
+    : { ran: false, chats: 0, waitlist: 0 };
 }
 
 /** El caso de uso con sus dependencias ya inyectadas. */

@@ -166,4 +166,31 @@ describe.skipIf(!emulatorAvailable())('exportMyData con tokens reales y PostgreS
     // El límite es por usuario
     expect(otherUser.statusCode).toBe(200);
   });
+
+  it('Scenario: Dos instancias comparten el límite - tres exportaciones en cada una agotan juntas el límite de 5', async () => {
+    const second = createApi(config);
+    try {
+      const person = await scenario.registered('Ana');
+      const viaSecond = createScenario({
+        app: second.app,
+        sql,
+        homes: new DrizzleHomeRepository(
+          connection.db,
+          AddressCipher.fromBase64(config.addressEncryptionKey),
+        ),
+      });
+      const statuses: number[] = [];
+      for (let i = 0; i < 3; i += 1) statuses.push((await exportOf(person)).statusCode);
+      for (let i = 0; i < 2; i += 1) {
+        statuses.push((await viaSecond.call(person, 'GET', '/v1/me/export')).statusCode);
+      }
+      const sixth = await viaSecond.call(person, 'GET', '/v1/me/export');
+
+      expect(statuses).toEqual([200, 200, 200, 200, 200]);
+      expect(sixth.statusCode).toBe(429);
+      expect(Number(sixth.headers['retry-after'])).toBeGreaterThan(0);
+    } finally {
+      await second.close();
+    }
+  });
 });

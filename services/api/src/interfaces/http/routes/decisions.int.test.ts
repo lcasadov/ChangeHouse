@@ -66,8 +66,8 @@ function call(
   return instance.inject({ method, url, headers: bearer(user), ...(payload ? { payload } : {}) });
 }
 
-async function registered(): Promise<Person> {
-  const user = await signUp();
+async function registered(verified = true): Promise<Person> {
+  const user = await signUp(undefined, { verified });
   const response = await app.inject({
     method: 'PUT',
     url: '/v1/me',
@@ -204,6 +204,32 @@ describe.skipIf(!emulatorAvailable())('decisiones con tokens reales y PostgreSQL
 
       expect(await discover(mine.person, `?homeId=${mine.home}`)).toEqual([]);
       expect(await discover(mine.person, `?homeId=${second}`)).toEqual([other.home]);
+    });
+
+    it('Scenario: Me gusta sin email verificado - 403 EMAIL_NOT_VERIFIED y no se guarda la decisión', async () => {
+      const person = await registered(false);
+      const mine = await home(person, 'Getafe', POINTS.getafe, 200_000);
+      await search(person, SEARCH_LEGANES);
+      const other = await leganesOwner();
+
+      const response = await like(person, mine, other.home);
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+      expect(await likesCount()).toBe(0);
+    });
+
+    it('descartar no exige el email verificado', async () => {
+      const person = await registered(false);
+      const mine = await home(person, 'Getafe', POINTS.getafe, 200_000);
+      const other = await leganesOwner();
+
+      const response = await call(person, 'POST', '/v1/me/dismissals', {
+        fromHomeId: mine,
+        targetHomeId: other.home,
+      });
+
+      expect(response.statusCode).toBe(204);
     });
 
     it('Scenario: Usuario sin vivienda publicada - un seeker recibe 403 y no se registra nada', async () => {

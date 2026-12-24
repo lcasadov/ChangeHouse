@@ -236,6 +236,10 @@ erDiagram
         device_platform platform
         timestamptz updated_at
     }
+    rate_limit_hits {
+        text key_hash "SHA-256 de ámbito:clave"
+        timestamptz at
+    }
     agencies ||--o{ operations : ""
     operations ||--o{ documents : ""
 ```
@@ -467,6 +471,18 @@ Se escribe en la misma transacción que la acción auditada. Acciones actuales: 
 `homes.moderation_note`). La concesión del rol `admin` con `admin:grant` no genera entrada (no hay
 actor usuario): queda en el log estructurado del proceso.
 Retención: 2 años (`$LOG_RETENTION`).
+Las consultas del panel con datos personales (`adminListUsers`, `adminListReports`, `adminListHomes`,
+`adminListWaitlist`, `adminExportWaitlist` y `getMatch` de un admin que no participa) dejan
+`action = 'admin.read'`, con `entity` = el `operationId`, `entity_id` = el match cuando es uno y
+`detail.count` = elementos devueltos. Si la entrada no se guarda, la consulta no devuelve datos.
+
+### `rate_limit_hits` — límites de peticiones compartidos entre instancias
+
+`key_hash` (SHA-256 de `<ámbito>:<clave>`; nunca la IP ni el identificador en claro), `at`. Índice
+`(key_hash, at)`. Una fila por petición admitida dentro de la ventana; las rechazadas no se insertan.
+Cada petición se serializa por clave con `pg_advisory_xact_lock` y borra las filas de su clave fuera de
+la ventana. La tarea de retención borra las de más de 24 horas. Sin clave primaria ni FK: es un
+registro efímero.
 
 ### `waitlist` — lista de espera de la landing (RF-101)
 
@@ -558,6 +574,7 @@ el MVP (confirmado).
 | `home_photos` | Puede contener datos personales | Eliminación de EXIF de ubicación al subir (RF-11) |
 | `documents` | Notas simples, tasaciones | Bucket privado, URL firmada de corta duración; las notas simples no se vuelcan a la base de datos (README §13) |
 | `waitlist.email` | Personal | Consentimiento registrado; se conserva hasta el lanzamiento + 12 meses o hasta la baja |
+| `rate_limit_hits.key_hash` | Seudónimo de IP o cuenta | Solo el hash; se borra a las 24 horas |
 | `audit_log`, `consents` | Evidencia | Solo inserción; auditoría 2 años; consentimientos mientras exista la cuenta y el plazo de prescripción |
 | KYC (fase 2) | Posible categoría especial (biometría) | Fuera del modelo hasta elegir proveedor; preferible no almacenar biometría propia |
 
