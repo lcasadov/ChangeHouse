@@ -245,6 +245,17 @@ operación autenticada le devuelve **403** con `code: ACCOUNT_SUSPENDED`, sea cu
 públicas (`joinWaitlist`) no cambian. La regla vive en la política central (`allowSuspended` en
 `policy.ts`), no en cada caso de uso.
 
+**Email sin verificar** (actor `unverified` en la matriz como datos: un `owner` con el email sin
+verificar). `submitHome` y `likeHome` le devuelven **403** con `code: EMAIL_NOT_VERIFIED`; el resto
+de operaciones se comportan como con un `owner` (darse de alta, preparar borradores y descartar no
+lo exigen). La regla vive en la política central (`verifiedEmail` en `policy.ts`). El orden de las
+comprobaciones es suspensión, rol y email: una cuenta suspendida y sin verificar recibe
+`ACCOUNT_SUSPENDED`. Las cuentas de Google y Apple llegan con el email verificado.
+
+**Sesión revocada.** Las operaciones `admin*`, `exportMyData` y `deleteMe` declaran `checkRevoked` en
+la política: la API pide a Firebase Auth que compruebe que la sesión no se ha revocado y responde
+**401** si lo está. El resto acepta un token revocado hasta que caduque (como máximo una hora).
+
 ## 6 · Comportamiento ante denegación
 
 | Caso | Respuesta | Qué se registra |
@@ -254,6 +265,8 @@ públicas (`joinWaitlist`) no cambian. La regla vive en la política central (`a
 | Autenticado sin permiso sobre un recurso cuya existencia no debe revelarse (vivienda ajena no publicada, match ajeno) | **404** `Problem`, idéntico al de un recurso inexistente | Log `info` con `correlationId`, `userId`, `operationId`, id del recurso |
 | Transición de estado no permitida (sobre un recurso que sí puede ver) | **409** `Problem` con `code` estable | Log `info` |
 | Usuario suspendido | **403** `Problem` con `code: ACCOUNT_SUSPENDED` | Log `warn` |
+| Email sin verificar en `submitHome` o `likeHome` | **403** `Problem` con `code: EMAIL_NOT_VERIFIED` | Log `info` |
+| Sesión revocada en una operación sensible (`admin*`, `exportMyData`, `deleteMe`) | **401** `Problem`, idéntico al de un token inválido | Log `warn` |
 | Repetición anómala de 403/404 desde un mismo usuario | La misma respuesta | ⚠️ PENDIENTE: umbral de alerta |
 
 Nunca se incluyen en la respuesta ni en los logs: tokens, datos personales,
@@ -275,6 +288,9 @@ y en `services/api/test/authorization/rbac-matrix.json`:
 - **Usuario suspendido** (403 `ACCOUNT_SUSPENDED`): implementado con `add-user-suspension`
   (2026-10-23). `getMe`, `exportMyData` y, desde `harden-security-before-launch`, `deleteMe` son las únicas
   operaciones que lo admiten; el resto, incluidas las denuncias, los bloqueos y el chat, lo deniegan.
+- **Email sin verificar** (403 `EMAIL_NOT_VERIFIED`): `harden-security-followups`. Lo exigen `submitHome` y
+  `likeHome`; el actor `unverified` de la matriz es un `owner` con el email sin verificar. Las
+  operaciones `admin*`, `exportMyData` y `deleteMe` comprueban además la revocación de la sesión.
 - **Cuenta eliminada** (`add-account-deletion-and-export`): su token se trata como no válido (401) desde
   que se confirma la eliminación, aunque Firebase Auth tarde en darla de baja. `deleteMe` y
   `exportMyData` niegan con 403 a quien no tiene el rol (incluido `unregistered`); `deleteMe` no admite
