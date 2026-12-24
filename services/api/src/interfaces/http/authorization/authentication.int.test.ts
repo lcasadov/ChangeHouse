@@ -5,6 +5,8 @@ import {
   emulatorAvailable,
   expiredToken,
   PROJECT_ID,
+  revokeSessions,
+  signIn,
   signUp,
   tamperedToken,
   withClaims,
@@ -119,6 +121,64 @@ describe.skipIf(!emulatorAvailable())(
     });
   },
 );
+
+describe.skipIf(!emulatorAvailable())('sesión revocada con la API completa', () => {
+  const sql = openSql();
+  const ownership = new FixedHomeOwnership();
+  let api: ReturnType<typeof createApi>;
+
+  beforeAll(async () => {
+    await sql`TRUNCATE users CASCADE`;
+    api = createApi(testConfig(), { homeOwnership: ownership });
+    await api.app.ready();
+  });
+
+  afterAll(async () => {
+    await api.close();
+    await sql.end();
+  });
+
+  async function registered(assignedRole: 'admin' | null) {
+    const user = await signUp();
+    const id = crypto.randomUUID();
+    await sql`INSERT INTO users (id, firebase_uid, email, display_name, assigned_role)
+              VALUES (${id}, ${user.uid}, ${user.email}, 'Persona de prueba', ${assignedRole})`;
+    if (assignedRole === null) ownership.owners.add(id);
+    return user;
+  }
+
+  const get = (url: string, idToken: string) =>
+    api.app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${idToken}` } });
+
+  it('Scenario: Sesión revocada en una operación sensible - el admin recibe 401 al consultar los usuarios', async () => {
+    const admin = await registered('admin');
+    expect((await get('/v1/admin/users', admin.idToken)).statusCode).toBe(200);
+
+    await revokeSessions(admin);
+    const response = await get('/v1/admin/users', admin.idToken);
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('Scenario: Sesión revocada en una operación sensible - exportar los datos propios da 401', async () => {
+    const user = await registered(null);
+    expect((await get('/v1/me/export', user.idToken)).statusCode).toBe(200);
+
+    await revokeSessions(user);
+    const response = await get('/v1/me/export', user.idToken);
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('un token posterior a la revocación vuelve a valer', async () => {
+    const admin = await registered('admin');
+    await revokeSessions(admin);
+
+    const renewed = await signIn(admin.email);
+
+    expect((await get('/v1/admin/users', renewed.idToken)).statusCode).toBe(200);
+  });
+});
 
 describe('operación pública con la API completa', () => {
   const sql = openSql();

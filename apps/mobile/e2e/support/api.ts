@@ -66,13 +66,25 @@ export const call = <T = unknown>(
 ) => send<T>(`${API}${path}`, method, person.idToken, body);
 
 /**
- * Crea la cuenta en el emulador de Auth (sin pasar por la app) y devuelve su ID token.
+ * Crea la cuenta en el emulador de Auth (sin pasar por la app) con el email verificado, que es lo
+ * que la API exige para publicar y dar me gusta, y devuelve su ID token.
  * El token es el del inicio de sesión posterior, no el del alta: el del alta puede salir con un
- * `auth_time` anterior a `validSince` y la API lo rechaza como revocado (#386).
+ * `auth_time` anterior a `validSince` y la API lo rechaza como revocado (#386); además, solo el
+ * posterior lleva `email_verified`.
  */
 async function createAuthAccount(email: string) {
   const credentials = { email, password: PASSWORD, returnSecureToken: true };
-  await send(`${AUTH}/accounts:signUp?key=fake-api-key`, 'POST', undefined, credentials);
+  const created = await send<{ localId: string }>(
+    `${AUTH}/accounts:signUp?key=fake-api-key`,
+    'POST',
+    undefined,
+    credentials,
+  );
+  // API administrativa del emulador (credencial `owner`), como en `scripts/seed-demo.mjs`
+  await send(`${AUTH}/projects/demo-changehouse/accounts:update`, 'POST', 'owner', {
+    localId: created.localId,
+    emailVerified: true,
+  });
   const result = await send<{ localId: string; idToken: string }>(
     `${AUTH}/accounts:signInWithPassword?key=fake-api-key`,
     'POST',

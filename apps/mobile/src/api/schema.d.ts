@@ -211,6 +211,9 @@ export interface paths {
      *     `errors`. Una vivienda protegida (`VPPB`, `VPPL`, `VPO`) sin `vppQualificationDate`
      *     responde antes 400 con `code: VPP_QUALIFICATION_DATE_REQUIRED` y `errors` en
      *     `vppQualificationDate` (RF-14).
+     *
+     *     Exige el email verificado: si no lo está, 403 con `code: EMAIL_NOT_VERIFIED` y la vivienda
+     *     sigue en borrador.
      */
     post: operations['submitHome'];
     delete?: never;
@@ -470,7 +473,10 @@ export interface paths {
      *     repetido responde 409 antes de contar contra el límite; deshacer un me gusta
      *     devuelve el cupo.
      *
-     *     Errores: 403 (`seeker`, `agency`, `admin`); 404 si `fromHomeId` es ajeno o
+     *     Exige el email verificado: si no lo está, 403 con `code: EMAIL_NOT_VERIFIED` y no se guarda
+     *     la decisión.
+     *
+     *     Errores: 403 (`seeker`, `agency`, `admin`, o email sin verificar); 404 si `fromHomeId` es ajeno o
      *     inexistente, o si el destino es propio, no está publicado o no existe (no se
      *     distinguen); 409 con `code` `HOME_NOT_PUBLISHED` (el origen es propio pero no
      *     está publicado) o `LIKE_EXISTS` (ya existía el me gusta); 429 con `code`
@@ -1518,7 +1524,7 @@ export interface components {
         'application/problem+json': components['schemas']['Problem'];
       };
     };
-    /** @description Autenticado, pero sin el rol requerido, o con la cuenta suspendida (`code: ACCOUNT_SUSPENDED`) */
+    /** @description Autenticado, pero sin el rol requerido, con la cuenta suspendida (`code: ACCOUNT_SUSPENDED`) o, en `submitHome` y `likeHome`, sin el email verificado (`code: EMAIL_NOT_VERIFIED`) */
     Forbidden: {
       headers: {
         [name: string]: unknown;
@@ -1906,6 +1912,15 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
+      /** @description El email no está verificado (`code: EMAIL_NOT_VERIFIED`), o es `agency`/`admin`, o la cuenta está suspendida (`code: ACCOUNT_SUSPENDED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       422: components['responses']['Unprocessable'];
@@ -2300,7 +2315,7 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
-      /** @description El usuario no tiene vivienda publicada (`seeker`, RN-01) o es `agency`/`admin` */
+      /** @description El usuario no tiene vivienda publicada (`seeker`, RN-01), es `agency`/`admin`, no ha verificado su email (`code: EMAIL_NOT_VERIFIED`) o la cuenta está suspendida (`code: ACCOUNT_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;

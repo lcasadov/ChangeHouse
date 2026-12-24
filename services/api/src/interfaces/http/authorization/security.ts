@@ -1,6 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { InvalidTokenError } from '../../../application/auth/identity-verifier.js';
+import {
+  InvalidTokenError,
+  type VerifyOptions,
+} from '../../../application/auth/identity-verifier.js';
 import type { Principal } from '../../../application/auth/principal.js';
 import { replyWithProblem } from '../problem.js';
 import {
@@ -8,6 +11,7 @@ import {
   type Actor,
   decide,
   type Decision,
+  EMAIL_NOT_VERIFIED,
   type Policy,
   policy as defaultPolicy,
 } from './policy.js';
@@ -27,9 +31,11 @@ declare module 'fastify' {
   }
 }
 
+/** Del ID token al principal; lanza `InvalidTokenError` si el token no vale. */
+export type Authenticate = (token: string, options?: VerifyOptions) => Promise<Principal>;
+
 export interface SecurityOptions {
-  /** Del ID token al principal; lanza `InvalidTokenError` si el token no vale. */
-  authenticate?: (token: string) => Promise<Principal>;
+  authenticate?: Authenticate;
   /** Solo para pruebas: por defecto rige la política del proyecto. */
   policy?: Policy;
 }
@@ -39,8 +45,7 @@ const UNAUTHORIZED = 401;
 const BEARER = /^Bearer\s+(\S+)$/i;
 
 /** Sin configuración de seguridad nada se autentica: la API se cierra, no se abre. */
-const rejectEverything: (token: string) => Promise<Principal> = () =>
-  Promise.reject(new InvalidTokenError());
+const rejectEverything: Authenticate = () => Promise.reject(new InvalidTokenError());
 
 function bearerToken(header: string | undefined): string | undefined {
   return header === undefined ? undefined : BEARER.exec(header)?.[1];
@@ -56,12 +61,13 @@ function isSuspended(principal: Principal): boolean {
 
 /** Una identidad no verificable es «sin autenticar»; un fallo técnico no se disfraza de 401. */
 async function authenticateOrNull(
-  authenticate: (token: string) => Promise<Principal>,
+  authenticate: Authenticate,
   token: string | undefined,
+  checkRevoked: boolean,
 ): Promise<Principal | null> {
   if (token === undefined) return null;
   try {
-    return await authenticate(token);
+    return await authenticate(token, { checkRevoked });
   } catch (error) {
     if (error instanceof InvalidTokenError) return null;
     throw error;
@@ -88,6 +94,8 @@ function logDenial(
   const context = { status, operationId, userId: request.principal?.account?.userId };
   if (code === ACCOUNT_SUSPENDED) {
     request.log.warn({ event: 'auth.suspended', ...context }, 'Cuenta suspendida');
+  } else if (code === EMAIL_NOT_VERIFIED) {
+    request.log.info({ event: 'auth.email-not-verified', ...context }, 'Email sin verificar');
   } else if (status === UNAUTHORIZED) {
     request.log.warn(
       { event: 'auth.unauthenticated', status, route: request.routeOptions.url, ip: request.ip },
@@ -128,6 +136,8 @@ export function registerSecurity(app: FastifyInstance, options?: SecurityOptions
     const principal = await authenticateOrNull(
       authenticate,
       bearerToken(request.headers.authorization),
+      // Las operaciones sensibles no admiten una sesión revocada; el resto, hasta que caduque el token
+      access?.checkRevoked === true,
     );
     if (principal === null) {
       logDenial(request, operationId, UNAUTHORIZED);
@@ -137,7 +147,7 @@ export function registerSecurity(app: FastifyInstance, options?: SecurityOptions
 
     // Una operación sin regla se deniega: nada se permite por omisión
     const decision: Decision = access
-      ? decide(access, actorOf(principal), isSuspended(principal))
+      ? decide(access, actorOf(principal), isSuspended(principal), principal.identity.emailVerified)
       : { allowed: false, status: FORBIDDEN };
     if (decision.allowed) return;
     logDenial(request, operationId, decision.status, decision.code);

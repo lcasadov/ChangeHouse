@@ -2,7 +2,11 @@ import { deriveRole } from '../../domain/account/role.js';
 import { isSuspended } from '../../domain/account/suspension.js';
 import type { HomeOwnership } from '../account/home-ownership.js';
 import type { UserRepository } from '../account/user-repository.js';
-import { type IdentityVerifier, InvalidTokenError } from './identity-verifier.js';
+import {
+  type IdentityVerifier,
+  InvalidTokenError,
+  type VerifyOptions,
+} from './identity-verifier.js';
 import type { Principal } from './principal.js';
 
 export interface ResolvePrincipalDeps {
@@ -18,8 +22,9 @@ export interface ResolvePrincipalDeps {
 export async function resolvePrincipal(
   deps: ResolvePrincipalDeps,
   token: string,
+  options?: VerifyOptions,
 ): Promise<Principal> {
-  const identity = await deps.verifier.verify(token);
+  const identity = await deps.verifier.verify(token, options);
   const user = await deps.users.findByFirebaseUid(identity.uid);
   if (!user) return { identity, account: null };
   // Una cuenta eliminada queda anonimizada pero conserva su uid: mientras Firebase tarde en darla de

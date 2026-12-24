@@ -369,7 +369,8 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
     appOrigins: config.appOrigins,
     trustProxyHops: config.trustProxyHops,
     security: {
-      authenticate: (token) => resolvePrincipal({ verifier, users, ownership }, token),
+      authenticate: (token, options) =>
+        resolvePrincipal({ verifier, users, ownership }, token, options),
     },
     waitlist: {
       joinWaitlist: (command) => joinWaitlist(waitlistDeps, command),
