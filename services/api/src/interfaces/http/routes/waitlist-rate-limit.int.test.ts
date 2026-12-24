@@ -37,7 +37,7 @@ async function emailsSaved(): Promise<string[]> {
 }
 
 beforeEach(async () => {
-  await sql`TRUNCATE waitlist`;
+  await sql`TRUNCATE waitlist, rate_limit_hits`;
 });
 
 afterEach(async () => {
@@ -110,5 +110,30 @@ describe('límite de altas por origen', () => {
     const response = await join('a@example.com');
 
     expect(response.statusCode).toBe(202);
+  });
+});
+
+describe('límite de altas compartido', () => {
+  it('Scenario: El límite sobrevive a un reinicio - la IP que agotó el límite sigue bloqueada al recrear la API', async () => {
+    start({ waitlistRateLimit: { max: 1, windowSeconds: 600 } });
+    const first = await join('a@example.com', { remoteAddress: '198.51.100.9' });
+    await close();
+
+    start({ waitlistRateLimit: { max: 1, windowSeconds: 600 } });
+    const afterRestart = await join('b@example.com', { remoteAddress: '198.51.100.9' });
+
+    expect([first.statusCode, afterRestart.statusCode]).toEqual([202, 429]);
+    expect(Number(afterRestart.headers['retry-after'])).toBeGreaterThan(0);
+    expect(await emailsSaved()).toEqual(['a@example.com']);
+  });
+
+  it('no guarda la IP en claro en el almacén de límites', async () => {
+    start({ waitlistRateLimit: { max: 1, windowSeconds: 600 } });
+    await join('a@example.com', { remoteAddress: '198.51.100.9' });
+
+    const rows = await sql<{ key_hash: string }[]>`SELECT key_hash FROM rate_limit_hits`;
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.key_hash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
