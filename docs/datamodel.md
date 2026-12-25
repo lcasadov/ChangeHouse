@@ -112,9 +112,8 @@ erDiagram
         text_array municipalities_normalized
         numeric radius_km
         jsonb filters
-        bigint max_to_pay_cents
-        bigint min_to_receive_cents
-        smallint value_reference_pct "0-100, def. 50"
+        bigint min_price_cents "nulo = sin mínimo"
+        bigint max_price_cents "nulo = sin máximo"
         date move_date "fase 2, aún sin columna"
     }
     users ||--o{ homes : ""
@@ -318,14 +317,13 @@ está `pending`) y `created_at`. Solo las fotos `ready` se devuelven y cuentan p
 | `municipalities_normalized` | text[] | Los mismos municipios sin tildes, en minúsculas y con espacios colapsados, para compararlos con `homes.municipality`; hasta que haya catálogo con código INE |
 | `radius_km` | numeric(6,2) | Radio alrededor del centro: 0 < r ≤ 200 |
 | `filters` | jsonb | Tipo, superficie mínima, dormitorios… (RF-31), con las claves cerradas de `SearchPreferences.filters` |
-| `max_to_pay_cents` | bigint | Máximo que paga como compensación (RF-32) |
-| `min_to_receive_cents` | bigint | Mínimo que acepta recibir (RF-32) |
-| `value_reference_pct` | smallint | Punto del rango de valor que se usa para la compensación, elegido por el usuario: 0 = mínimo, 100 = máximo, 50 = punto medio por defecto (RN-03) |
+| `min_price_cents` | bigint, nulo | Precio desde de la vivienda que busca, incluido; nulo = sin mínimo (RF-32) |
+| `max_price_cents` | bigint, nulo | Precio hasta, incluido; nulo = sin máximo (RF-32) |
 | `move_date` | date | Fecha deseada orientativa (fase 2). **Sin columna todavía**: no está en el contrato |
 
 Restricciones: un índice único parcial por ámbito (`user_id` donde `home_id IS NULL`, y `home_id` donde no es
 nulo), `home_id` con `ON DELETE CASCADE` (borrar la vivienda borra sus preferencias), `CHECK` de zona
-(`center` o algún municipio), de `center` y `radius_km` a la vez, de `radius_km` y de `value_reference_pct`.
+(`center` o algún municipio), de `center` y `radius_km` a la vez, de `radius_km` y del rango de precio.
 `PUT` reemplaza la fila entera. Las preferencias efectivas de una vivienda son las suyas si existen; si no,
 las de su propietario; si no hay ninguna, no hay búsqueda.
 
@@ -525,7 +523,7 @@ código):
 | `UNIQUE (match_id)` en `operations` | Una operación por match |
 | `UNIQUE (firebase_uid)`, `UNIQUE (email)` en `users` | — |
 | `CHECK (position BETWEEN 1 AND 20)` en `home_photos` | RF-11 (el mínimo de 3 se valida en el caso de uso de publicación) |
-| `CHECK (value_reference_pct BETWEEN 0 AND 100)` en `search_preferences` | RN-03 (punto del rango por usuario) |
+| `CHECK (min_price_cents >= 0 AND max_price_cents >= 0 AND min_price_cents <= max_price_cents)` en `search_preferences` | RF-32 (con un límite nulo, la parte que lo usa no se comprueba) |
 | `UNIQUE (user_id) WHERE home_id IS NULL` y `UNIQUE (home_id)` en `search_preferences` | Una preferencia por defecto por usuario y como mucho una por vivienda |
 | `CHECK (blocker_id <> blocked_id)` en `user_blocks` | Sin auto-bloqueo |
 | `CHECK (assigned_role IS NULL OR NOT EXISTS viviendas)` — en el caso de uso, no en el esquema | `agency` y `admin` no publican viviendas (`docs/rbac-matrix.md` §1) |

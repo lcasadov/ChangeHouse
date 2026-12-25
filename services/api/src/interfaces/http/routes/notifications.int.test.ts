@@ -34,10 +34,9 @@ const POINTS = {
 } satisfies Record<string, GeoPoint>;
 const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 const PRIVATE_MESSAGE = 'Vivo en Calle Mayor 5, mi teléfono es +34600111222 y pido 1.200.000 euros';
 
 interface Person extends EmulatorUser {

@@ -16,9 +16,7 @@ function setup(backend: FakeBackend) {
 
 const MADRID: SearchPreferences = {
   municipalities: ['Madrid'],
-  maxToPayCents: 3_000_000,
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
+  maxPriceCents: 30_000_000,
 };
 
 async function failureOf(action: Promise<unknown>): Promise<SearchPreferencesApiError | string> {
@@ -32,7 +30,7 @@ async function failureOf(action: Promise<unknown>): Promise<SearchPreferencesApi
 
 describe('getMine', () => {
   it('devuelve las preferencias guardadas (GET /me/search-preferences)', async () => {
-    const backend = new FakeBackend({ searchPreferences: { ...MADRID, valueReferencePct: 50 } });
+    const backend = new FakeBackend({ searchPreferences: MADRID });
 
     expect(await setup(backend).getMine()).toMatchObject(MADRID);
     expect(backend.requests).toMatchObject([
@@ -60,7 +58,7 @@ describe('putMine', () => {
   it('guarda el documento entero (PUT /me/search-preferences) y devuelve lo guardado', async () => {
     const backend = new FakeBackend({ searchPreferences: null });
 
-    const sent = { ...MADRID, valueReferencePct: 70 };
+    const sent = { ...MADRID, maxPriceCents: 7_000_000 };
 
     const saved = await setup(backend).putMine(sent);
 
@@ -85,12 +83,12 @@ describe('putMine', () => {
   it('un 400 conserva los campos señalados', async () => {
     const backend = new FakeBackend();
     backend.searchPreferences.rejectNextPut(400, {
-      errors: [{ field: 'valueReferencePct', message: 'invalid' }],
+      errors: [{ field: 'maxPriceCents', message: 'invalid' }],
     });
 
     expect(await failureOf(setup(backend).putMine(MADRID))).toMatchObject({
       kind: 'invalid',
-      fields: ['valueReferencePct'],
+      fields: ['maxPriceCents'],
     });
   });
 

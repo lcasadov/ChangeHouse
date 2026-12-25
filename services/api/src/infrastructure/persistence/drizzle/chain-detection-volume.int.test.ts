@@ -115,15 +115,12 @@ async function loadVolume(): Promise<void> {
       FROM generate_series(1, ${bulkHomes}) AS n`;
     await tx`
       INSERT INTO search_preferences (id, user_id, home_id, municipalities,
-                                      municipalities_normalized, max_to_pay_cents,
-                                      min_to_receive_cents, value_reference_pct)
+                                      municipalities_normalized, max_price_cents)
       SELECT gen_random_uuid(), u.id, NULL, ${['Madrid']}, ${['madrid']},
-             CASE WHEN u.id = ${owners[1]}::uuid THEN ${euros(10_000)}::bigint
-                  ELSE ${euros(1_000_000)}::bigint END,
-             0, 50
+             CASE WHEN u.id = ${owners[1]}::uuid THEN ${euros(210_000)}::bigint END
       FROM users u`;
-    // Todas las cadenas menos la centésima son inaceptables: Beto (Y) pagaría 60.000 € y su máximo
-    // es 10.000 €
+    // Todas las cadenas menos la centésima son inaceptables: Beto (Y) recibiría una de 260.000 € y
+    // busca hasta 210.000 €
     await tx`
       UPDATE homes SET value_min_cents = ${euros(260_000)}, value_max_cents = ${euros(260_000)}
       WHERE id BETWEEN ${sql.unsafe(homeId('1'))} AND ${sql.unsafe(homeId(String(DENSE_OUT)))}

@@ -9,6 +9,7 @@ import {
   InMemoryOutbox,
 } from '../../../test/fakes.js';
 import { type Home, newDraft } from '../../domain/home/home.js';
+import type { PriceRange } from '../../domain/matching/compensation.js';
 import { HomeNotFoundError } from '../home/errors.js';
 import { decisionOperations } from './decision-operations.js';
 import {
@@ -82,6 +83,8 @@ function seedLikes(prepared: Prepared, count: number, from = MY_HOME, at = prepa
     prepared.store.likes.push({ from, to: `destino-${String(index)}`, at });
   }
 }
+
+const ANY_PRICE: PriceRange = { minPriceCents: null, maxPriceCents: null };
 
 describe('likeHome', () => {
   it('Scenario: Me gusta válido - registra la arista desde mi vivienda con la fecha del reloj y no hay match', async () => {
@@ -158,11 +161,8 @@ describe('likeHome con match directo', () => {
   const EUR = 100;
   const euros = (amount: number) => amount * EUR;
 
-  /** Mis viviendas valen 200.000 € y la suya 212.000 €; cada dueño con los límites indicados. */
-  function valued(
-    myTerms: { maxToPayCents?: number; minToReceiveCents?: number } = {},
-    theirTerms: { maxToPayCents?: number; minToReceiveCents?: number } = {},
-  ) {
+  /** Mis viviendas valen 200.000 € y la suya 212.000 €; cada dueño con el precio que busca (por defecto, cualquiera). */
+  function valued(myPrices: Partial<PriceRange> = {}, theirPrices: Partial<PriceRange> = {}) {
     const prepared = setup();
     const values = { [MY_HOME]: 200_000, [THEIR_HOME]: 212_000 };
     for (const [id, value] of Object.entries(values)) {
@@ -174,9 +174,8 @@ describe('likeHome con match directo', () => {
         valueMaxCents: euros(value),
       });
     }
-    const terms = { maxToPayCents: euros(30_000), minToReceiveCents: 0, valueReferencePct: 50 };
-    prepared.matching.terms.set(MY_HOME, { ...terms, ...myTerms });
-    prepared.matching.terms.set(THEIR_HOME, { ...terms, ...theirTerms });
+    prepared.matching.prices.set(MY_HOME, { ...ANY_PRICE, ...myPrices });
+    prepared.matching.prices.set(THEIR_HOME, { ...ANY_PRICE, ...theirPrices });
     prepared.matching.displayNames.set(ME, 'Ana');
     prepared.matching.displayNames.set(OTHER, 'Beto');
     return prepared;
@@ -232,7 +231,7 @@ describe('likeHome con match directo', () => {
   });
 
   it('Scenario: Me gusta recíproco incompatible - se registra el me gusta y no se crea ningún match', async () => {
-    const prepared = valued({ maxToPayCents: euros(10_000) });
+    const prepared = valued({ maxPriceCents: euros(210_000) });
     theyLikedMe(prepared);
 
     const result = await prepared.operations.likeHome(ME, {
@@ -373,14 +372,13 @@ describe('likeHome con match en cadena', () => {
   const FOURTH = 'user-fourth';
   const THIRD_HOME = 'home-third';
   const FOURTH_HOME = 'home-fourth';
-  const OPEN = { maxToPayCents: euros(50_000), minToReceiveCents: 0, valueReferencePct: 50 };
 
   /**
    * A (mía, 200.000 €), B (de Beto, 210.000 €), C (de Carla, 230.000 €) y D (de Dani, 215.000 €),
-   * con límites amplios salvo los indicados. En la cadena A → B → C → A, Ana paga 10.000 €, Beto
+   * a cualquier precio salvo los indicados. En la cadena A → B → C → A, Ana paga 10.000 €, Beto
    * paga 20.000 € y Carla recibe 30.000 €.
    */
-  function chainSetup(limits: Record<string, Partial<typeof OPEN>> = {}) {
+  function chainSetup(limits: Record<string, Partial<PriceRange>> = {}) {
     const prepared = setup(undefined, [home(THIRD_HOME, THIRD), home(FOURTH_HOME, FOURTH)]);
     const values = {
       [MY_HOME]: 200_000,
@@ -396,7 +394,7 @@ describe('likeHome con match en cadena', () => {
         valueMinCents: euros(value),
         valueMaxCents: euros(value),
       });
-      prepared.matching.terms.set(id, { ...OPEN, ...limits[id] });
+      prepared.matching.prices.set(id, { ...ANY_PRICE, ...limits[id] });
     }
     return prepared;
   }
@@ -441,8 +439,8 @@ describe('likeHome con match en cadena', () => {
     ]);
   });
 
-  it('Scenario: Un eslabón incompatible - si Carla no acepta recibir tan poco, no hay match', async () => {
-    const prepared = chainSetup({ [THIRD_HOME]: { minToReceiveCents: euros(40_000) } });
+  it('Scenario: Un eslabón incompatible - si Carla busca más caro que la vivienda que recibiría, no hay match', async () => {
+    const prepared = chainSetup({ [THIRD_HOME]: { minPriceCents: euros(201_000) } });
     liked(prepared, THEIR_HOME, THIRD_HOME);
     liked(prepared, THIRD_HOME, MY_HOME);
 
@@ -475,8 +473,8 @@ describe('likeHome con match en cadena', () => {
   });
 
   it('si el directo no es aceptable, se crea la cadena', async () => {
-    // En el directo Beto recibiría 10.000 € y pide al menos 15.000 €; en la cadena paga
-    const prepared = chainSetup({ [THEIR_HOME]: { minToReceiveCents: euros(15_000) } });
+    // En el directo Beto recibiría una de 200.000 € y busca desde 220.000 €; en la cadena, una de 230.000 €
+    const prepared = chainSetup({ [THEIR_HOME]: { minPriceCents: euros(220_000) } });
     liked(prepared, THEIR_HOME, MY_HOME);
     liked(prepared, THEIR_HOME, THIRD_HOME);
     liked(prepared, THIRD_HOME, MY_HOME);
@@ -488,8 +486,8 @@ describe('likeHome con match en cadena', () => {
   });
 
   it('con varias cadenas, crea solo la primera aceptable en el orden de los candidatos', async () => {
-    // A → B → D → A espera desde antes, pero Dani no acepta recibir tan poco: se crea A → B → C → A
-    const prepared = chainSetup({ [FOURTH_HOME]: { minToReceiveCents: euros(40_000) } });
+    // A → B → D → A espera desde antes, pero Dani busca más caro que la mía: se crea A → B → C → A
+    const prepared = chainSetup({ [FOURTH_HOME]: { minPriceCents: euros(201_000) } });
     liked(prepared, THEIR_HOME, FOURTH_HOME, '2026-10-18T09:00:00.000Z');
     liked(prepared, FOURTH_HOME, MY_HOME, '2026-10-18T09:00:00.000Z');
     liked(prepared, THEIR_HOME, THIRD_HOME);

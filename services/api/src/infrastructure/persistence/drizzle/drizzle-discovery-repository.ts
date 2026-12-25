@@ -11,7 +11,6 @@ import type {
   CandidateQuery,
   DiscoveryCandidate,
   DiscoveryRepository,
-  OwnerTerms,
 } from '../../../application/discovery/discovery-repository.js';
 import type { Home } from '../../../domain/home/home.js';
 import {
@@ -50,9 +49,9 @@ interface CandidateRow extends Record<string, unknown> {
   approx_lat: number;
   approx_lng: number;
   published_ms: number;
-  max_to_pay_cents: number | null;
-  min_to_receive_cents: number | null;
-  value_reference_pct: number | null;
+  has_preferences: boolean;
+  min_price_cents: number | null;
+  max_price_cents: number | null;
 }
 
 const HOME_COLUMNS = sql`
@@ -65,19 +64,18 @@ const HOME_COLUMNS = sql`
   ST_Y(h.approx_location::geometry) AS approx_lat, ST_X(h.approx_location::geometry) AS approx_lng,
   (extract(epoch FROM h.published_at) * 1000)::float8 AS published_ms`;
 
-const OWNER_TERMS = sql`
-  cp.max_to_pay_cents::float8 AS max_to_pay_cents,
-  cp.min_to_receive_cents::float8 AS min_to_receive_cents, cp.value_reference_pct`;
+const OWNER_PRICES = sql`
+  true AS has_preferences, cp.min_price_cents::float8 AS min_price_cents,
+  cp.max_price_cents::float8 AS max_price_cents`;
 
-const NO_OWNER_TERMS = sql`
-  NULL::float8 AS max_to_pay_cents, NULL::float8 AS min_to_receive_cents,
-  NULL::smallint AS value_reference_pct`;
+const NO_OWNER_PRICES = sql`
+  false AS has_preferences, NULL::float8 AS min_price_cents, NULL::float8 AS max_price_cents`;
 
 /** Preferencias efectivas del dueño de la candidata: las de la vivienda si las tiene; si no, las suyas. */
 const CANDIDATE_PREFERENCES = sql`
   CROSS JOIN LATERAL (
     SELECT sp.center, sp.radius_km, sp.municipalities_normalized, sp.filters,
-           sp.max_to_pay_cents, sp.min_to_receive_cents, sp.value_reference_pct
+           sp.min_price_cents, sp.max_price_cents
     FROM search_preferences sp
     WHERE sp.home_id = h.id OR (sp.user_id = h.owner_id AND sp.home_id IS NULL)
     ORDER BY sp.home_id IS NULL
@@ -231,24 +229,11 @@ export function candidateQuerySql(query: CandidateQuery): SQL {
     );
   }
   return sql`
-    SELECT ${HOME_COLUMNS}, ${origin === null ? NO_OWNER_TERMS : OWNER_TERMS}
+    SELECT ${HOME_COLUMNS}, ${origin === null ? NO_OWNER_PRICES : OWNER_PRICES}
     FROM homes h ${origin === null ? sql`` : CANDIDATE_PREFERENCES}
     WHERE ${sql.join(conditions, sql` AND `)}
     ORDER BY h.published_at DESC, h.id DESC
     LIMIT ${query.limit}`;
-}
-
-/** Las condiciones del dueño de la candidata; solo existen al buscar desde una vivienda. */
-function ownerTermsOf(row: CandidateRow): OwnerTerms | null {
-  const {
-    max_to_pay_cents: maxToPayCents,
-    min_to_receive_cents: minToReceiveCents,
-    value_reference_pct: valueReferencePct,
-  } = row;
-  if (maxToPayCents === null || minToReceiveCents === null || valueReferencePct === null) {
-    return null;
-  }
-  return { maxToPayCents, minToReceiveCents, valueReferencePct };
 }
 
 function toCandidate(row: CandidateRow): DiscoveryCandidate {
@@ -280,7 +265,9 @@ function toCandidate(row: CandidateRow): DiscoveryCandidate {
     },
     // Truncado al milisegundo: el cursor nunca queda por delante de la fila de la que sale
     publishedAt: new Date(Math.trunc(row.published_ms)),
-    ownerTerms: ownerTermsOf(row),
+    ownerPrices: row.has_preferences
+      ? { minPriceCents: row.min_price_cents, maxPriceCents: row.max_price_cents }
+      : null,
   };
 }
 

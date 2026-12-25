@@ -22,13 +22,12 @@ const POINTS = {
   leganes: { lat: 40.3272, lng: -3.7635 },
 } satisfies Record<string, GeoPoint>;
 
-/** Desde Getafe se busca en Leganés pagando hasta 30.000 €; desde Leganés, en Getafe sin pagar. */
+/** Desde Getafe se busca en Leganés con un precio de hasta 230.000 €; desde Leganés, en Getafe sin pagar. */
 const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 
 const sql = openSql();
 const config = testConfig();

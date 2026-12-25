@@ -167,7 +167,7 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 |---|---|---|
 | RF-30 | Zonas de interés: municipios y/o radio en km alrededor de un punto | M |
 | RF-31 | Filtros: tipo, superficie mínima, dormitorios, baños, garaje, ascensor, exterior, etc. | M |
-| RF-32 | **Compensación económica**: máximo que el usuario está dispuesto a **pagar** y mínimo que acepta **recibir** como diferencia de valor | M |
+| RF-32 | **Rango de precio** de la vivienda que busca: **desde** y **hasta**, los dos opcionales; vacío = todos los precios | M |
 | RF-33 | Indicador de si el usuario **cumple requisitos de acceso a VPP** (para mostrarle o no viviendas protegidas) | M |
 | RF-34 | Fecha deseada de mudanza (orientativa) | S |
 
@@ -254,7 +254,7 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 |---|---|
 | RN-01 | Solo generan matches los usuarios con **al menos una vivienda publicada**. |
 | RN-02 | Existe arista A→B cuando el propietario de A da *like* a B **y** B cumple las preferencias de A. |
-| RN-03 | **Compatibilidad económica**: en cada ciclo, la compensación neta de cada participante = (valor de la vivienda que recibe − valor de la que entrega). Debe ser ≤ su máximo a pagar si es positiva, y su valor absoluto ≥ su mínimo a recibir si es negativa. Se usa el punto medio del rango declarado (configurable). |
+| RN-03 | **Compatibilidad de precio**: en cada ciclo, el valor de la vivienda que recibe cada participante debe entrar en el rango de precio que busca (límites incluidos; sin límite por el lado que no indique). El valor de una vivienda es el punto medio del rango declarado. La compensación de cada uno = (valor de la vivienda que recibe − valor de la que entrega) se muestra, pero no limita. |
 | RN-04 | En todo ciclo la suma de compensaciones es 0: el dinero solo circula entre participantes. |
 | RN-05 | Longitud máxima de ciclo: **3**. |
 | RN-06 | Una vivienda **VPP** solo se muestra a usuarios que declaran cumplir los requisitos de acceso; su valor no puede superar el **precio máximo legal** declarado. |
@@ -445,7 +445,7 @@ Orientativo; se concretará en `docs/` y en los specs de OpenSpec.
 | `users` | id, firebase_uid, email, display_name, phone (privado), municipality, meets_vpp_requirements, is_over_65, kyc_status, role, created_at, deleted_at |
 | `homes` | id, owner_id, type, status, regime (libre/VPPB/VPPL/VPO), vpp_qualification_date, vpp_protection_end, vpp_max_legal_price, useful_m2, built_m2, bedrooms, bathrooms, floor, has_lift, garage, storage_room, features (jsonb), energy_rating, year_built, value_min, value_max, is_primary_residence, mortgage_outstanding, exact_address (restringido), approx_location (geography), created_at |
 | `home_photos` | id, home_id, storage_path, position |
-| `search_preferences` | id, user_id, areas (geography / municipios), radius_km, filters (jsonb), max_to_pay, min_to_receive, move_date |
+| `search_preferences` | id, user_id, areas (geography / municipios), radius_km, filters (jsonb), min_price, max_price, move_date |
 | `likes` | from_home_id, to_home_id, created_at — **aristas del grafo** |
 | `dismissals` | home_id, dismissed_home_id, created_at |
 | `matches` | id, type (2 / 3), status (abierto, confirmado, en operación, cerrado, caducado), created_at |
@@ -490,7 +490,7 @@ Requisitos del algoritmo:
 
 - Índices en `likes(from_home_id)` y `likes(to_home_id)`.
 - Ejecución transaccional y concurrencia segura (dos likes simultáneos no crean el mismo match dos veces).
-- Pruebas basadas en propiedades: la suma de compensaciones de un ciclo es siempre 0; ningún match viola los límites de pago/cobro; no se generan ciclos de longitud > 3.
+- Pruebas basadas en propiedades: la suma de compensaciones de un ciclo es siempre 0; ningún match da a nadie una vivienda fuera del precio que busca; no se generan ciclos de longitud > 3.
 
 ---
 

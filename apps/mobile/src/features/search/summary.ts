@@ -12,11 +12,20 @@ export function zonesText(t: TFunction, preferences: Preferences): string {
   return parts.length > 0 ? parts.join(', ') : t('search.summary.none');
 }
 
-/** Resumen de una búsqueda guardada: dónde, cuánto puede pagar y cuánto quiere recibir. */
+/** El rango de precio en palabras: «de … a …», «desde …», «hasta …» o «a cualquier precio». */
+function priceText(t: TFunction, { minPriceCents, maxPriceCents }: Preferences): string {
+  const min = minPriceCents === undefined ? undefined : formatEuros(minPriceCents);
+  const max = maxPriceCents === undefined ? undefined : formatEuros(maxPriceCents);
+  if (min !== undefined && max !== undefined) return t('search.summary.priceBetween', { min, max });
+  if (min !== undefined) return t('search.summary.priceFrom', { min });
+  if (max !== undefined) return t('search.summary.priceTo', { max });
+  return t('search.summary.priceAny');
+}
+
+/** Resumen de una búsqueda guardada: dónde y a qué precio. */
 export function summaryText(t: TFunction, preferences: Preferences): string {
   return t('search.summary.description', {
     zones: zonesText(t, preferences),
-    maxToPay: formatEuros(preferences.maxToPayCents),
-    minToReceive: formatEuros(preferences.minToReceiveCents),
+    price: priceText(t, preferences),
   });
 }

@@ -6,8 +6,6 @@ import { validateWith } from './validation.js';
 export const MAX_RADIUS_KM = 200;
 export const MAX_MUNICIPALITIES = 50;
 export const MAX_MUNICIPALITY_LENGTH = 120;
-export const DEFAULT_VALUE_REFERENCE_PCT = 50;
-const MAX_PCT = 100;
 const MAX_ROOMS = 30;
 const MAX_AREA_M2 = 10_000;
 
@@ -36,7 +34,8 @@ export type SearchFilters = z.infer<typeof searchFiltersSchema>;
 /**
  * `SearchPreferences` (RF-30 a RF-33, RN-03). Valida la forma: un centro sin radio, o un radio
  * sin centro, es un 400. Que exista al menos una zona (municipio o centro con radio) es una regla
- * de negocio (422 `SEARCH_PREFERENCES_INCOMPLETE`) y la comprueba el caso de uso.
+ * de negocio (422 `SEARCH_PREFERENCES_INCOMPLETE`) y la comprueba el caso de uso. El rango de precio
+ * es opcional por los dos lados: un límite omitido no limita.
  */
 export const searchPreferencesSchema = z
   .strictObject({
@@ -47,9 +46,8 @@ export const searchPreferencesSchema = z
       .max(MAX_MUNICIPALITIES)
       .optional(),
     filters: searchFiltersSchema.optional(),
-    maxToPayCents: cents,
-    minToReceiveCents: cents,
-    valueReferencePct: z.number().int().min(0).max(MAX_PCT).default(DEFAULT_VALUE_REFERENCE_PCT),
+    minPriceCents: cents.optional(),
+    maxPriceCents: cents.optional(),
   })
   .superRefine((preferences, context) => {
     const hasCenter = preferences.center !== undefined;
@@ -59,6 +57,14 @@ export const searchPreferencesSchema = z
     }
     if (hasRadius && !hasCenter) {
       context.addIssue({ code: 'custom', path: ['center'], message: 'required' });
+    }
+    const { minPriceCents, maxPriceCents } = preferences;
+    if (
+      minPriceCents !== undefined &&
+      maxPriceCents !== undefined &&
+      minPriceCents > maxPriceCents
+    ) {
+      context.addIssue({ code: 'custom', path: ['maxPriceCents'], message: 'invalid' });
     }
   });
 

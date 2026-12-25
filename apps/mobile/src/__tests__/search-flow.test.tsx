@@ -24,9 +24,8 @@ const PUT_MINE = ['PUT', '/me/search-preferences'] as const;
 const GETAFE: SearchPreferences = {
   municipalities: ['Getafe'],
   filters: {},
-  maxToPayCents: 3_000_000,
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
+  minPriceCents: 15_000_000,
+  maxPriceCents: 30_000_000,
 };
 
 interface OpenOptions {
@@ -56,7 +55,7 @@ async function openSheet() {
 const savedPutCount = (backend: FakeBackend) => backend.requestsTo(...PUT_MINE).length;
 
 describe('Primer uso', () => {
-  it('Scenario: Primer uso - sin preferencias ve el paso de zona y compensación antes de cualquier tarjeta', async () => {
+  it('Scenario: Primer uso - sin preferencias ve el paso «¿Dónde quieres vivir?» antes de cualquier tarjeta', async () => {
     await openExplore({ preferences: null });
 
     expect(await screen.findByRole('header', { name: s.firstUse.title })).toBeTruthy();
@@ -64,22 +63,21 @@ describe('Primer uso', () => {
     expect(screen.queryByRole('button', { name: s.chips.garage })).toBeNull();
   });
 
-  it('Scenario: Guardar preferencias - Getafe, 30.000 € a pagar y 0 € a recibir quedan guardados con el punto de referencia 50', async () => {
+  it('Scenario: Guardar preferencias - Getafe y un precio de 150.000 a 300.000 € quedan guardados', async () => {
     const backend = await openExplore({ preferences: null });
     await screen.findByRole('header', { name: s.firstUse.title });
 
     await pickZone('getaf', 'Getafe');
-    await fireEvent.changeText(field(s.form.maxToPay), '30.000');
-    await fireEvent.changeText(field(s.form.minToReceive), '0');
+    await fireEvent.changeText(field(s.form.minPrice), '150.000');
+    await fireEvent.changeText(field(s.form.maxPrice), '300.000');
     await fireEvent.press(button(s.firstUse.action));
 
     expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
     expect(backend.requestsTo(...PUT_MINE)[0]?.body).toEqual({
       municipalities: ['Getafe'],
       filters: {},
-      maxToPayCents: 3_000_000,
-      minToReceiveCents: 0,
-      valueReferencePct: 50,
+      minPriceCents: 15_000_000,
+      maxPriceCents: 30_000_000,
     });
 
     await fireEvent.press(button(s.chips.bedrooms));
@@ -89,9 +87,8 @@ describe('Primer uso', () => {
       expect(backend.searchPreferences.mine).toMatchObject({
         municipalities: ['Getafe'],
         filters: { minBedrooms: 3 },
-        maxToPayCents: 3_000_000,
-        minToReceiveCents: 0,
-        valueReferencePct: 50,
+        minPriceCents: 15_000_000,
+        maxPriceCents: 30_000_000,
       });
     }, SAVE_TIMEOUT);
   });
@@ -100,32 +97,31 @@ describe('Primer uso', () => {
     const backend = await openExplore({ preferences: null });
     await screen.findByRole('header', { name: s.firstUse.title });
 
-    await fireEvent.changeText(field(s.form.maxToPay), '30.000');
-    await fireEvent.changeText(field(s.form.minToReceive), '0');
     await fireEvent.press(button(s.firstUse.action));
 
     expect(await screen.findByText(s.zone.required)).toBeTruthy();
     expect(savedPutCount(backend)).toBe(0);
   });
 
-  it('señala los importes que faltan', async () => {
+  it('Scenario: Sin precio - puede continuar sin indicar precio y busca a cualquiera', async () => {
     const backend = await openExplore({ preferences: null });
     await screen.findByRole('header', { name: s.firstUse.title });
+    expect(screen.getByText(s.form.priceHint)).toBeTruthy();
     await pickZone('getaf', 'Getafe');
 
     await fireEvent.press(button(s.firstUse.action));
 
-    expect(await screen.findByText(s.errors.maxToPay)).toBeTruthy();
-    expect(screen.getByText(s.errors.minToReceive)).toBeTruthy();
-    expect(savedPutCount(backend)).toBe(0);
+    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
+    expect(backend.requestsTo(...PUT_MINE)[0]?.body).toEqual({
+      municipalities: ['Getafe'],
+      filters: {},
+    });
   });
 
   it('Scenario: Sin zona - si la API responde 422 la app pide elegir una zona', async () => {
     const backend = await openExplore({ preferences: null });
     await screen.findByRole('header', { name: s.firstUse.title });
     await pickZone('getaf', 'Getafe');
-    await fireEvent.changeText(field(s.form.maxToPay), '30.000');
-    await fireEvent.changeText(field(s.form.minToReceive), '0');
     backend.searchPreferences.rejectNextPut(422, {
       code: 'SEARCH_PREFERENCES_INCOMPLETE',
       errors: [{ field: 'municipalities', message: 'required' }],
@@ -140,8 +136,6 @@ describe('Primer uso', () => {
     const backend = await openExplore({ preferences: null });
     await screen.findByRole('header', { name: s.firstUse.title });
     await pickZone('getaf', 'Getafe');
-    await fireEvent.changeText(field(s.form.maxToPay), '30.000');
-    await fireEvent.changeText(field(s.form.minToReceive), '0');
     backend.searchPreferences.rejectNextPut(500);
 
     await fireEvent.press(button(s.firstUse.action));
@@ -333,18 +327,18 @@ describe('Chips de un toque', () => {
   });
 });
 
-describe('Filtros y compensación', () => {
-  it('la hoja muestra la compensación en euros con formato y guarda en céntimos', async () => {
+describe('Filtros y precio', () => {
+  it('la hoja muestra los precios en euros con formato y guarda en céntimos', async () => {
     const backend = await openExplore();
     await screen.findByText(es.discovery.end.title);
     await openSheet();
 
-    expect(field(s.form.maxToPay).props.value).toBe('30.000');
-    await fireEvent.changeText(field(s.form.maxToPay), '25.000');
+    expect(field(s.form.minPrice).props.value).toBe('150.000');
+    await fireEvent.changeText(field(s.form.minPrice), '125.000');
     expect(
-      screen.getByText(s.form.amountPreview.replace('{{amount}}', formatEuros(2_500_000))),
+      screen.getByText(s.form.amountPreview.replace('{{amount}}', formatEuros(12_500_000))),
     ).toBeTruthy();
-    await fireEvent.changeText(field(s.form.minToReceive), '1.500,50');
+    await fireEvent.changeText(field(s.form.maxPrice), '250.000,50');
     await fireEvent.changeText(field(s.form.minUsefulM2), '80,5');
     await fireEvent.press(screen.getByRole('checkbox', { name: s.form.lift }));
     await fireEvent.press(
@@ -356,39 +350,39 @@ describe('Filtros y compensación', () => {
       expect(screen.queryByRole('header', { name: s.sheet.title })).toBeNull();
     }, SAVE_TIMEOUT);
     expect(backend.searchPreferences.mine).toMatchObject({
-      maxToPayCents: 2_500_000,
-      minToReceiveCents: 150_050,
+      minPriceCents: 12_500_000,
+      maxPriceCents: 25_000_050,
       filters: { lift: true, minBedrooms: 3, minUsefulM2: 80.5 },
     });
   });
 
-  it('el punto del rango de valor se ajusta, se explica en una línea y se guarda', async () => {
+  it('Scenario: Sin precio - vaciar los dos precios en la hoja vuelve a todos los precios', async () => {
     const backend = await openExplore();
     await screen.findByText(es.discovery.end.title);
     await openSheet();
 
-    expect(screen.getByText(s.valueReference.explanation)).toBeTruthy();
-    expect(screen.getByText('50 %')).toBeTruthy();
-    await fireEvent.press(button(s.valueReference.higher));
-    await fireEvent.press(button(s.valueReference.higher));
-    expect(screen.getByText('70 %')).toBeTruthy();
+    await fireEvent.changeText(field(s.form.minPrice), '');
+    await fireEvent.changeText(field(s.form.maxPrice), '');
     await fireEvent.press(button(s.sheet.save));
 
     await waitFor(() => {
-      expect(backend.searchPreferences.mine?.valueReferencePct).toBe(70);
+      expect(savedPutCount(backend)).toBe(1);
     }, SAVE_TIMEOUT);
+    expect(backend.searchPreferences.mine).not.toHaveProperty('minPriceCents');
+    expect(backend.searchPreferences.mine).not.toHaveProperty('maxPriceCents');
   });
 
-  it('el punto del rango no sale de 0 a 100', async () => {
-    await openExplore({ preferences: { ...GETAFE, valueReferencePct: 100 } });
+  it('Scenario: Rango de precio al revés - se explica junto al campo y no se envía nada', async () => {
+    const backend = await openExplore();
     await screen.findByText(es.discovery.end.title);
     await openSheet();
 
-    expect(button(s.valueReference.higher).props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
-    await fireEvent.press(button(s.valueReference.lower));
-    expect(screen.getByText('90 %')).toBeTruthy();
+    await fireEvent.changeText(field(s.form.minPrice), '300.000');
+    await fireEvent.changeText(field(s.form.maxPrice), '150.000');
+    await fireEvent.press(button(s.sheet.save));
+
+    expect(await screen.findByText(s.errors.priceRange)).toBeTruthy();
+    expect(savedPutCount(backend)).toBe(0);
   });
 
   it('importes no válidos se señalan junto a su campo y no se envía nada', async () => {
@@ -396,26 +390,26 @@ describe('Filtros y compensación', () => {
     await screen.findByText(es.discovery.end.title);
     await openSheet();
 
-    await fireEvent.changeText(field(s.form.maxToPay), 'muchos');
-    await fireEvent.changeText(field(s.form.minToReceive), '');
+    await fireEvent.changeText(field(s.form.minPrice), 'pocos');
+    await fireEvent.changeText(field(s.form.maxPrice), 'muchos');
     await fireEvent.press(button(s.sheet.save));
 
-    expect(await screen.findByText(s.errors.maxToPay)).toBeTruthy();
-    expect(screen.getByText(s.errors.minToReceive)).toBeTruthy();
+    expect(await screen.findByText(s.errors.minPrice)).toBeTruthy();
+    expect(screen.getByText(s.errors.maxPrice)).toBeTruthy();
     expect(savedPutCount(backend)).toBe(0);
   });
 
-  it('Scenario: Punto de referencia fuera de rango - el 400 de la API se muestra junto al punto del rango', async () => {
+  it('Scenario: Rango de precio al revés - el 400 de la API se muestra junto al precio hasta', async () => {
     const backend = await openExplore();
     await screen.findByText(es.discovery.end.title);
     await openSheet();
     backend.searchPreferences.rejectNextPut(400, {
-      errors: [{ field: 'valueReferencePct', message: 'invalid' }],
+      errors: [{ field: 'maxPriceCents', message: 'invalid' }],
     });
 
     await fireEvent.press(button(s.sheet.save));
 
-    expect(await screen.findByText(s.errors.valueReferencePct)).toBeTruthy();
+    expect(await screen.findByText(s.errors.priceRange)).toBeTruthy();
     expect(screen.getByRole('header', { name: s.sheet.title })).toBeTruthy();
   });
 
@@ -500,11 +494,11 @@ describe('Preferencias de una vivienda', () => {
 
     await fireEvent.press(button(s.home.edit));
     await screen.findByRole('header', { name: s.home.sheetTitle });
-    await fireEvent.changeText(field(s.form.maxToPay), '10.000');
+    await fireEvent.changeText(field(s.form.maxPrice), '210.000');
     await fireEvent.press(button(s.sheet.save));
 
     await waitFor(() => {
-      expect(backend.searchPreferences.byHome.get(home.id)?.maxToPayCents).toBe(1_000_000);
+      expect(backend.searchPreferences.byHome.get(home.id)?.maxPriceCents).toBe(21_000_000);
     }, SAVE_TIMEOUT);
   });
 

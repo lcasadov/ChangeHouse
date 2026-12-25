@@ -3,15 +3,14 @@ import type { SearchFilters } from '@changehouse/shared';
 import type { GeoPoint } from '../../domain/home/home.js';
 import type { SearchPreferences } from '../../domain/search-preferences/search-preferences.js';
 
-/** `SearchPreferences` del contrato; `center` y `radiusKm` solo cuando hay un punto con radio. */
+/** `SearchPreferences` del contrato; `center` y `radiusKm` solo cuando hay un punto con radio, y los precios, solo si limitan. */
 export interface SearchPreferencesView {
   center?: GeoPoint;
   radiusKm?: number;
   municipalities: string[];
   filters: SearchFilters;
-  maxToPayCents: number;
-  minToReceiveCents: number;
-  valueReferencePct: number;
+  minPriceCents?: number;
+  maxPriceCents?: number;
 }
 
 export function toSearchPreferencesView(preferences: SearchPreferences): SearchPreferencesView {
@@ -21,8 +20,7 @@ export function toSearchPreferencesView(preferences: SearchPreferences): SearchP
       : {}),
     municipalities: [...preferences.municipalities],
     filters: preferences.filters,
-    maxToPayCents: preferences.maxToPayCents,
-    minToReceiveCents: preferences.minToReceiveCents,
-    valueReferencePct: preferences.valueReferencePct,
+    ...(preferences.minPriceCents === null ? {} : { minPriceCents: preferences.minPriceCents }),
+    ...(preferences.maxPriceCents === null ? {} : { maxPriceCents: preferences.maxPriceCents }),
   };
 }

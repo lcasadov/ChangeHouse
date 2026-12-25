@@ -31,10 +31,9 @@ const POINTS = {
 
 const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 
 const sql = openSql();
 const config = testConfig();
@@ -447,7 +446,7 @@ describe.skipIf(!emulatorAvailable())('decisiones con tokens reales y PostgreSQL
 
     it('un seeker descarta desde su cuenta y la vivienda deja de aparecerle', async () => {
       const seeker = await registered();
-      await search(seeker, { municipalities: ['Leganés'], maxToPayCents: 0, minToReceiveCents: 0 });
+      await search(seeker, { municipalities: ['Leganés'] });
       const other = await leganesOwner();
       expect(await discover(seeker)).toEqual([other.home]);
 
@@ -462,7 +461,7 @@ describe.skipIf(!emulatorAvailable())('decisiones con tokens reales y PostgreSQL
 
     it('un descarte de cuenta deja de aplicarse si la vivienda cambia algo relevante después', async () => {
       const seeker = await registered();
-      await search(seeker, { municipalities: ['Leganés'], maxToPayCents: 0, minToReceiveCents: 0 });
+      await search(seeker, { municipalities: ['Leganés'] });
       const other = await leganesOwner();
       await call(seeker, 'POST', '/v1/me/dismissals', { targetHomeId: other.home });
       expect(await discover(seeker)).toEqual([]);
@@ -505,7 +504,7 @@ describe.skipIf(!emulatorAvailable())('decisiones con tokens reales y PostgreSQL
 
     it('un seeker deshace su último descarte de cuenta y la vivienda vuelve', async () => {
       const seeker = await registered();
-      await search(seeker, { municipalities: ['Leganés'], maxToPayCents: 0, minToReceiveCents: 0 });
+      await search(seeker, { municipalities: ['Leganés'] });
       const other = await leganesOwner();
       await call(seeker, 'POST', '/v1/me/dismissals', { targetHomeId: other.home });
 

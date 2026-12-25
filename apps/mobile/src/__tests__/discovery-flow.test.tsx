@@ -428,16 +428,16 @@ describe('Elegir la vivienda desde la que se busca', () => {
 });
 
 describe('Sin más viviendas', () => {
-  it('Scenario: Sin más viviendas - sugiere ampliar la zona o la compensación con acceso a los filtros', async () => {
+  it('Scenario: Sin más viviendas - sugiere ampliar la zona o el precio con acceso a los filtros', async () => {
     await open({ cards: [] });
 
     expect(await screen.findByRole('header', { name: d.end.title })).toBeTruthy();
     expect(screen.getByText(d.end.description)).toBeTruthy();
 
-    await fireEvent.press(button(d.end.adjustCompensation));
+    await fireEvent.press(button(d.end.adjustPrice));
 
     expect(await screen.findByRole('header', { name: s.sheet.title })).toBeTruthy();
-    expect(screen.getByLabelText(s.form.maxToPay)).toBeTruthy();
+    expect(screen.getByLabelText(s.form.maxPrice)).toBeTruthy();
     expect(screen.getAllByLabelText(s.bar.label)).toHaveLength(1);
   });
 
@@ -463,18 +463,18 @@ describe('Sin más viviendas', () => {
     expect(button(d.actions.dismiss).props.accessibilityState).toMatchObject({ disabled: true });
   });
 
-  it('tras ajustar la compensación vuelve a buscar con lo guardado', async () => {
+  it('tras ajustar el precio vuelve a buscar con lo guardado', async () => {
     const backend = await open({ cards: [] });
     await screen.findByRole('header', { name: d.end.title });
-    await fireEvent.press(button(d.end.adjustCompensation));
+    await fireEvent.press(button(d.end.adjustPrice));
     await screen.findByRole('header', { name: s.sheet.title });
     backend.discovery.cards = zoneCards(1);
 
-    await fireEvent.changeText(screen.getByLabelText(s.form.maxToPay), '80.000');
+    await fireEvent.changeText(screen.getByLabelText(s.form.maxPrice), '800.000');
     await fireEvent.press(button(s.sheet.save));
 
     expect(await cardWith('Zona 1')).toBeTruthy();
-    expect(backend.searchPreferences.mine?.maxToPayCents).toBe(8_000_000);
+    expect(backend.searchPreferences.mine?.maxPriceCents).toBe(80_000_000);
   });
 });
 
@@ -558,7 +558,7 @@ describe('Paginación', () => {
 });
 
 describe('Errores', () => {
-  it('Scenario: Sin preferencias - el 422 lleva al paso de zona y compensación y, al guardarlas, a las tarjetas', async () => {
+  it('Scenario: Sin preferencias - el 422 lleva al paso de la zona y, al guardarla, a las tarjetas', async () => {
     const backend = await open({ cards: zoneCards(1) });
     await cardWith('Zona 1');
     backend.discovery.rejectNext(422, { code: 'SEARCH_PREFERENCES_REQUIRED' });
@@ -569,8 +569,6 @@ describe('Errores', () => {
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText(s.bar.label), 'getaf');
     await fireEvent.press(await screen.findByRole('button', { name: 'Getafe' }));
-    await fireEvent.changeText(screen.getByLabelText(s.form.maxToPay), '30.000');
-    await fireEvent.changeText(screen.getByLabelText(s.form.minToReceive), '0');
     await fireEvent.press(button(s.firstUse.action));
 
     expect(await cardWith('Zona 1')).toBeTruthy();

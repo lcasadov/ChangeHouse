@@ -215,7 +215,7 @@ pasar la puerta.
 | Ámbito | Propiedades |
 |---|---|
 | Compensaciones | La suma de compensaciones de un ciclo es siempre 0 (RN-04); cada compensación es (valor recibido − valor entregado) |
-| Compatibilidad económica | Ningún match aceptado viola el máximo a pagar ni el mínimo a recibir de ningún participante (RN-03), con el punto de referencia del rango elegido por cada usuario (`valueReferencePct`) |
+| Compatibilidad de precio | En ningún match aceptado recibe nadie una vivienda fuera del precio que busca (RN-03); el valor es el punto medio del rango de la vivienda |
 | Detector de ciclos | Sobre grafos aleatorios: nunca devuelve ciclos de longitud > 3 (RN-05); todo ciclo devuelto existe en el grafo; un ciclo y sus rotaciones producen la misma clave canónica |
 | Idempotencia | Crear el mismo ciclo dos veces (o por likes concurrentes) produce un único match |
 | VPP | Ninguna vivienda VPP aceptada supera su precio máximo legal (RN-06) |

@@ -1,5 +1,4 @@
 import {
-  DEFAULT_VALUE_REFERENCE_PCT,
   type HomeType,
   MAX_MUNICIPALITIES,
   type SearchFilters,
@@ -22,16 +21,29 @@ export type FlagFilter = 'garage' | 'lift' | 'exterior';
 /** Lo que se quita de la zona: un municipio concreto o el punto con su radio. */
 export type ZoneRef = { kind: 'municipality'; name: string } | { kind: 'center' };
 
-/** Lo que devuelve la API, con lo omitido completado (filtros vacíos, punto de referencia 50). */
+/** Lo que devuelve la API, con los filtros omitidos completados; un precio omitido es que no hay límite. */
 export function fromApi(saved: SearchPreferences): Preferences {
-  return {
+  const preferences = {
     ...(saved.center ? { center: saved.center } : {}),
     ...(saved.radiusKm === undefined ? {} : { radiusKm: saved.radiusKm }),
     municipalities: saved.municipalities ?? [],
     filters: saved.filters ?? {},
-    maxToPayCents: saved.maxToPayCents,
-    minToReceiveCents: saved.minToReceiveCents,
-    valueReferencePct: saved.valueReferencePct ?? DEFAULT_VALUE_REFERENCE_PCT,
+  };
+  return withPrices(preferences, saved);
+}
+
+export type PriceLimits = Pick<Preferences, 'minPriceCents' | 'maxPriceCents'>;
+
+/** Fija el rango de precio; un límite ausente desaparece del documento en lugar de viajar vacío. */
+export function withPrices(preferences: Preferences, limits: PriceLimits): Preferences {
+  const { minPriceCents, maxPriceCents } = limits;
+  const rest = { ...preferences };
+  delete rest.minPriceCents;
+  delete rest.maxPriceCents;
+  return {
+    ...rest,
+    ...(minPriceCents === undefined ? {} : { minPriceCents }),
+    ...(maxPriceCents === undefined ? {} : { maxPriceCents }),
   };
 }
 

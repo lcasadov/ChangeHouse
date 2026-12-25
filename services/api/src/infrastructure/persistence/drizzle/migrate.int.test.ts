@@ -213,14 +213,11 @@ describe('migraciones', () => {
     expect(kept?.at).toBeInstanceOf(Date);
   });
 
-  it('GIVEN la base migrada WHEN se inspecciona THEN search_preferences tiene centro PostGIS, municipios normalizados, usuario y vivienda con FK y valor de referencia 50 por defecto', async () => {
+  it('GIVEN la base migrada WHEN se inspecciona THEN search_preferences tiene centro PostGIS, municipios normalizados, usuario y vivienda con FK y precio desde y hasta opcionales', async () => {
     const target = openSql(urlFor(EMPTY_DB));
     const columns = await target<{ column_name: string; udt_name: string; is_nullable: string }[]>`
       SELECT column_name, udt_name, is_nullable FROM information_schema.columns
       WHERE table_name = 'search_preferences' ORDER BY column_name`;
-    const reference = await target<{ column_default: string }[]>`
-      SELECT column_default FROM information_schema.columns
-      WHERE table_name = 'search_preferences' AND column_name = 'value_reference_pct'`;
     const references = await target<{ constraint_name: string; delete_rule: string }[]>`
       SELECT constraint_name, delete_rule FROM information_schema.referential_constraints
       WHERE constraint_name LIKE 'search_preferences_%' ORDER BY constraint_name`;
@@ -231,15 +228,13 @@ describe('migraciones', () => {
       { column_name: 'filters', udt_name: 'jsonb', is_nullable: 'NO' },
       { column_name: 'home_id', udt_name: 'uuid', is_nullable: 'YES' },
       { column_name: 'id', udt_name: 'uuid', is_nullable: 'NO' },
-      { column_name: 'max_to_pay_cents', udt_name: 'int8', is_nullable: 'NO' },
-      { column_name: 'min_to_receive_cents', udt_name: 'int8', is_nullable: 'NO' },
+      { column_name: 'max_price_cents', udt_name: 'int8', is_nullable: 'YES' },
+      { column_name: 'min_price_cents', udt_name: 'int8', is_nullable: 'YES' },
       { column_name: 'municipalities', udt_name: '_text', is_nullable: 'NO' },
       { column_name: 'municipalities_normalized', udt_name: '_text', is_nullable: 'NO' },
       { column_name: 'radius_km', udt_name: 'numeric', is_nullable: 'YES' },
       { column_name: 'user_id', udt_name: 'uuid', is_nullable: 'NO' },
-      { column_name: 'value_reference_pct', udt_name: 'int2', is_nullable: 'NO' },
     ]);
-    expect(reference).toEqual([{ column_default: '50' }]);
     expect(references).toEqual([
       { constraint_name: 'search_preferences_home_id_homes_id_fk', delete_rule: 'CASCADE' },
       { constraint_name: 'search_preferences_user_id_users_id_fk', delete_rule: 'RESTRICT' },
@@ -257,9 +252,8 @@ describe('migraciones', () => {
                          ST_SetSRID(ST_MakePoint(-3.7, 40.4), 4326)::geography,
                          ST_SetSRID(ST_MakePoint(-3.7, 40.4), 4326)::geography, 'Malasaña')`;
     const insert = (id: string, homeId: string | null) => target`
-      INSERT INTO search_preferences (id, user_id, home_id, municipalities, municipalities_normalized,
-                                      max_to_pay_cents, min_to_receive_cents)
-      VALUES (${id}, ${user}, ${homeId}, ARRAY['Getafe'], ARRAY['getafe'], 3000000, 0)`;
+      INSERT INTO search_preferences (id, user_id, home_id, municipalities, municipalities_normalized)
+      VALUES (${id}, ${user}, ${homeId}, ARRAY['Getafe'], ARRAY['getafe'])`;
 
     await insert('0199c1a2-0000-7000-8000-0000000000d1', null);
     await expect(insert('0199c1a2-0000-7000-8000-0000000000d2', null)).rejects.toThrow(
@@ -269,32 +263,33 @@ describe('migraciones', () => {
     await expect(insert('0199c1a2-0000-7000-8000-0000000000d4', home)).rejects.toThrow(
       /search_preferences_home_key/,
     );
-    const [defaults] = await target<{ value_reference_pct: number }[]>`
-      SELECT value_reference_pct FROM search_preferences WHERE home_id IS NULL`;
+    const [defaults] = await target<
+      { min_price_cents: string | null; max_price_cents: string | null }[]
+    >`SELECT min_price_cents, max_price_cents FROM search_preferences WHERE home_id IS NULL`;
     await target`DELETE FROM homes WHERE id = ${home}`;
     const [left] = await target<
       { total: string }[]
     >`SELECT count(*) AS total FROM search_preferences`;
     await target.end();
 
-    expect(defaults?.value_reference_pct).toBe(50);
+    expect(defaults).toEqual({ min_price_cents: null, max_price_cents: null });
     expect(left?.total).toBe('1');
   });
 
-  it('search_preferences exige una zona, centro y radio juntos, radio entre 0 y 200 km y referencia entre 0 y 100', async () => {
+  it('search_preferences exige una zona, centro y radio juntos, radio entre 0 y 200 km y un precio no negativo cuyo mínimo no supere al máximo', async () => {
     const target = openSql(urlFor(EMPTY_DB));
     const user = '0199c1a2-0000-7000-8000-0000000000e1';
     await target`INSERT INTO users (id, firebase_uid, email, display_name)
                  VALUES (${user}, 'uid-checks', 'checks@example.com', 'Beto')`;
     const insert = (
       zone: { municipalities?: string[]; radius?: number | null; centre?: boolean },
-      pct = 50,
+      [min, max]: [number | null, number | null] = [null, null],
     ) => target`
       INSERT INTO search_preferences (id, user_id, center, radius_km, municipalities,
-                 municipalities_normalized, max_to_pay_cents, min_to_receive_cents, value_reference_pct)
+                 municipalities_normalized, min_price_cents, max_price_cents)
       VALUES (${crypto.randomUUID()}, ${user},
         ${zone.centre ? target`ST_SetSRID(ST_MakePoint(-3.7, 40.4), 4326)::geography` : null},
-        ${zone.radius ?? null}, ${zone.municipalities ?? []}, ${zone.municipalities ?? []}, 0, 0, ${pct})`;
+        ${zone.radius ?? null}, ${zone.municipalities ?? []}, ${zone.municipalities ?? []}, ${min}, ${max})`;
 
     await expect(insert({})).rejects.toThrow(/search_preferences_has_zone/);
     await expect(insert({ centre: true, municipalities: ['a'] })).rejects.toThrow(
@@ -309,9 +304,15 @@ describe('migraciones', () => {
     await expect(insert({ centre: true, radius: 201 })).rejects.toThrow(
       /search_preferences_radius_range/,
     );
-    await expect(insert({ municipalities: ['a'] }, 101)).rejects.toThrow(
-      /search_preferences_reference_range/,
-    );
+    for (const prices of [
+      [-1, null],
+      [null, -1],
+      [2, 1],
+    ] as [number | null, number | null][]) {
+      await expect(insert({ municipalities: ['a'] }, prices)).rejects.toThrow(
+        /search_preferences_price_range/,
+      );
+    }
     await target.end();
   });
 

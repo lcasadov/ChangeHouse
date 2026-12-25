@@ -20,26 +20,21 @@ interface MemberRow extends Record<string, unknown> {
   status: HomeStatus;
   value_min_cents: number | null;
   value_max_cents: number | null;
-  max_to_pay_cents: number | null;
-  min_to_receive_cents: number | null;
-  value_reference_pct: number | null;
+  has_preferences: boolean;
+  min_price_cents: number | null;
+  max_price_cents: number | null;
 }
 
 function toCycleHome(row: MemberRow): CycleHome {
-  const {
-    max_to_pay_cents: maxToPayCents,
-    min_to_receive_cents: minToReceiveCents,
-    value_reference_pct: valueReferencePct,
-  } = row;
-  const hasTerms =
-    maxToPayCents !== null && minToReceiveCents !== null && valueReferencePct !== null;
   return {
     homeId: row.id,
     ownerId: row.owner_id,
     status: row.status,
     valueMinCents: row.value_min_cents,
     valueMaxCents: row.value_max_cents,
-    terms: hasTerms ? { maxToPayCents, minToReceiveCents, valueReferencePct } : null,
+    prices: row.has_preferences
+      ? { minPriceCents: row.min_price_cents, maxPriceCents: row.max_price_cents }
+      : null,
   };
 }
 
@@ -128,12 +123,12 @@ export class DrizzleCycleCandidates implements CycleCandidates {
       SELECT h.id, h.owner_id, h.status,
              h.value_min_cents::float8 AS value_min_cents,
              h.value_max_cents::float8 AS value_max_cents,
-             ep.max_to_pay_cents::float8 AS max_to_pay_cents,
-             ep.min_to_receive_cents::float8 AS min_to_receive_cents,
-             ep.value_reference_pct
+             ep.id IS NOT NULL AS has_preferences,
+             ep.min_price_cents::float8 AS min_price_cents,
+             ep.max_price_cents::float8 AS max_price_cents
       FROM homes h
       LEFT JOIN LATERAL (
-        SELECT sp.max_to_pay_cents, sp.min_to_receive_cents, sp.value_reference_pct
+        SELECT sp.id, sp.min_price_cents, sp.max_price_cents
         FROM search_preferences sp
         WHERE sp.home_id = h.id OR (sp.user_id = h.owner_id AND sp.home_id IS NULL)
         ORDER BY sp.home_id IS NULL

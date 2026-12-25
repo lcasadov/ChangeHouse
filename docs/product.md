@@ -106,7 +106,7 @@ journey
       Publica su vivienda con fotos y rango de valor: 3: Propietario
       Espera la moderación: 2: Propietario
     section Descubrimiento
-      Define zonas y compensación aceptable: 4: Propietario
+      Define zonas y rango de precio: 4: Propietario
       Recorre tarjetas y marca las que le gustan: 5: Propietario
     section Match
       Recibe aviso de match directo o en cadena: 5: Propietario

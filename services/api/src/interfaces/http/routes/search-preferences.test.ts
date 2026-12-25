@@ -11,8 +11,8 @@ import { buildApp } from '../app.js';
 import type { SearchPreferencesRouteOptions } from './search-preferences.js';
 
 const HOME_ID = '0199c1a2-7b3e-7c1d-8a40-3f5e6d7c8b9a';
-const BODY = { municipalities: ['Getafe'], maxToPayCents: 30_000_00, minToReceiveCents: 0 };
-const VIEW = { ...BODY, filters: {}, valueReferencePct: 50 } as unknown as SearchPreferencesView;
+const BODY = { municipalities: ['Getafe'], maxPriceCents: 230_000_00 };
+const VIEW = { ...BODY, filters: {} } as SearchPreferencesView;
 const AUTH = { authorization: 'Bearer token-de-prueba' };
 
 const opened: FastifyInstance[] = [];
@@ -45,7 +45,7 @@ function setup(options: { role?: Role | undefined; failWith?: Error } = {}) {
 }
 
 describe('GET y PUT /me/search-preferences', () => {
-  it('Scenario: Guardar preferencias - el PUT delega con el punto de referencia 50 por defecto y responde 200', async () => {
+  it('Scenario: Guardar preferencias - el PUT delega y responde 200', async () => {
     const { app, calls } = setup({ role: 'seeker' });
 
     const response = await app.inject({
@@ -57,24 +57,22 @@ describe('GET y PUT /me/search-preferences', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(VIEW);
-    expect(calls).toEqual([
-      { operation: 'putMySearchPreferences', args: ['user-1', { ...BODY, valueReferencePct: 50 }] },
-    ]);
+    expect(calls).toEqual([{ operation: 'putMySearchPreferences', args: ['user-1', BODY] }]);
   });
 
-  it('Scenario: Punto de referencia fuera de rango - 400 que señala el campo, sin ejecutar el caso de uso', async () => {
+  it('Scenario: Rango de precio al revés - 400 que señala el campo, sin ejecutar el caso de uso', async () => {
     const { app, calls } = setup({ role: 'owner' });
 
     const response = await app.inject({
       method: 'PUT',
       url: '/v1/me/search-preferences',
       headers: AUTH,
-      payload: { ...BODY, valueReferencePct: 120 },
+      payload: { ...BODY, minPriceCents: 230_000_01 },
     });
 
     expect(response.statusCode).toBe(400);
     expect(response.json<{ errors: { field: string }[] }>().errors.map((e) => e.field)).toEqual([
-      'valueReferencePct',
+      'maxPriceCents',
     ]);
     expect(calls).toEqual([]);
   });
@@ -103,7 +101,7 @@ describe('GET y PUT /me/search-preferences', () => {
       method: 'PUT',
       url: '/v1/me/search-preferences',
       headers: AUTH,
-      payload: { maxToPayCents: 0, minToReceiveCents: 0 },
+      payload: { maxPriceCents: 0 },
     });
 
     expect(response.statusCode).toBe(422);
@@ -184,7 +182,7 @@ describe('GET, PUT y DELETE /homes/{homeId}/search-preferences', () => {
     expect(calls).toEqual([
       {
         operation: 'putHomeSearchPreferences',
-        args: ['user-1', HOME_ID, { ...BODY, valueReferencePct: 50 }],
+        args: ['user-1', HOME_ID, BODY],
       },
     ]);
   });
@@ -196,7 +194,7 @@ describe('GET, PUT y DELETE /homes/{homeId}/search-preferences', () => {
       method: 'PUT',
       url,
       headers: AUTH,
-      payload: { ...BODY, valueReferencePct: 101 },
+      payload: { ...BODY, minPriceCents: 230_000_01 },
     });
 
     expect(response.statusCode).toBe(400);

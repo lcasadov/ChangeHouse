@@ -308,15 +308,13 @@ describe.skipIf(!emulatorAvailable() || !firestoreAvailable())(
           const anaHome = await scenario.publishedHome(ana, 'Getafe', POINTS.getafe, 200_000);
           await scenario.search(ana, {
             municipalities: ['Leganés'],
-            maxToPayCents: 3_000_000,
-            minToReceiveCents: 0,
+            maxPriceCents: 23_000_000,
           });
           const beto = await scenario.registered('Beto');
           const betoHome = await scenario.publishedHome(beto, 'Leganés', POINTS.leganes, 212_000);
           await scenario.search(beto, {
             municipalities: ['Getafe'],
-            maxToPayCents: 3_000_000,
-            minToReceiveCents: 0,
+            maxPriceCents: 23_000_000,
           });
           const idsSeenBy = async (user: Person) =>
             (await scenario.call(user, 'GET', '/v1/discover'))
@@ -339,15 +337,13 @@ describe.skipIf(!emulatorAvailable() || !firestoreAvailable())(
         const anaHome = await scenario.publishedHome(ana, 'Getafe', POINTS.getafe, 200_000);
         await scenario.search(ana, {
           municipalities: ['Leganés'],
-          maxToPayCents: 3_000_000,
-          minToReceiveCents: 0,
+          maxPriceCents: 23_000_000,
         });
         const beto = await scenario.registered('Beto');
         const betoHome = await scenario.publishedHome(beto, 'Leganés', POINTS.leganes, 212_000);
         await scenario.search(beto, {
           municipalities: ['Getafe'],
-          maxToPayCents: 3_000_000,
-          minToReceiveCents: 0,
+          maxPriceCents: 23_000_000,
         });
         await scenario.like(beto, betoHome, anaHome);
         await block(ana, beto.id);

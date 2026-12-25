@@ -121,7 +121,8 @@ import type { User } from '../src/domain/account/user.js';
 import { InvalidImageError } from '../src/domain/home/errors.js';
 import type { Home, HomeLocation, RelevantChange } from '../src/domain/home/home.js';
 import { firstFreePosition, type HomePhoto, MAX_PHOTOS } from '../src/domain/home/photo.js';
-import type { CompensationTerms, CycleHome } from '../src/domain/matching/cycle.js';
+import type { PriceRange } from '../src/domain/matching/compensation.js';
+import type { CycleHome } from '../src/domain/matching/cycle.js';
 import type { MatchState } from '../src/domain/matching/match.js';
 import type { Report } from '../src/domain/moderation/report.js';
 import type { SearchPreferences } from '../src/domain/search-preferences/search-preferences.js';
@@ -690,10 +691,10 @@ export class InMemoryDecisionUnitOfWork implements DecisionUnitOfWork {
 /**
  * Matches en memoria: busca los ciclos de 2 y 3 en los me gusta del almacén de decisiones y guarda
  * los matches con su clave única. `statusInTransaction` simula un cambio de estado que solo se ve
- * ya dentro de la transacción; `terms`, las preferencias efectivas de cada vivienda.
+ * ya dentro de la transacción; `prices`, el precio que busca el dueño de cada vivienda.
  */
 export class InMemoryMatchStore implements CycleCandidates, MatchWriter {
-  readonly terms = new Map<string, CompensationTerms>();
+  readonly prices = new Map<string, PriceRange>();
   readonly displayNames = new Map<string, string>();
   readonly statusInTransaction = new Map<string, HomeStatus>();
   readonly records: MatchRecord[] = [];
@@ -716,7 +717,7 @@ export class InMemoryMatchStore implements CycleCandidates, MatchWriter {
       status: this.statusInTransaction.get(homeId) ?? home.status,
       valueMinCents: home.valueMinCents,
       valueMaxCents: home.valueMaxCents,
-      terms: this.terms.get(homeId) ?? null,
+      prices: this.prices.get(homeId) ?? null,
     };
   }
 

@@ -7,7 +7,7 @@ import {
   normalizeMunicipality,
 } from './search-preferences.js';
 
-const AMOUNTS = { maxToPayCents: 30_000_00, minToReceiveCents: 0, valueReferencePct: 50 };
+const PRICES = { minPriceCents: 150_000_00, maxPriceCents: 230_000_00 };
 
 describe('normalizeMunicipality', () => {
   it.each([
@@ -25,20 +25,27 @@ describe('normalizeMunicipality', () => {
 
 describe('newSearchPreferences', () => {
   it('conserva el texto elegido y completa los filtros vacíos', () => {
-    const preferences = newSearchPreferences({ ...AMOUNTS, municipalities: ['Getafe'] });
+    const preferences = newSearchPreferences({ ...PRICES, municipalities: ['Getafe'] });
 
     expect(preferences).toEqual({
       center: null,
       radiusKm: null,
       municipalities: ['Getafe'],
       filters: {},
-      ...AMOUNTS,
+      ...PRICES,
+    });
+  });
+
+  it('Scenario: Sin precio - un límite omitido se guarda como ausencia de límite', () => {
+    expect(newSearchPreferences({ municipalities: ['Getafe'] })).toMatchObject({
+      minPriceCents: null,
+      maxPriceCents: null,
     });
   });
 
   it('Scenario: Guardar preferencias - acepta un punto con radio como única zona', () => {
     const preferences = newSearchPreferences({
-      ...AMOUNTS,
+      ...PRICES,
       center: { lat: 40.4, lng: -3.7 },
       radiusKm: 5,
       filters: { garage: true },
@@ -54,7 +61,7 @@ describe('newSearchPreferences', () => {
 
   it('elimina los municipios repetidos una vez normalizados y se queda con la primera forma', () => {
     const preferences = newSearchPreferences({
-      ...AMOUNTS,
+      ...PRICES,
       municipalities: ['Alcalá de Henares', 'alcala de henares', 'Getafe'],
     });
 
@@ -63,8 +70,8 @@ describe('newSearchPreferences', () => {
   });
 
   it('Scenario: Sin zona - sin municipio ni punto con radio no se guarda', () => {
-    expect(() => newSearchPreferences(AMOUNTS)).toThrow(SearchPreferencesIncompleteError);
-    expect(() => newSearchPreferences({ ...AMOUNTS, municipalities: [] })).toThrow(
+    expect(() => newSearchPreferences(PRICES)).toThrow(SearchPreferencesIncompleteError);
+    expect(() => newSearchPreferences({ ...PRICES, municipalities: [] })).toThrow(
       SearchPreferencesIncompleteError,
     );
   });

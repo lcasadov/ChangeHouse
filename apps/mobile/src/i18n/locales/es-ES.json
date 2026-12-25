@@ -77,9 +77,9 @@
     },
     "end": {
       "title": "Has visto todas las casas por ahora",
-      "description": "Amplía la zona o la compensación que puedes pagar o recibir y verás más casas con las que cambiar.",
+      "description": "Amplía la zona o el rango de precio y verás más casas con las que cambiar.",
       "widenZone": "Ampliar zona",
-      "adjustCompensation": "Ajustar compensación"
+      "adjustPrice": "Ajustar precio"
     },
     "errors": {
       "load": "No hemos podido cargar las casas. Comprueba tu conexión y vuelve a intentarlo.",
@@ -1015,18 +1015,17 @@
       "failed": "No hemos podido guardar el cambio y lo hemos deshecho. Comprueba tu conexión y vuelve a intentarlo."
     },
     "sheet": {
-      "title": "Filtros y compensación",
+      "title": "Filtros y precio",
       "close": "Cerrar",
       "save": "Guardar",
       "saveFailed": "No hemos podido guardar tus preferencias. Comprueba tu conexión y vuelve a intentarlo.",
       "filters": "Filtros",
-      "compensation": "Compensación"
+      "price": "Precio de la vivienda"
     },
     "form": {
-      "maxToPay": "Puedo pagar hasta",
-      "maxToPayHint": "Lo máximo que añadirías en euros si tu casa vale menos. Pon 0 si nada.",
-      "minToReceive": "Quiero recibir al menos",
-      "minToReceiveHint": "Lo mínimo que quieres recibir si tu casa vale más. Pon 0 si te da igual.",
+      "minPrice": "Precio desde",
+      "maxPrice": "Precio hasta",
+      "priceHint": "Es opcional. Si lo dejas vacío, verás viviendas de todos los precios.",
       "amountPreview": "Son {{amount}}",
       "minUsefulM2": "Superficie útil mínima (m²)",
       "minBedrooms": "Dormitorios (mínimo)",
@@ -1037,29 +1036,26 @@
       "lift": "Con ascensor",
       "exterior": "Exterior"
     },
-    "valueReference": {
-      "label": "Punto de tu rango de valor",
-      "value": "{{pct}} %",
-      "explanation": "Calculamos la compensación con este punto del rango de valor de tu casa: 0 % es el mínimo y 100 %, el máximo.",
-      "lower": "Bajar el punto del rango",
-      "higher": "Subir el punto del rango"
-    },
     "errors": {
-      "maxToPay": "Indica un importe válido, por ejemplo 30.000.",
-      "minToReceive": "Indica un importe válido, por ejemplo 0.",
-      "valueReferencePct": "Elige un punto entre 0 y 100 %.",
+      "minPrice": "Indica un precio válido, por ejemplo 150.000.",
+      "maxPrice": "Indica un precio válido, por ejemplo 300.000.",
+      "priceRange": "El precio hasta no puede ser menor que el precio desde.",
       "minUsefulM2": "Indica unos metros válidos, por ejemplo 80.",
       "radius": "El radio debe estar entre 1 y 200 km.",
       "general": "Revisa los datos e inténtalo de nuevo."
     },
     "firstUse": {
-      "title": "¿Dónde quieres vivir y cuánto puedes compensar?",
-      "description": "Elige una zona y cuánto estarías dispuesto a pagar o a recibir. Podrás cambiarlo cuando quieras.",
+      "title": "¿Dónde quieres vivir?",
+      "description": "Elige una zona y, si quieres, un rango de precio. Podrás cambiarlo cuando quieras.",
       "action": "Ver viviendas"
     },
     "summary": {
-      "description": "Buscas en {{zones}}. Puedes pagar hasta {{maxToPay}} y quieres recibir al menos {{minToReceive}}. Aquí aparecerán las viviendas compatibles.",
-      "none": "ninguna zona"
+      "description": "Buscas en {{zones}} {{price}}. Aquí aparecerán las viviendas compatibles.",
+      "none": "ninguna zona",
+      "priceAny": "a cualquier precio",
+      "priceFrom": "desde {{min}}",
+      "priceTo": "hasta {{max}}",
+      "priceBetween": "de {{min}} a {{max}}"
     },
     "loadFailed": "No hemos podido cargar tu búsqueda. Comprueba tu conexión y vuelve a intentarlo.",
     "retry": "Reintentar",

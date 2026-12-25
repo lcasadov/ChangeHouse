@@ -92,13 +92,13 @@ const HOMES_REQUESTS: Record<string, RequestTemplate> = {
   putMySearchPreferences: {
     method: 'PUT',
     url: '/v1/me/search-preferences',
-    payload: () => ({ municipalities: ['Madrid'], maxToPayCents: 0, minToReceiveCents: 0 }),
+    payload: () => ({ municipalities: ['Madrid'] }),
   },
   getHomeSearchPreferences: { method: 'GET', url: `/v1/homes/${MISSING_ID}/search-preferences` },
   putHomeSearchPreferences: {
     method: 'PUT',
     url: `/v1/homes/${MISSING_ID}/search-preferences`,
-    payload: () => ({ municipalities: ['Madrid'], maxToPayCents: 0, minToReceiveCents: 0 }),
+    payload: () => ({ municipalities: ['Madrid'] }),
   },
   deleteHomeSearchPreferences: {
     method: 'DELETE',

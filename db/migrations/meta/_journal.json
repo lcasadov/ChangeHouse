@@ -134,6 +134,13 @@
       "when": 1798114761547,
       "tag": "0018_rate_limit_hits",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798216274840,
+      "tag": "0019_search_price_range",
+      "breakpoints": true
     }
   ]
 }

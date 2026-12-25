@@ -416,8 +416,8 @@ export interface paths {
     /**
      * Tarjetas de viviendas compatibles (RF-40, RF-44, RN-06, RN-11)
      * @description Viviendas `published`, que cumplen las preferencias del usuario, no
-     *     descartadas (salvo cambio relevante), no propias y con compatibilidad
-     *     económica en ambos sentidos, con las preferencias de la vivienda si las
+     *     descartadas (salvo cambio relevante), no propias y cuyo precio encaja en
+     *     ambos sentidos (RN-03), con las preferencias de la vivienda si las
      *     tiene o, si no, las del usuario. Las VPP solo se muestran si el usuario
      *     declara cumplir los requisitos. Un `seeker` puede mirar sin `homeId`
      *     (sin filtro de compatibilidad inversa), pero no da me gusta. Con
@@ -427,7 +427,7 @@ export interface paths {
      *     ninguna publicada se busca en modo `seeker` (preferencias por defecto del
      *     usuario, sin compatibilidad inversa y con `compensation: null`).
      *     Cada tarjeta lleva la compensación estimada del usuario, calculada con el
-     *     punto de referencia del rango de valor de cada propietario. Se ordenan de
+     *     punto medio del rango de valor de cada vivienda. Se ordenan de
      *     la publicada más recientemente a la más antigua; `nextCursor` es `null`
      *     cuando no quedan más.
      */
@@ -1352,13 +1352,10 @@ export interface components {
         lift?: boolean;
         exterior?: boolean;
       };
-      maxToPayCents: components['schemas']['Money'];
-      minToReceiveCents: components['schemas']['Money'];
-      /**
-       * @description Punto del rango de valor de sus viviendas que se usa para calcular compensaciones (0 = mínimo, 100 = máximo), elegido por el usuario (RN-03)
-       * @default 50
-       */
-      valueReferencePct: number;
+      /** @description Precio desde, incluido. Si se omite, no hay mínimo */
+      minPriceCents?: components['schemas']['Money'];
+      /** @description Precio hasta, incluido; no puede ser menor que `minPriceCents`. Si se omite, no hay máximo */
+      maxPriceCents?: components['schemas']['Money'];
     };
     LikeResult: {
       /** @constant */

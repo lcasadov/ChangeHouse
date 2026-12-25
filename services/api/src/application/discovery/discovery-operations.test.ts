@@ -10,12 +10,13 @@ import {
   makeUser,
 } from '../../../test/fakes.js';
 import { type Home, newDraft } from '../../domain/home/home.js';
+import type { PriceRange } from '../../domain/matching/compensation.js';
 import { newSearchPreferences } from '../../domain/search-preferences/search-preferences.js';
 import { HomeNotFoundError } from '../home/errors.js';
 import { decodeCursor } from '../moderation/cursor.js';
 import { searchPreferencesOperations } from '../search-preferences/search-preferences-operations.js';
 import { discoveryOperations } from './discovery-operations.js';
-import type { DiscoveryCandidate, OwnerTerms } from './discovery-repository.js';
+import type { DiscoveryCandidate } from './discovery-repository.js';
 import { HomeIdRequiredError, SearchPreferencesRequiredError } from './errors.js';
 
 const NOW = new Date('2026-10-19T10:00:00.000Z');
@@ -41,19 +42,14 @@ const COMPLETE = {
   storageRoom: false,
   isPrimaryResidence: true,
 };
-/** Mis preferencias: busco en Leganés y pago hasta 30.000 €. */
+/** Mis preferencias: busco en Leganés, de 150.000 a 230.000 €. */
 const MY_PREFERENCES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
+  minPriceCents: euros(150_000),
+  maxPriceCents: euros(230_000),
 };
-/** El otro dueño acepta recibir desde 0 € y pagar hasta 30.000 €. */
-const OPEN_TERMS: OwnerTerms = {
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
-};
+/** El otro dueño busca a cualquier precio. */
+const ANY_PRICE: PriceRange = { minPriceCents: null, maxPriceCents: null };
 
 /** Una vivienda completa con un valor fijo (mínimo = máximo) en euros. */
 function homeWorth(id: string, ownerId: string, valueEuros: number, changes: Partial<Home> = {}) {
@@ -69,15 +65,15 @@ function homeWorth(id: string, ownerId: string, valueEuros: number, changes: Par
   return { ...draft, status: 'published' as const, publishedAt: NOW, ...changes };
 }
 
-/** Candidata publicada el día `day` de octubre, con el valor y los límites de su dueño. */
+/** Candidata publicada el día `day` de octubre, con el valor y el precio que busca su dueño. */
 function candidate(
   id: string,
   valueEuros: number,
   day: number,
-  ownerTerms: OwnerTerms | null = OPEN_TERMS,
+  ownerPrices: PriceRange | null = ANY_PRICE,
 ): DiscoveryCandidate {
   const publishedAt = new Date(`2026-10-${String(day).padStart(2, '0')}T08:00:00.000Z`);
-  return { home: homeWorth(id, OTHER, valueEuros), publishedAt, ownerTerms };
+  return { home: homeWorth(id, OTHER, valueEuros), publishedAt, ownerPrices };
 }
 
 function setup() {
@@ -134,7 +130,7 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
     });
   });
 
-  it('Scenario: Compensación fuera de mis límites - una candidata que vale 60.000 € más no aparece', async () => {
+  it('Scenario: Precio fuera de mi rango - con un precio de hasta 230.000 €, una candidata de 260.000 € no aparece', async () => {
     const fixture = setup();
     await asOwner(fixture);
     fixture.candidates.candidates.push(candidate('cara', 260_000, 10));
@@ -144,16 +140,37 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
     expect(page.items).toEqual([]);
   });
 
-  it('una candidata cuyo dueño exige recibir más de lo que yo pago no aparece', async () => {
+  it('Scenario: Mi vivienda fuera de su rango - una candidata que me encaja pero cuyo dueño busca más caro que la mía no aparece', async () => {
     const fixture = setup();
     await asOwner(fixture);
     fixture.candidates.candidates.push(
-      candidate('exigente', 220_000, 10, { ...OPEN_TERMS, minToReceiveCents: euros(25_000) }),
+      candidate('exigente', 220_000, 10, { ...ANY_PRICE, minPriceCents: euros(210_000) }),
     );
 
     const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 });
 
     expect(page.items).toEqual([]);
+  });
+
+  it('Scenario: Todos los precios - sin precios puestos aparecen viviendas de cualquier valor con su diferencia', async () => {
+    const fixture = setup();
+    fixture.homes.homes.set(MY_HOME, homeWorth(MY_HOME, ME, 200_000));
+    await fixture.preferences.upsert(
+      { userId: ME, homeId: null },
+      'pref-me',
+      newSearchPreferences({ municipalities: ['Leganés'] }),
+    );
+    fixture.candidates.candidates.push(
+      candidate('palacio', 2_000_000, 10),
+      candidate('estudio', 50_000, 9),
+    );
+
+    const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 });
+
+    expect(page.items.map((item) => [item.id, item.compensation])).toEqual([
+      ['palacio', { kind: 'pay', amountCents: euros(1_800_000) }],
+      ['estudio', { kind: 'receive', amountCents: euros(150_000) }],
+    ]);
   });
 
   it('Scenario: El usuario paga - mi vivienda vale 200.000 € y la candidata 212.000 €: «Tú pagas 12.000 €»', async () => {
@@ -186,25 +203,25 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
     expect(page.items[0]?.compensation).toEqual({ kind: 'fair', amountCents: euros(2_000) });
   });
 
-  it('cada lado valora su vivienda con el punto de referencia de su dueño', async () => {
+  it('una vivienda con valor mínimo y máximo cuenta por su punto medio, para el precio y la diferencia', async () => {
     const fixture = setup();
     await asOwner(fixture);
-    const ranged = candidate('rango', 210_000, 10, { ...OPEN_TERMS, valueReferencePct: 0 });
+    const ranged = candidate('rango', 210_000, 10);
     fixture.candidates.candidates.push({
       ...ranged,
-      home: { ...ranged.home, valueMinCents: euros(210_000), valueMaxCents: euros(300_000) },
+      home: { ...ranged.home, valueMinCents: euros(200_000), valueMaxCents: euros(240_000) },
     });
 
     const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 });
 
-    expect(page.items[0]?.compensation).toEqual({ kind: 'pay', amountCents: euros(10_000) });
+    expect(page.items[0]?.compensation).toEqual({ kind: 'pay', amountCents: euros(20_000) });
   });
 
-  it('una candidata sin condiciones de su dueño o sin rango de valor no es compatible', async () => {
+  it('una candidata sin preferencias de su dueño o sin rango de valor no es compatible', async () => {
     const fixture = setup();
     await asOwner(fixture);
     const unvalued = candidate('sin-valor', 200_000, 11);
-    fixture.candidates.candidates.push(candidate('sin-condiciones', 200_000, 10, null), {
+    fixture.candidates.candidates.push(candidate('sin-preferencias', 200_000, 10, null), {
       ...unvalued,
       home: { ...unvalued.home, valueMaxCents: null },
     });
@@ -434,7 +451,7 @@ describe('modo seeker (sin vivienda publicada)', () => {
     await fixture.preferences.upsert(
       { userId: ME, homeId: null },
       'pref-me',
-      newSearchPreferences({ ...MY_PREFERENCES, municipalities: ['Madrid'] }),
+      newSearchPreferences({ municipalities: ['Madrid'] }),
     );
     fixture.candidates.candidates.push(
       candidate('madrid-1', 900_000, 10, null),
@@ -458,7 +475,7 @@ describe('modo seeker (sin vivienda publicada)', () => {
     await fixture.preferences.upsert(
       { userId: ME, homeId: null },
       'pref-me',
-      newSearchPreferences(MY_PREFERENCES),
+      newSearchPreferences({ municipalities: ['Leganés'] }),
     );
     fixture.candidates.candidates.push(
       candidate('a', 1, 3),
@@ -478,6 +495,49 @@ describe('modo seeker (sin vivienda publicada)', () => {
     expect([...first.items, ...second.items].every((item) => item.compensation === null)).toBe(
       true,
     );
+  });
+
+  it('Scenario: Buscador con precio - solo ve las viviendas dentro de su rango, sin las que no tienen valor', async () => {
+    const fixture = setup();
+    await fixture.preferences.upsert(
+      { userId: ME, homeId: null },
+      'pref-me',
+      newSearchPreferences(MY_PREFERENCES),
+    );
+    const unvalued = candidate('sin-valor', 200_000, 11);
+    fixture.candidates.candidates.push(
+      { ...unvalued, home: { ...unvalued.home, valueMinCents: null } },
+      candidate('cara', 230_001, 10),
+      candidate('limite', 230_000, 9),
+      candidate('barata', 149_999, 8),
+      candidate('minima', 150_000, 7),
+    );
+
+    const page = await fixture.discoverHomes(ME, { limit: 1 });
+    const next = await fixture.discoverHomes(ME, {
+      after: decodeCursor(page.nextCursor ?? '') ?? undefined,
+      limit: 1,
+    });
+
+    expect(ids(page)).toEqual(['limite']);
+    expect(ids(next)).toEqual(['minima']);
+    expect(next.nextCursor).toBeNull();
+  });
+
+  it('sin precio, un buscador también ve las viviendas sin valor', async () => {
+    const fixture = setup();
+    await fixture.preferences.upsert(
+      { userId: ME, homeId: null },
+      'pref-me',
+      newSearchPreferences({ municipalities: ['Leganés'] }),
+    );
+    const unvalued = candidate('sin-valor', 200_000, 11);
+    fixture.candidates.candidates.push({
+      ...unvalued,
+      home: { ...unvalued.home, valueMinCents: null },
+    });
+
+    expect(ids(await fixture.discoverHomes(ME, { limit: 20 }))).toEqual(['sin-valor']);
   });
 
   it('sin preferencias por defecto es un 422', async () => {

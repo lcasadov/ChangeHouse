@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  DEFAULT_VALUE_REFERENCE_PCT,
-  MAX_RADIUS_KM,
-  validateSearchPreferences,
-} from './search-preferences.js';
+import { MAX_RADIUS_KM, validateSearchPreferences } from './search-preferences.js';
 
-const BASE = { maxToPayCents: 30_000_00, minToReceiveCents: 0 };
+const BASE = { minPriceCents: 150_000_00, maxPriceCents: 300_000_00 };
 
 function fields(input: unknown): string[] {
   const result = validateSearchPreferences(input);
@@ -14,39 +10,36 @@ function fields(input: unknown): string[] {
 }
 
 describe('validateSearchPreferences', () => {
-  it('Scenario: Guardar preferencias - aplica el punto de referencia 50 si no se envía', () => {
-    const result = validateSearchPreferences({
-      ...BASE,
-      municipalities: ['Getafe'],
-      filters: { minBedrooms: 3 },
-    });
+  it('Scenario: Guardar preferencias - conserva la zona, los filtros y el rango de precio', () => {
+    const input = { ...BASE, municipalities: ['Getafe'], filters: { minBedrooms: 3 } };
 
-    expect(DEFAULT_VALUE_REFERENCE_PCT).toBe(50);
-    expect(result).toEqual({
-      success: true,
-      data: {
-        ...BASE,
-        municipalities: ['Getafe'],
-        filters: { minBedrooms: 3 },
-        valueReferencePct: 50,
-      },
-    });
+    expect(validateSearchPreferences(input)).toEqual({ success: true, data: input });
   });
 
-  it('acepta un punto con radio, recorta los municipios y respeta el punto de referencia enviado', () => {
+  it('acepta un punto con radio y recorta los municipios', () => {
     const result = validateSearchPreferences({
       ...BASE,
       center: { lat: 40.4, lng: -3.7 },
       radiusKm: MAX_RADIUS_KM,
       municipalities: ['  Alcobendas '],
-      valueReferencePct: 0,
     });
 
     expect(result.success && result.data).toMatchObject({
       radiusKm: 200,
       municipalities: ['Alcobendas'],
-      valueReferencePct: 0,
     });
+  });
+
+  it.each([
+    ['Sin precio', {}],
+    ['Solo un límite', { maxPriceCents: 300_000_00 }],
+    ['Solo un límite', { minPriceCents: 150_000_00 }],
+    ['Guardar preferencias', { minPriceCents: 200_000_00, maxPriceCents: 200_000_00 }],
+    ['Sin precio', { minPriceCents: 0 }],
+  ])('Scenario: %s - acepta los precios %j tal cual', (_scenario, prices) => {
+    const input = { municipalities: ['Getafe'], ...prices };
+
+    expect(validateSearchPreferences(input)).toEqual({ success: true, data: input });
   });
 
   it('acepta todos los filtros del contrato', () => {
@@ -65,16 +58,14 @@ describe('validateSearchPreferences', () => {
     ).toBe(true);
   });
 
-  it('Scenario: Punto de referencia fuera de rango - señala valueReferencePct', () => {
-    expect(fields({ ...BASE, municipalities: ['Getafe'], valueReferencePct: 120 })).toEqual([
-      'valueReferencePct',
-    ]);
-    expect(fields({ ...BASE, municipalities: ['Getafe'], valueReferencePct: -1 })).toEqual([
-      'valueReferencePct',
-    ]);
-    expect(fields({ ...BASE, municipalities: ['Getafe'], valueReferencePct: 50.5 })).toEqual([
-      'valueReferencePct',
-    ]);
+  it('Scenario: Rango de precio al revés - señala maxPriceCents', () => {
+    expect(
+      fields({
+        municipalities: ['Getafe'],
+        minPriceCents: 300_000_00,
+        maxPriceCents: 150_000_00,
+      }),
+    ).toEqual(['maxPriceCents']);
   });
 
   it.each([
@@ -95,10 +86,13 @@ describe('validateSearchPreferences', () => {
   });
 
   it.each([
-    [{ minToReceiveCents: 0 }, 'maxToPayCents'],
-    [{ maxToPayCents: 1 }, 'minToReceiveCents'],
-    [{ maxToPayCents: -1, minToReceiveCents: 0 }, 'maxToPayCents'],
-    [{ maxToPayCents: 1.5, minToReceiveCents: 0 }, 'maxToPayCents'],
+    [{ minPriceCents: -1 }, 'minPriceCents'],
+    [{ maxPriceCents: -1 }, 'maxPriceCents'],
+    [{ maxPriceCents: 1.5 }, 'maxPriceCents'],
+    [{ maxPriceCents: '300000' }, 'maxPriceCents'],
+    [{ maxToPayCents: 1 }, 'maxToPayCents'],
+    [{ minToReceiveCents: 1 }, 'minToReceiveCents'],
+    [{ valueReferencePct: 50 }, 'valueReferencePct'],
   ])('rechaza los importes %j señalando %s', (amounts, field) => {
     expect(fields({ municipalities: ['Getafe'], ...amounts })).toEqual([field]);
   });

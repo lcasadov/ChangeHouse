@@ -11,10 +11,9 @@ export interface SearchPreferences {
   /** Municipios tal y como los eligió el usuario (para mostrarlos), sin repetidos. */
   readonly municipalities: readonly string[];
   readonly filters: SearchFilters;
-  readonly maxToPayCents: number;
-  readonly minToReceiveCents: number;
-  /** Punto del rango de valor de sus viviendas que se usa para compensar: 0 = mínimo, 100 = máximo. */
-  readonly valueReferencePct: number;
+  /** Precio desde y hasta, incluidos; `null` = sin límite por ese lado. */
+  readonly minPriceCents: number | null;
+  readonly maxPriceCents: number | null;
 }
 
 /** Forma comparable de un municipio: sin tildes, sin mayúsculas y con los espacios colapsados. */
@@ -54,8 +53,7 @@ export function newSearchPreferences(input: SearchPreferencesInput): SearchPrefe
     radiusKm: input.radiusKm ?? null,
     municipalities,
     filters: input.filters ?? {},
-    maxToPayCents: input.maxToPayCents,
-    minToReceiveCents: input.minToReceiveCents,
-    valueReferencePct: input.valueReferencePct,
+    minPriceCents: input.minPriceCents ?? null,
+    maxPriceCents: input.maxPriceCents ?? null,
   };
 }

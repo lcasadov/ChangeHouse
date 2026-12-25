@@ -54,7 +54,7 @@ function SheetBody({ initial, includeZone, onSave, onSaved }: Readonly<BodyProps
   );
 }
 
-/** Hoja inferior con todos los filtros y la compensación: se abre con los valores actuales cada vez. */
+/** Hoja inferior con todos los filtros y el precio: se abre con los valores actuales cada vez. */
 export function PreferencesSheet({
   visible,
   title,
