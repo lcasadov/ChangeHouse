@@ -61,6 +61,8 @@ interface Build {
   finished: () => boolean;
   /** Comprueba el resultado y libera lo que ya no hace falta. */
   works: () => boolean;
+  /** Borra los sombreadores, se haya comprobado o no el resultado. */
+  release: () => void;
 }
 
 /** Pide compilar y enlazar el programa, en segundo plano si el navegador sabe hacerlo. */
@@ -82,8 +84,13 @@ function buildProgram(gl: WebGL2RenderingContext): Build {
   });
   gl.bindAttribLocation(program, 0, 'aPoint');
   gl.linkProgram(program);
+  // Repetirlo no hace nada: borrar un sombreador ya borrado se ignora
+  const release = () => {
+    for (const shader of shaders) gl.deleteShader(shader);
+  };
   return {
     program,
+    release,
     finished: () =>
       !parallel || Boolean(gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)),
     works() {
@@ -91,7 +98,7 @@ function buildProgram(gl: WebGL2RenderingContext): Build {
         shaders.every((shader) => shader && gl.getShaderParameter(shader, gl.COMPILE_STATUS)) &&
         Boolean(gl.getProgramParameter(program, gl.LINK_STATUS));
       // El programa enlazado ya no necesita los sombreadores
-      for (const shader of shaders) gl.deleteShader(shader);
+      release();
       if (!linked) gl.deleteProgram(program);
       return linked;
     },
@@ -247,6 +254,7 @@ export function createRenderer(
       }
       photos.clear();
       gl.deleteBuffer(triangles);
+      build.release();
       gl.deleteProgram(program);
     },
   };

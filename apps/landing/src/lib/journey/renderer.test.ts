@@ -86,6 +86,13 @@ describe('Dibujo del recorrido', () => {
     expect(gl.named('drawElements')).toHaveLength(0);
   });
 
+  it('si se retira con la compilación pendiente, también libera los sombreadores', () => {
+    const gl = fakeWebGl({ compiled: () => false });
+    createRenderer(gl.canvas, () => undefined)!.dispose();
+    expect(gl.named('deleteShader')).toHaveLength(2);
+    expect(gl.named('deleteProgram')).toHaveLength(1);
+  });
+
   it('dibuja las fotos de atrás adelante, cada una con su transparencia', () => {
     const { gl, renderer } = setup(['salon', 'chimenea']);
     renderer.draw(journeyShots(0.13, VIEW), VIEW, SCENE);
