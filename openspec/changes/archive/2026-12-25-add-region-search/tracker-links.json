@@ -39,42 +39,42 @@
       "key": "T1",
       "id": 523,
       "parent": 521,
-      "state": "in_progress",
+      "state": "done",
       "est": 3
     },
     {
       "key": "B1",
       "id": 524,
       "parent": 521,
-      "state": "in_progress",
+      "state": "done",
       "est": 5
     },
     {
       "key": "T2",
       "id": 525,
       "parent": 522,
-      "state": "in_progress",
+      "state": "done",
       "est": 2
     },
     {
       "key": "F1",
       "id": 526,
       "parent": 522,
-      "state": "in_progress",
+      "state": "done",
       "est": 5
     },
     {
       "key": "T3",
       "id": 527,
       "parent": 522,
-      "state": "in_progress",
+      "state": "done",
       "est": 1
     },
     {
       "key": "D1",
       "id": 528,
       "parent": 522,
-      "state": "in_progress",
+      "state": "done",
       "est": 4
     }
   ],

@@ -41,15 +41,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
-| add-region-search | 🟢 COMPLETO — sin archivar | 100 % | 6/6 | E · Lanzamiento |
 
 
-**Progreso global de los changes activos**: 6/6 (100 %)
+**Progreso global de los changes activos**: 0/0 (0 %)
 
 | estado | changes |
 |---|---|
-| 🟢 COMPLETO — sin archivar | 1 |
-| ✅ ARCHIVADO | 29 |
+| ✅ ARCHIVADO | 30 |
 
 ### Changes archivados
 
@@ -83,6 +81,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-12-24-harden-security-followups | 14/14 | 2026-12-24 |
 | 2026-12-25-add-landing-app-access | 2/2 | 2026-12-25 |
 | 2026-12-25-add-landing-photo-journey | 13/13 | 2026-12-25 |
+| 2026-12-25-add-region-search | 6/6 | 2026-12-25 |
 | 2026-12-25-replace-compensation-with-price-range | 4/4 | 2026-12-25 |
 
 <!-- catalogo:generado:fin -->
