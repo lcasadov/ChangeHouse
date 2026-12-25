@@ -1,0 +1,132 @@
+{
+  "tracker": "github-issues",
+  "change": "add-landing-photo-journey",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "landing",
+    "id": 18,
+    "reused": true
+  },
+  "related_epics": [],
+  "feature": {
+    "id": 474,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Presentación de la propuesta de valor",
+      "id": 475,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Recorrido fotográfico de la portada",
+      "id": 476,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Navegación accesible del recorrido",
+      "id": 477,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Control del movimiento y alternativas al recorrido",
+      "id": 478,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Fotografías del recorrido",
+      "id": 479,
+      "reused": false,
+      "prio": "P2"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 480,
+      "parent": 479,
+      "state": "done"
+    },
+    {
+      "key": "D1",
+      "id": 481,
+      "parent": 479,
+      "state": "done"
+    },
+    {
+      "key": "T2",
+      "id": 482,
+      "parent": 476,
+      "state": "done"
+    },
+    {
+      "key": "F1",
+      "id": 483,
+      "parent": 476,
+      "state": "done"
+    },
+    {
+      "key": "T3",
+      "id": 484,
+      "parent": 478,
+      "state": "done"
+    },
+    {
+      "key": "F2",
+      "id": 485,
+      "parent": 478,
+      "state": "done"
+    },
+    {
+      "key": "T4",
+      "id": 486,
+      "parent": 476,
+      "state": "done"
+    },
+    {
+      "key": "F3",
+      "id": 487,
+      "parent": 475,
+      "state": "done"
+    },
+    {
+      "key": "F4",
+      "id": 488,
+      "parent": 477,
+      "state": "done"
+    },
+    {
+      "key": "F5",
+      "id": 489,
+      "parent": 478,
+      "state": "done"
+    },
+    {
+      "key": "F6",
+      "id": 490,
+      "parent": 476,
+      "state": "done"
+    },
+    {
+      "key": "D2",
+      "id": 491,
+      "parent": 475,
+      "state": "done"
+    },
+    {
+      "key": "Q1",
+      "id": 492,
+      "parent": 478,
+      "state": "done"
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}

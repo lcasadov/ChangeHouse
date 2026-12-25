@@ -25,6 +25,7 @@
     "lan:env": "node scripts/lan-env.mjs",
     "admin:grant": "pnpm --filter @changehouse/api admin:grant",
     "media:generate": "node scripts/media/generate.mjs",
+    "media:journey": "node scripts/media/journey.mjs",
     "seed:demo": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {

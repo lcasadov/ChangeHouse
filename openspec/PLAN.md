@@ -38,12 +38,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
+| add-landing-photo-journey | 🟢 COMPLETO — sin archivar | 100 % | 13/13 | |
 
-
-**Progreso global de los changes activos**: 0/0 (0 %)
+**Progreso global de los changes activos**: 13/13 (100 %)
 
 | estado | changes |
 |---|---|
+| 🟢 COMPLETO — sin archivar | 1 |
 | ✅ ARCHIVADO | 26 |
 
 ### Changes archivados

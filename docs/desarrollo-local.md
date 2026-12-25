@@ -1,6 +1,7 @@
 # Desarrollo y pruebas en local
 
 Todo ChangeHouse corre en el PC, sin Google Cloud:
+
 - PostgreSQL con PostGIS y el almacenamiento de fotos simulado, en Docker;
 - los emuladores de Firebase (Auth y Firestore);
 - la API, la app y la landing.
@@ -25,6 +26,7 @@ pnpm dev             # en otra terminal: API (8080), app web (8081) y landing (4
 
 Abre la app en `http://localhost:8081`. Las direcciones del alta de viviendas son
 de prueba, sin Google. Escribe una de estas y elige la sugerencia:
+
 - en Madrid: «Malasaña», «Chamberí», «Retiro» o «Lavapiés»;
 - fuera de Madrid: «Alcalá» o «Getafe».
 
@@ -52,16 +54,16 @@ Si tus casas de prueba se crearon antes del 1 de noviembre de 2026, tienen los
 dibujos antiguos. Para ver las fotos nuevas, vuelve al estado inicial (al final
 de «Pruebas manuales») y repite la semilla.
 
-| Cuenta | Vivienda | Valor | ¿Te ha dado «me gusta»? |
-|---|---|---|---|
-| `yo@demo.changehouse.test` | Piso en Malasaña | 240.000 € | Es tu cuenta |
-| `lucia@demo.changehouse.test` | Ático en Chamberí | 260.000 € | Sí |
-| `marcos@demo.changehouse.test` | Adosado en Alcalá de Henares | 230.000 € | Sí |
-| `carmen@demo.changehouse.test` | Dúplex en Retiro | 250.000 € | Sí |
-| `javier@demo.changehouse.test` | Estudio en Lavapiés | 180.000 € | No |
-| `elena@demo.changehouse.test` | Chalet en Getafe | 300.000 € | No |
-| `pablo@demo.changehouse.test` | Bajo en Malasaña | 210.000 € | No |
-| `admin@demo.changehouse.test` | — (administrador) | — | — |
+| Cuenta                         | Vivienda                     | Valor     | ¿Te ha dado «me gusta»? |
+| ------------------------------ | ---------------------------- | --------- | ----------------------- |
+| `yo@demo.changehouse.test`     | Piso en Malasaña             | 240.000 € | Es tu cuenta            |
+| `lucia@demo.changehouse.test`  | Ático en Chamberí            | 260.000 € | Sí                      |
+| `marcos@demo.changehouse.test` | Adosado en Alcalá de Henares | 230.000 € | Sí                      |
+| `carmen@demo.changehouse.test` | Dúplex en Retiro             | 250.000 € | Sí                      |
+| `javier@demo.changehouse.test` | Estudio en Lavapiés          | 180.000 € | No                      |
+| `elena@demo.changehouse.test`  | Chalet en Getafe             | 300.000 € | No                      |
+| `pablo@demo.changehouse.test`  | Bajo en Malasaña             | 210.000 € | No                      |
+| `admin@demo.changehouse.test`  | — (administrador)            | —         | —                       |
 
 Todas buscan en Madrid, Alcalá de Henares y Getafe, y aceptan pagar hasta
 150.000 € de diferencia, así que todas se ven entre sí en Explorar.
@@ -125,25 +127,51 @@ modo incógnito, o el PC y el móvil.
    mejor es hacerlo con una cuenta nueva, no con las de prueba.
 
 Para volver al estado inicial:
+
 1. Para los emuladores.
 2. Ejecuta `docker compose down -v` y borra `.emulator-data/`.
 3. Ejecuta `pnpm infra:up` y `pnpm db:migrate`.
 4. Arranca los emuladores y ejecuta `pnpm seed:demo`.
 
-### Imágenes y vídeo de prueba
+### Imágenes de prueba
 
 Las fotos de las casas de prueba, las imágenes de ambiente de la app
-(`apps/mobile/assets/ambient/`) y las de la landing, con el vídeo de fondo del
-héroe (`apps/landing/public/media/`), salen de un mismo generador
-(`scripts/media/`). Son escenas dibujadas por código: deterministas y sin
-licencias de terceros.
+(`apps/mobile/assets/ambient/`) y las de las secciones de la landing
+(`apps/landing/public/media/`) salen de un mismo generador (`scripts/media/`).
+Son escenas dibujadas por código: deterministas y sin licencias de terceros.
 
 Están versionadas; solo hace falta regenerarlas al cambiar una escena:
 
 ```bash
-pnpm media:generate             # imágenes y vídeo (graba el vídeo con el Chromium de Playwright)
-pnpm media:generate --sin-video # solo las imágenes
+pnpm media:generate
 ```
+
+### Fotografías de la portada
+
+El recorrido de la portada usa cinco fotografías reales de Pexels, en
+`apps/landing/public/media/viaje/`. Su licencia
+(https://www.pexels.com/license/) permite el uso comercial sin atribución. Son
+imágenes de ejemplo y la portada lo avisa.
+
+| Fichero    | Qué se ve                     | Página de origen                       |
+| ---------- | ----------------------------- | -------------------------------------- |
+| `salon`    | Tu salón                      | https://www.pexels.com/photo/8134818/  |
+| `chimenea` | La chimenea junto al ventanal | https://www.pexels.com/photo/8134753/  |
+| `jardin`   | El jardín con piscina         | https://www.pexels.com/photo/8134849/  |
+| `enfrente` | La casa de enfrente           | https://www.pexels.com/photo/7587882/  |
+| `salon2`   | Su salón                      | https://www.pexels.com/photo/36710315/ |
+
+Cada una se sirve a 1600 y 1920 px. Los originales no se versionan. Para cambiar
+una foto, reúne en una carpeta los **cinco** originales (el comando los regenera
+todos) a 2400 px de ancho, con el nombre de la tabla y en `.jpg`, y ejecuta:
+
+```bash
+pnpm media:journey <carpeta de los originales>
+```
+
+El relieve de cada foto (qué está cerca y qué está lejos) se describe a mano en
+`apps/landing/src/lib/journey/photos.ts`: si cambias una foto, hay que rehacer
+el suyo.
 
 ### Hacerte admin
 
@@ -158,8 +186,7 @@ Cierra la app y vuelve a abrirla para ver la pestaña «Administración».
 ## Probar en tu móvil (misma Wi-Fi)
 
 La app usa el SDK de Firebase para JavaScript, así que funciona en **Expo Go**,
-que es gratis en App Store y Google Play. Expo Go debe ser compatible con el SDK
-58.
+que es gratis en App Store y Google Play. Expo Go debe ser compatible con el SDK 58.
 
 1. Apunta los `.env` a la IP del PC en la Wi-Fi:
 
@@ -193,6 +220,7 @@ Para volver a usar solo el PC: `pnpm lan:env --reset`, y reinicia igual.
   ```
 
   La red Wi-Fi debe estar marcada como **privada** en Windows.
+
 - Comprueba desde el navegador del móvil que la API responde: `http://<IP>:8080/v1/me`
   debe devolver un error 401 en JSON (sin sesión). Si no carga, el problema es la red o el cortafuegos.
 

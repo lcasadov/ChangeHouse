@@ -5,9 +5,9 @@ export const PAGES = ['/', '/aviso-legal', '/privacidad', '/cookies', '/terminos
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** Falla con el detalle de cada infracción de WCAG 2.2 AA que axe-core encuentre en la página. */
-export async function expectNoAxeViolations(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+/** Falla con el detalle de cada infracción de WCAG 2.2 AA que axe-core encuentre en la página o en una parte. */
+export async function expectNoAxeViolations(page: Page, part = 'html'): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).include(part).withTags(WCAG_TAGS).analyze();
   const summary = violations.map(
     (violation) =>
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(' | ')}`,

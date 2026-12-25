@@ -45,10 +45,19 @@ hay matches.
 fotos, degradado coral → rosa reservado a los momentos de match, microanimaciones
 con Reanimated (≤ 320 ms y respetando «reducir movimiento»).
 
-**Landing**: héroe con la animación de dos casas que se intercambian, la promesa
-«Cambia de casa sin vender primero», el formulario de lista de espera en la
-primera pantalla, «Cómo funciona» en tres pasos y una sección propia para las
-cadenas de tres.
+**Landing**: portada con un recorrido por fotografías reales, luminosas y
+modernas, que avanza con el desplazamiento: tu salón, el ventanal, el jardín, la
+casa de enfrente, su salón y la invitación a la lista de espera. La primera
+parada lleva la promesa «Cambia de casa sin vender primero» y el botón a la lista
+de espera. Siempre se puede detener el movimiento y saltar el recorrido; sin
+JavaScript, con ahorro de datos o en ventanas muy bajas queda la primera foto.
+Después, «Cómo funciona» en tres pasos y una sección propia para las cadenas de
+tres.
+
+**Texto sobre la portada**: cada texto, la cabecera y los controles descansan en
+una zona con `color.photoVeil` completo que se difumina **fuera** de la caja del
+texto. No se oscurece la foto entera ni se confía el contraste a un degradado o a
+la sombra del texto. El foco se dibuja en `color.textOnPhoto`.
 
 ## 1 · Fundamentos de diseño (tokens)
 
@@ -71,7 +80,7 @@ ilustraciones y elementos no textuales grandes.
 | `color.text` | Texto principal | `#3A3A3A` | `#E6E8EC` | 11,4:1 · 14,5:1 |
 | `color.textMuted` | Texto secundario | `#5A6672` | `#8A94A3` | 5,9:1 · 5,4:1 |
 | `color.textOnPrimary` | Texto sobre `primary` | `#FFFFFF` | `#121826` | 5,3:1 · 7,1:1 |
-| `color.textOnPhoto` | Texto sobre fotos, siempre con `photoScrim*` debajo | `#FFFFFF` | `#FFFFFF` | ≥ 4,5:1 sobre el tramo final del degradado, aun con una foto blanca |
+| `color.textOnPhoto` | Texto sobre fotos, siempre con `photoScrim*` o `photoVeil` completo debajo | `#FFFFFF` | `#FFFFFF` | ≥ 4,5:1 sobre el tramo final del degradado o sobre el velo, aun con una foto blanca |
 | `color.primary` | Acción principal, enlaces | `#C8323E` | `#FF7A84` | 5,3:1 · 7,1:1 |
 | `color.primaryPressed` | Estado activo | `#B42A35` | `#FF959D` | ≥ 4,5:1 |
 | `color.brand` | Logotipo e ilustración (no texto) | `#E8505B` | `#E8505B` | no textual |
@@ -87,7 +96,7 @@ ilustraciones y elementos no textuales grandes.
 | `color.compensationEven` | Píldora «Cambio justo» | `#1D4ED8` | `#3B82F6` | 6,7:1 · 4,8:1 |
 | `color.matchGradientStart` / `matchGradientEnd` | Degradado de los momentos de match (no textual) | `#E8505B` → `#F472B6` | `#E8505B` → `#F472B6` | no textual |
 | `color.photoScrimStart` / `photoScrimEnd` | Degradado inferior sobre fotos para texto blanco | `rgba(0,0,0,0)` → `rgba(0,0,0,0.72)` | ídem | texto blanco ≥ 4,5:1 sobre el tramo final |
-| `color.photoVeil` | Velo uniforme sobre fotografía o vídeo de fondo (héroe de la landing, bienvenida de la app) | `rgba(12,16,28,0.58)` | ídem | texto blanco ≥ 4,5:1 aun sobre un píxel blanco (4,6:1) |
+| `color.photoVeil` | Velo uniforme sobre fotografía de fondo (secciones de la landing y bienvenida de la app) y zona bajo cada texto de la portada | `rgba(12,16,28,0.58)` | ídem | texto blanco ≥ 4,5:1 aun sobre un píxel blanco (4,6:1) |
 | `color.overlay` | Velo de diálogos | `rgba(18,24,38,0.5)` | `rgba(0,0,0,0.6)` | — |
 
 Contrastes calculados con la fórmula de WCAG 2.2 sobre `color.bg` del tema
