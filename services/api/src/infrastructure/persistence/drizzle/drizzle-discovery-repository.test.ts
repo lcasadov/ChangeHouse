@@ -8,7 +8,7 @@ import type { Database } from './database.js';
 import { candidateQuerySql, DrizzleDiscoveryRepository } from './drizzle-discovery-repository.js';
 
 const dialect = new PgDialect();
-const AMOUNTS = { maxToPayCents: 0, minToReceiveCents: 0, valueReferencePct: 50 };
+const PRICES = { maxPriceCents: 230_000_00 };
 const ORIGIN: Home = {
   ...newDraft({
     id: '0199c1a2-0000-7000-8000-00000000e000',
@@ -28,7 +28,7 @@ const ORIGIN: Home = {
 function queryOf(overrides: Partial<CandidateQuery> = {}): CandidateQuery {
   return {
     viewerId: ORIGIN.ownerId,
-    preferences: newSearchPreferences({ ...AMOUNTS, municipalities: ['Leganés'] }),
+    preferences: newSearchPreferences({ ...PRICES, municipalities: ['Leganés'] }),
     includeVpp: true,
     origin: null,
     after: null,
@@ -71,7 +71,7 @@ describe('candidateQuerySql', () => {
 
   it('con un punto y un radio mide desde el punto público y en metros', () => {
     const preferences = newSearchPreferences({
-      ...AMOUNTS,
+      ...PRICES,
       center: { lat: 40.4, lng: -3.7 },
       radiusKm: 2.5,
     });
@@ -86,7 +86,7 @@ describe('candidateQuerySql', () => {
 
   it('aplica solo los filtros presentes, y los booleanos solo si están activados', () => {
     const preferences = newSearchPreferences({
-      ...AMOUNTS,
+      ...PRICES,
       municipalities: ['Leganés'],
       filters: { types: [], minUsefulM2: 70, garage: false, lift: true, exterior: true },
     });
@@ -153,9 +153,11 @@ describe('DrizzleDiscoveryRepository', () => {
   }
 
   it('convierte cada fila en una candidata, con la fecha truncada al milisegundo', async () => {
-    const terms = { max_to_pay_cents: 5, min_to_receive_cents: 1, value_reference_pct: 20 };
+    const prices = { has_preferences: true, min_price_cents: null, max_price_cents: 5 };
 
-    const [candidate] = await repositoryReturning([{ ...row, ...terms }]).findCandidates(queryOf());
+    const [candidate] = await repositoryReturning([{ ...row, ...prices }]).findCandidates(
+      queryOf(),
+    );
 
     expect(candidate).toMatchObject({
       home: {
@@ -166,16 +168,16 @@ describe('DrizzleDiscoveryRepository', () => {
           areaCenter: { lat: 40.31, lng: -3.71 },
         },
       },
-      ownerTerms: { maxToPayCents: 5, minToReceiveCents: 1, valueReferencePct: 20 },
+      ownerPrices: { minPriceCents: null, maxPriceCents: 5 },
     });
     expect(candidate?.publishedAt.getTime()).toBe(1_790_000_000_123);
   });
 
-  it('sin condiciones del dueño (modo seeker) no hay ownerTerms', async () => {
-    const empty = { max_to_pay_cents: null, min_to_receive_cents: null, value_reference_pct: null };
+  it('sin las preferencias del dueño (modo seeker) no hay ownerPrices', async () => {
+    const empty = { has_preferences: false, min_price_cents: null, max_price_cents: null };
 
     const [candidate] = await repositoryReturning([{ ...row, ...empty }]).findCandidates(queryOf());
 
-    expect(candidate?.ownerTerms).toBeNull();
+    expect(candidate?.ownerPrices).toBeNull();
   });
 });

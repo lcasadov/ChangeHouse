@@ -16,33 +16,24 @@ import {
 const BASE: Preferences = {
   municipalities: ['Getafe'],
   filters: {},
-  maxToPayCents: 3_000_000,
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
+  maxPriceCents: 30_000_000,
 };
 
 describe('fromApi', () => {
-  it('completa lo que la API omite: filtros vacíos y punto de referencia por defecto', () => {
-    const omitted = { municipalities: ['Madrid'], maxToPayCents: 1, minToReceiveCents: 2 };
-
-    // La API aplica el valor por defecto; si una respuesta lo omitiera, la app lo completa igual
-    expect(fromApi(omitted as Parameters<typeof fromApi>[0])).toEqual({
+  it('completa los filtros que la API omite y no inventa límites de precio', () => {
+    expect(fromApi({ municipalities: ['Madrid'] })).toEqual({
       municipalities: ['Madrid'],
       filters: {},
-      maxToPayCents: 1,
-      minToReceiveCents: 2,
-      valueReferencePct: 50,
     });
   });
 
-  it('conserva el centro, el radio y los filtros guardados', () => {
+  it('conserva el centro, el radio, los filtros y los precios guardados', () => {
     const saved = {
       center: { lat: 40.4, lng: -3.7 },
       radiusKm: 12,
       filters: { garage: true, minBedrooms: 3 },
-      maxToPayCents: 0,
-      minToReceiveCents: 5_000_000,
-      valueReferencePct: 80,
+      minPriceCents: 0,
+      maxPriceCents: 5_000_000,
     };
 
     expect(fromApi(saved)).toEqual({ ...saved, municipalities: [] });

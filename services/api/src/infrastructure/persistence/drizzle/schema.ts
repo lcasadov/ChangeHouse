@@ -261,9 +261,9 @@ export const searchPreferences = pgTable(
       .$type<SearchFilters>()
       .notNull()
       .default(sql`'{}'::jsonb`),
-    maxToPayCents: bigint('max_to_pay_cents', { mode: 'number' }).notNull(),
-    minToReceiveCents: bigint('min_to_receive_cents', { mode: 'number' }).notNull(),
-    valueReferencePct: smallint('value_reference_pct').notNull().default(50),
+    /** Precio desde y hasta, incluidos; nulo = sin límite por ese lado (RN-03). */
+    minPriceCents: bigint('min_price_cents', { mode: 'number' }),
+    maxPriceCents: bigint('max_price_cents', { mode: 'number' }),
   },
   (table) => [
     uniqueIndex('search_preferences_user_default_key')
@@ -284,10 +284,10 @@ export const searchPreferences = pgTable(
       'search_preferences_radius_range',
       sql`${table.radiusKm} IS NULL OR (${table.radiusKm} > 0 AND ${table.radiusKm} <= 200)`,
     ),
-    check('search_preferences_reference_range', sql`${table.valueReferencePct} BETWEEN 0 AND 100`),
     check(
-      'search_preferences_amounts_non_negative',
-      sql`${table.maxToPayCents} >= 0 AND ${table.minToReceiveCents} >= 0`,
+      'search_preferences_price_range',
+      sql`${table.minPriceCents} >= 0 AND ${table.maxPriceCents} >= 0
+          AND ${table.minPriceCents} <= ${table.maxPriceCents}`,
     ),
     // La zona de búsqueda: el punto con radio y los municipios
     index('search_preferences_center_idx').using('gist', table.center),

@@ -59,9 +59,10 @@ cambiar de casa. Segmentos prioritarios:
 
 - **Cadenas de tres**: aumentan mucho las posibilidades frente al intercambio
   directo, en el que los dos propietarios tienen que quererse mutuamente.
-- **Compatibilidad económica desde el principio**: solo se proponen
-  intercambios en los que cada parte puede asumir la diferencia de valor que
-  le toca.
+- **Compatibilidad de precio desde el principio**: solo se proponen
+  intercambios en los que cada parte recibe una casa dentro del precio que
+  busca, y cada tarjeta muestra la diferencia estimada. Sin precio no hay
+  límite: que la diferencia sea asumible lo decide cada persona.
 - **Acompañamiento hasta la firma**, no solo un tablón de anuncios.
 - **App móvil** con descubrimiento ágil de viviendas.
 
@@ -84,9 +85,9 @@ cambiar de casa. Segmentos prioritarios:
 | Funcionalidad | Qué hace | Para quién | Fase |
 |---|---|---|---|
 | Ficha de vivienda | Publicar una o varias viviendas con fotos, características, régimen (libre o VPP), cargas y un **rango de valor** declarado. El propietario elige mostrar la ubicación exacta o solo el barrio o zona; la dirección postal solo se revela tras el match | Propietario | MVP |
-| Preferencias | Zonas, filtros y **cuánto se está dispuesto a pagar o se quiere recibir** como diferencia | Propietario, buscador | MVP |
+| Preferencias | Zonas, filtros y **precio desde y hasta** de la casa que se busca, los dos opcionales | Propietario, buscador | MVP |
 | Descubrimiento | Tarjetas de viviendas compatibles: me gusta, descartar, ver detalle | Propietario, buscador | MVP |
-| Match directo y en cadena | Detecta interés recíproco entre 2 o 3 viviendas económicamente compatibles, notifica a todos y abre un chat de grupo | Propietario | MVP |
+| Match directo y en cadena | Detecta interés recíproco entre 2 o 3 viviendas de precio compatible, notifica a todos y abre un chat de grupo | Propietario | MVP |
 | Chat y notificaciones | Conversación en tiempo real entre participantes; avisos push y por email | Propietario | MVP |
 | Moderación y administración | Publicación inmediata con revisión de los anuncios denunciados, denuncias, métricas | Equipo ChangeHouse | MVP |
 | Landing y lista de espera | Web pública con la propuesta, guías y alta en lista de espera | Visitante | Fase 0 |
@@ -106,7 +107,7 @@ journey
       Publica su vivienda con fotos y rango de valor: 3: Propietario
       Espera la moderación: 2: Propietario
     section Descubrimiento
-      Define zonas y compensación aceptable: 4: Propietario
+      Define zonas y rango de precio: 4: Propietario
       Recorre tarjetas y marca las que le gustan: 5: Propietario
     section Match
       Recibe aviso de match directo o en cadena: 5: Propietario

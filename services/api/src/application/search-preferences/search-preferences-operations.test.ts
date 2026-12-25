@@ -20,9 +20,9 @@ const LOCATION = {
   areaName: 'Malasaña',
   areaCenter: { lat: 40.4265, lng: -3.7038 },
 };
-const AMOUNTS = { maxToPayCents: 30_000_00, minToReceiveCents: 0, valueReferencePct: 50 };
-const MADRID = { ...AMOUNTS, municipalities: ['Madrid'] };
-const VALENCIA = { ...AMOUNTS, municipalities: ['Valencia'], filters: { garage: true } };
+const PRICES = { minPriceCents: 150_000_00, maxPriceCents: 230_000_00 };
+const MADRID = { ...PRICES, municipalities: ['Madrid'] };
+const VALENCIA = { ...PRICES, municipalities: ['Valencia'], filters: { garage: true } };
 
 function setup() {
   const homes = new InMemoryHomeRepository();
@@ -47,31 +47,46 @@ function setup() {
 }
 
 describe('preferencias por defecto del usuario', () => {
-  it('Scenario: Guardar preferencias - se consultan tal cual con el punto de referencia 50', async () => {
+  it('Scenario: Guardar preferencias - se consultan tal cual con su rango de precio', async () => {
     const { putMySearchPreferences, getMySearchPreferences } = setup();
 
     await putMySearchPreferences(OWNER, {
       municipalities: ['Getafe'],
       filters: { minBedrooms: 3 },
-      maxToPayCents: 30_000_00,
-      minToReceiveCents: 0,
-      valueReferencePct: 50,
+      minPriceCents: 150_000_00,
+      maxPriceCents: 230_000_00,
     });
 
     expect(await getMySearchPreferences(OWNER)).toEqual({
       municipalities: ['Getafe'],
       filters: { minBedrooms: 3 },
-      maxToPayCents: 30_000_00,
-      minToReceiveCents: 0,
-      valueReferencePct: 50,
+      minPriceCents: 150_000_00,
+      maxPriceCents: 230_000_00,
     });
+  });
+
+  it('Scenario: Sin precio - sin límites, la respuesta no lleva ninguno de los dos', async () => {
+    const { putMySearchPreferences } = setup();
+
+    expect(await putMySearchPreferences(OWNER, { municipalities: ['Getafe'] })).toEqual({
+      municipalities: ['Getafe'],
+      filters: {},
+    });
+  });
+
+  it('Scenario: Solo un límite - la respuesta incluye el que se puso', async () => {
+    const { putMySearchPreferences } = setup();
+
+    expect(
+      await putMySearchPreferences(OWNER, { municipalities: ['Getafe'], minPriceCents: 0 }),
+    ).toEqual({ municipalities: ['Getafe'], filters: {}, minPriceCents: 0 });
   });
 
   it('la respuesta de un punto con radio incluye centro y radio', async () => {
     const { putMySearchPreferences } = setup();
 
     const saved = await putMySearchPreferences(OWNER, {
-      ...AMOUNTS,
+      ...PRICES,
       center: { lat: 40.4, lng: -3.7 },
       radiusKm: 12.5,
     });
@@ -81,14 +96,14 @@ describe('preferencias por defecto del usuario', () => {
       radiusKm: 12.5,
       municipalities: [],
       filters: {},
-      ...AMOUNTS,
+      ...PRICES,
     });
   });
 
   it('Scenario: Sin zona - no guarda nada y falla con la regla de negocio', async () => {
     const { putMySearchPreferences, preferences } = setup();
 
-    await expect(putMySearchPreferences(OWNER, AMOUNTS)).rejects.toThrow(
+    await expect(putMySearchPreferences(OWNER, PRICES)).rejects.toThrow(
       SearchPreferencesIncompleteError,
     );
     expect(preferences.rows).toHaveLength(0);
@@ -102,14 +117,14 @@ describe('preferencias por defecto del usuario', () => {
 
   it('guardar de nuevo reemplaza el documento entero, sin fusionar campos', async () => {
     const { putMySearchPreferences, getMySearchPreferences, preferences } = setup();
-    await putMySearchPreferences(OWNER, { ...VALENCIA, valueReferencePct: 20 });
+    await putMySearchPreferences(OWNER, { ...VALENCIA, maxPriceCents: 300_000_00 });
 
     await putMySearchPreferences(OWNER, MADRID);
 
     expect(await getMySearchPreferences(OWNER)).toEqual({
       municipalities: ['Madrid'],
       filters: {},
-      ...AMOUNTS,
+      ...PRICES,
     });
     expect(preferences.rows).toHaveLength(1);
   });
@@ -143,7 +158,7 @@ describe('preferencias de una vivienda', () => {
     await putMySearchPreferences(OWNER, {
       ...MADRID,
       filters: { lift: true },
-      valueReferencePct: 80,
+      maxPriceCents: 300_000_00,
     });
 
     await putHomeSearchPreferences(OWNER, HOME, VALENCIA);
@@ -151,14 +166,14 @@ describe('preferencias de una vivienda', () => {
     expect(await getHomeSearchPreferences(OWNER, HOME)).toEqual({
       municipalities: ['Valencia'],
       filters: { garage: true },
-      ...AMOUNTS,
+      ...PRICES,
     });
   });
 
   it('Scenario: Sin zona - las de una vivienda también exigen zona', async () => {
     const { putHomeSearchPreferences } = setup();
 
-    await expect(putHomeSearchPreferences(OWNER, HOME, AMOUNTS)).rejects.toThrow(
+    await expect(putHomeSearchPreferences(OWNER, HOME, PRICES)).rejects.toThrow(
       SearchPreferencesIncompleteError,
     );
   });
@@ -225,7 +240,7 @@ describe('preferencias de una vivienda', () => {
   it('la propiedad de la vivienda se comprueba antes que la zona: una ajena sin zona sigue siendo 404', async () => {
     const { putHomeSearchPreferences } = setup();
 
-    await expect(putHomeSearchPreferences(OWNER, FOREIGN_HOME, AMOUNTS)).rejects.toThrow(
+    await expect(putHomeSearchPreferences(OWNER, FOREIGN_HOME, PRICES)).rejects.toThrow(
       HomeNotFoundError,
     );
   });
@@ -245,7 +260,7 @@ describe('resolveEffectivePreferences', () => {
     const effective = await resolveEffectivePreferences(HOME);
 
     expect(effective?.scope).toBe('user');
-    expect(effective?.preferences).toMatchObject({ municipalities: ['Madrid'], ...AMOUNTS });
+    expect(effective?.preferences).toMatchObject({ municipalities: ['Madrid'], ...PRICES });
   });
 
   it('las preferencias de otro usuario nunca se aplican', async () => {

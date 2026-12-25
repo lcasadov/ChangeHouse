@@ -195,8 +195,6 @@ export const savedSearch = (person: Person, search: SearchSeed) =>
   call(person, 'PUT', '/me/search-preferences', {
     municipalities: search.municipalities,
     filters: { types: search.types },
-    maxToPayCents: 0,
-    minToReceiveCents: 0,
   });
 
 export const likeHome = (person: Person, fromHomeId: string, targetHomeId: string) =>

@@ -9,34 +9,37 @@ export interface Compensation {
   readonly amountCents: Money;
 }
 
-/** Rango de valor de una vivienda y el punto de ese rango con el que su propietario compensa (RN-03). */
+/** Rango de valor declarado de una vivienda; mínimo y máximo coinciden si tiene un único valor. */
 export interface ValuedRange {
   readonly valueMinCents: Money;
   readonly valueMaxCents: Money;
-  /** 0 = mínimo, 100 = máximo. */
-  readonly valueReferencePct: number;
 }
 
-/** Un lado del intercambio: la vivienda valorada y los límites de compensación de su propietario. */
-export interface ExchangeSide extends ValuedRange {
-  readonly maxToPayCents: Money;
-  readonly minToReceiveCents: Money;
+/** Precio que busca un propietario, con los límites incluidos; `null` = sin límite por ese lado. */
+export interface PriceRange {
+  readonly minPriceCents: Money | null;
+  readonly maxPriceCents: Money | null;
 }
+
+/** Un lado del intercambio: la vivienda valorada y el precio que busca su propietario. */
+export interface ExchangeSide extends ValuedRange, PriceRange {}
 
 const PERCENT = 100n;
-const HALF_PERCENT = 50n;
 /** Hasta este porcentaje del mayor de los dos valores, la diferencia se presenta como «Cambio justo». */
 const FAIR_EXCHANGE_PCT = 1n;
 
-/**
- * Valor de referencia de una vivienda: `min + pct · (max − min)`, en céntimos enteros con el medio
- * céntimo hacia arriba. Se calcula con enteros grandes para no perder precisión.
- */
-export function referenceValue(range: ValuedRange): Money {
-  const min = BigInt(range.valueMinCents);
-  const spread = BigInt(range.valueMaxCents) - min;
-  const offset = (spread * BigInt(range.valueReferencePct) + HALF_PERCENT) / PERCENT;
-  return Number(min + offset);
+/** Valor de una vivienda: el punto medio de su rango, en céntimos y con el medio céntimo hacia arriba. */
+export function referenceValue({ valueMinCents, valueMaxCents }: ValuedRange): Money {
+  return valueMinCents + Math.ceil((valueMaxCents - valueMinCents) / 2);
+}
+
+/** El valor de una vivienda entra en el precio que busca alguien (RN-03). */
+export function acceptsPrice(
+  { minPriceCents, maxPriceCents }: PriceRange,
+  valueCents: Money,
+): boolean {
+  if (minPriceCents !== null && valueCents < minPriceCents) return false;
+  return maxPriceCents === null || valueCents <= maxPriceCents;
 }
 
 /** Compensación del usuario: valor de la candidata menos el de la suya. Positiva, paga; negativa, recibe. */
@@ -55,16 +58,9 @@ export function classifyCompensation(mineCents: Money, theirsCents: Money): Comp
   return { kind: difference > 0 ? 'pay' : 'receive', amountCents };
 }
 
-/**
- * Aceptabilidad bilateral (RN-03): quien paga no supera su máximo a pagar y quien recibe obtiene al
- * menos su mínimo a recibir. Con el mismo valor no hay compensación y siempre es aceptable.
- */
+/** Aceptabilidad bilateral (RN-03): el valor de cada vivienda entra en el precio que busca el otro. */
 export function isAcceptable(mine: ExchangeSide, theirs: ExchangeSide): boolean {
-  const difference = compensationCents(referenceValue(mine), referenceValue(theirs));
-  if (difference === 0) return true;
-  const [payer, receiver] = difference > 0 ? [mine, theirs] : [theirs, mine];
-  const amount = Math.abs(difference);
-  return amount <= payer.maxToPayCents && amount >= receiver.minToReceiveCents;
+  return acceptsPrice(mine, referenceValue(theirs)) && acceptsPrice(theirs, referenceValue(mine));
 }
 
 /** La compensación del usuario si el intercambio es aceptable para los dos; si no, `null`. */

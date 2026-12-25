@@ -18,8 +18,8 @@ export const PROVINCES = Object.freeze({
 
 /** Límite diario de la API sin `LIKES_PER_DAY`. */
 export const LIKES_PER_DAY = 10;
-/** Diferencia que acepta pagar todo el mundo. */
-export const MAX_TO_PAY_EUROS = 150_000;
+/** Cuánto se aparta del valor de su casa el precio que busca cada persona. */
+const PRICE_MARGIN_EUROS = 150_000;
 
 const M = 'Madrid';
 const B = 'Barcelona';
@@ -525,11 +525,23 @@ export const EXCHANGES = Object.freeze([
 /** Municipios donde busca una persona. */
 export const municipalitiesOf = (person) => person.wants.flatMap((province) => PROVINCES[province]);
 
-/** Dos viviendas encajan si cada persona busca donde está la otra y la diferencia es asumible. */
+/** Precio desde y hasta que busca una persona, en euros. */
+export const priceRangeOf = ({ home }) => ({
+  min: Math.max(0, home.euros - PRICE_MARGIN_EUROS),
+  max: home.euros + PRICE_MARGIN_EUROS,
+});
+
+const accepts = (person, other) => {
+  const { min, max } = priceRangeOf(person);
+  return other.home.euros >= min && other.home.euros <= max;
+};
+
+/** Dos viviendas encajan si cada persona busca donde está la otra y a su precio. */
 export const compatible = (person, other) =>
   person.wants.includes(other.province) &&
   other.wants.includes(person.province) &&
-  Math.abs(person.home.euros - other.home.euros) <= MAX_TO_PAY_EUROS;
+  accepts(person, other) &&
+  accepts(other, person);
 
 /** «Me gusta» que se dan, en orden: los de las permutas y los que esperan respuesta de `yo`. */
 export const likesOf = () => [

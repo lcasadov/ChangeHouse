@@ -11,8 +11,8 @@ export interface FirstUseStepProps {
 }
 
 /**
- * Primer uso de «Explorar» (`docs/style-guide.md` §0): zona y compensación, lo único imprescindible,
- * antes de cualquier tarjeta. El resto de filtros se afinan después con un toque.
+ * Primer uso de «Explorar» (`docs/style-guide.md` §0): la zona, lo único imprescindible,
+ * antes de cualquier tarjeta, y el precio si se quiere limitar. El resto de filtros se afinan después con un toque.
  */
 export function FirstUseStep({ onSave }: Readonly<FirstUseStepProps>) {
   const { t } = useTranslation();

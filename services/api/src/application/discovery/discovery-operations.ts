@@ -1,8 +1,11 @@
 import type { Home } from '../../domain/home/home.js';
 import {
+  acceptsPrice,
   type Compensation,
   evaluateExchange,
   type ExchangeSide,
+  type PriceRange,
+  referenceValue,
 } from '../../domain/matching/compensation.js';
 import type { SearchPreferences } from '../../domain/search-preferences/search-preferences.js';
 import type { UserRepository } from '../account/user-repository.js';
@@ -24,7 +27,6 @@ import type {
   DiscoveryCandidate,
   DiscoveryPosition,
   DiscoveryRepository,
-  OwnerTerms,
 } from './discovery-repository.js';
 import { HomeIdRequiredError, SearchPreferencesRequiredError } from './errors.js';
 
@@ -57,7 +59,7 @@ export interface DiscoveryPage {
   nextCursor: string | null;
 }
 
-/** Candidatas que se piden en la fase 1 por cada tarjeta, cuando la economía puede descartarlas. */
+/** Candidatas que se piden en la fase 1 por cada tarjeta, cuando el precio puede descartarlas. */
 const OVERSAMPLING = 3;
 /**
  * Veces que se repite la fase 1 en una petición. Si se agotan sin llenar la página, se devuelve lo
@@ -119,22 +121,28 @@ async function preferencesFor(
 /** Un lado del intercambio; `null` si a la vivienda le falta el rango de valor. */
 function sideOf(
   home: Pick<PublicHome, 'valueMinCents' | 'valueMaxCents'>,
-  terms: OwnerTerms,
+  { minPriceCents, maxPriceCents }: PriceRange,
 ): ExchangeSide | null {
-  if (home.valueMinCents === null || home.valueMaxCents === null) return null;
-  return {
-    valueMinCents: home.valueMinCents,
-    valueMaxCents: home.valueMaxCents,
-    valueReferencePct: terms.valueReferencePct,
-    maxToPayCents: terms.maxToPayCents,
-    minToReceiveCents: terms.minToReceiveCents,
-  };
+  const { valueMinCents, valueMaxCents } = home;
+  if (valueMinCents === null || valueMaxCents === null) return null;
+  return { valueMinCents, valueMaxCents, minPriceCents, maxPriceCents };
 }
 
-/** Fase 2: la compatibilidad económica en los dos sentidos (RN-03); sin origen no hay economía. */
+const hasPriceLimit = ({ minPriceCents, maxPriceCents }: PriceRange) =>
+  minPriceCents !== null || maxPriceCents !== null;
+
+/** Sin vivienda propia solo cuenta mi precio; una candidata sin valor solo aparece si no lo he puesto. */
+function withinMyPrice({ preferences }: Search, { home }: DiscoveryCandidate): boolean {
+  const side = sideOf(home, preferences);
+  return side ? acceptsPrice(side, referenceValue(side)) : !hasPriceLimit(preferences);
+}
+
+/** Fase 2: el precio encaja en los dos sentidos (RN-03) o, sin vivienda propia, solo en el mío. */
 function matchOf(search: Search, candidate: DiscoveryCandidate): Match | null {
-  if (search.origin === null) return { candidate, compensation: null };
-  const theirs = candidate.ownerTerms && sideOf(candidate.home, candidate.ownerTerms);
+  if (search.origin === null) {
+    return withinMyPrice(search, candidate) ? { candidate, compensation: null } : null;
+  }
+  const theirs = candidate.ownerPrices && sideOf(candidate.home, candidate.ownerPrices);
   const compensation = search.mine && theirs ? evaluateExchange(search.mine, theirs) : null;
   return compensation ? { candidate, compensation } : null;
 }
@@ -172,7 +180,8 @@ async function scan(
   after: DiscoveryPosition | null,
   limit: number,
 ): Promise<Scan> {
-  const batchSize = search.origin === null ? limit + 1 : (limit + 1) * OVERSAMPLING;
+  const canDiscard = search.origin !== null || hasPriceLimit(search.preferences);
+  const batchSize = canDiscard ? (limit + 1) * OVERSAMPLING : limit + 1;
   const matches: Match[] = [];
   let last = after;
   let exhausted = false;
@@ -210,8 +219,8 @@ async function cardsOf(deps: DiscoveryDeps, page: readonly Match[]): Promise<Dis
 /**
  * Tarjetas de descubrimiento (RF-40, RF-44, RN-06, RN-11). Desde una vivienda propia publicada:
  * fase 1 en el almacén (zona, filtros, exclusiones y compatibilidad inversa) y fase 2 en el
- * dominio (economía en los dos sentidos). Sin vivienda publicada (`seeker`), solo la fase 1 con
- * las preferencias por defecto, sin compatibilidad inversa ni compensación.
+ * dominio (precio en los dos sentidos). Sin vivienda publicada (`seeker`), con las preferencias
+ * por defecto y su rango de precio, sin compatibilidad inversa ni compensación.
  */
 async function discoverHomes(
   deps: DiscoveryDeps,

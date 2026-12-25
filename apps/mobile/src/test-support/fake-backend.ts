@@ -74,13 +74,12 @@ function profileChangesOf(body: UpsertBody): Partial<Me> {
   return changes;
 }
 
-/** Una búsqueda ya guardada: Getafe, 30.000 € a pagar y nada que recibir; el punto medio del rango. */
+/** Una búsqueda ya guardada: Getafe, de 150.000 a 300.000 €. */
 export const DEFAULT_SEARCH_PREFERENCES: SearchPreferences = {
   municipalities: ['Getafe'],
   filters: {},
-  maxToPayCents: 3_000_000,
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
+  minPriceCents: 15_000_000,
+  maxPriceCents: 30_000_000,
 };
 
 /** Lo que la API exige verificar en el email: publicar una vivienda y dar me gusta. */

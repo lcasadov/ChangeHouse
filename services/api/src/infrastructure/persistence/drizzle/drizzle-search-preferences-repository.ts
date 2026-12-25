@@ -19,9 +19,8 @@ export function toPreferences(row: PreferencesRow): SearchPreferences {
     radiusKm: row.radiusKm,
     municipalities: row.municipalities,
     filters: row.filters,
-    maxToPayCents: row.maxToPayCents,
-    minToReceiveCents: row.minToReceiveCents,
-    valueReferencePct: row.valueReferencePct,
+    minPriceCents: row.minPriceCents,
+    maxPriceCents: row.maxPriceCents,
   };
 }
 
@@ -32,9 +31,8 @@ function columnsOf(preferences: SearchPreferences) {
     municipalities: [...preferences.municipalities],
     municipalitiesNormalized: normalizedMunicipalities(preferences),
     filters: preferences.filters,
-    maxToPayCents: preferences.maxToPayCents,
-    minToReceiveCents: preferences.minToReceiveCents,
-    valueReferencePct: preferences.valueReferencePct,
+    minPriceCents: preferences.minPriceCents,
+    maxPriceCents: preferences.maxPriceCents,
   };
 }
 

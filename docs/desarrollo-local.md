@@ -103,7 +103,8 @@ todas, `demo-1234`. El administrador es `admin@demo.changehouse.test`.
 
 Las que están «Sin «me gusta»» no lo han dado ni recibido: úsalas para probar a
 mano. Cada persona busca en todos los municipios de prueba de su provincia y de
-una a tres más, y acepta pagar hasta 150.000 € de diferencia. Dos personas solo se
+una a tres más, a un precio de hasta 150.000 € más o menos que
+el de su casa. Dos personas solo se
 ven si cada una busca en la provincia de la otra: `yo` busca en las cuatro. Quién
 busca dónde está en `scripts/demo/catalog.mjs` (`wants`).
 

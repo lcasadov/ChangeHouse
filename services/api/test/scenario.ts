@@ -17,10 +17,9 @@ export const POINTS = {
 
 export const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-export const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+export const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 
 export interface Person extends EmulatorUser {
   id: string;

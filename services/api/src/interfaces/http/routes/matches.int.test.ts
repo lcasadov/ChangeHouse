@@ -26,10 +26,9 @@ const POINTS = {
 
 const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 
 interface Participant {
   homeId: string;

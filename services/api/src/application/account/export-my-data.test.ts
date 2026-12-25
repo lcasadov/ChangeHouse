@@ -117,9 +117,8 @@ describe('exportMyData', () => {
       radiusKm: null,
       municipalities: ['Leganés'],
       filters: {},
-      maxToPayCents: 100,
-      minToReceiveCents: 0,
-      valueReferencePct: 50,
+      minPriceCents: null,
+      maxPriceCents: 100,
     };
     await preferences.upsert({ userId: 'u1', homeId: null }, 'pref-1', stored);
     await preferences.upsert({ userId: 'u1', homeId: 'h1' }, 'pref-2', stored);

@@ -191,11 +191,11 @@ deshabilitado, cargando y error. Para los que muestran datos: **vacío**.
 | `TextField` | Entrada de texto | Selección entre pocas opciones | `text`, `email`, `phone`, `number`, `money` | error junto al campo |
 | `Select` / `SegmentedControl` | 2–7 opciones (segmentado), más opciones (select) | — | — | — |
 | `Checkbox`, `Switch` | Booleano; `Switch` aplica al instante | — | — | — |
-| `MoneyRangeField` | Rango de valor y compensaciones (RF-12, RF-32) | Importes sueltos | — | valida mín ≤ máx |
+| `MoneyRangeField` | Rango de valor y de precio (RF-12, RF-32) | Importes sueltos | — | valida mín ≤ máx |
 | `AddressAutocomplete` | Dirección con Google Places | — | — | sin resultados, error de red |
 | `PhotoPicker` | Fotos de la vivienda (3–20) | — | — | subiendo con progreso, error por foto, mínimo no alcanzado |
 | `HomeCard` | Tarjeta de descubrimiento | Listados densos (usa `HomeListItem`) | `discover`, `compact` | cargando (esqueleto) |
-| `SwipeDeck` | Descubrimiento | — | — | **vacío** («no hay más viviendas compatibles»: sugiere ampliar zona o compensación), cargando, error |
+| `SwipeDeck` | Descubrimiento | — | — | **vacío** («no hay más viviendas compatibles»: sugiere ampliar zona o precio), cargando, error |
 | `MatchCard` | Match en la lista | — | `direct`, `chain` | pendiente de tu confirmación, retirado, caducado |
 | `CompensationSummary` | Quién paga a quién en un match | — | — | siempre con el aviso «estimación orientativa» |
 | `ChatThread`, `MessageBubble` | Chat del match | — | propio, ajeno, sistema | enviando, fallido con reintento |

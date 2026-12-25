@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  acceptsPrice,
   classifyCompensation,
   compensationCents,
   evaluateExchange,
@@ -13,58 +14,52 @@ import {
 const EUR = 100;
 const euros = (amount: number) => amount * EUR;
 
-/** Un lado del intercambio con valor fijo (mínimo = máximo) y los límites indicados. */
-function side(valueEuros: number, terms: Partial<ExchangeSide> = {}): ExchangeSide {
+/** Un lado del intercambio con valor fijo (mínimo = máximo), sin límites de precio salvo que se pidan. */
+function side(valueEuros: number, prices: Partial<ExchangeSide> = {}): ExchangeSide {
   return {
     valueMinCents: euros(valueEuros),
     valueMaxCents: euros(valueEuros),
-    valueReferencePct: 50,
-    maxToPayCents: 0,
-    minToReceiveCents: 0,
-    ...terms,
+    minPriceCents: null,
+    maxPriceCents: null,
+    ...prices,
   };
 }
 
 /** Importes realistas en céntimos: hasta 100 millones de euros. */
 const cents = fc.integer({ min: 0, max: 10_000_000_000 });
 const positiveCents = fc.integer({ min: 1, max: 10_000_000_000 });
-const pct = fc.integer({ min: 0, max: 100 });
+const limit = fc.option(cents, { nil: null });
 
 const range = fc
   .tuple(positiveCents, positiveCents)
   .map(([a, b]) => ({ valueMinCents: Math.min(a, b), valueMaxCents: Math.max(a, b) }));
 
 const exchangeSide: fc.Arbitrary<ExchangeSide> = fc
-  .record({ range, valueReferencePct: pct, maxToPayCents: cents, minToReceiveCents: cents })
-  .map(({ range: values, ...rest }) => ({ ...values, ...rest }));
+  .record({ range, minPriceCents: limit, maxPriceCents: limit })
+  .map(({ range: values, ...prices }) => ({ ...values, ...prices }));
 
 describe('referenceValue', () => {
-  it('es el punto del rango que elige el propietario: 50 es el punto medio', () => {
-    expect(
-      referenceValue({
-        valueMinCents: euros(180_000),
-        valueMaxCents: euros(220_000),
-        valueReferencePct: 50,
-      }),
-    ).toBe(euros(200_000));
+  it('es el punto medio del rango de valor', () => {
+    expect(referenceValue({ valueMinCents: euros(180_000), valueMaxCents: euros(220_000) })).toBe(
+      euros(200_000),
+    );
   });
 
-  it('0 es el mínimo y 100 el máximo', () => {
-    const values = { valueMinCents: euros(180_000), valueMaxCents: euros(220_000) };
-
-    expect(referenceValue({ ...values, valueReferencePct: 0 })).toBe(euros(180_000));
-    expect(referenceValue({ ...values, valueReferencePct: 100 })).toBe(euros(220_000));
+  it('con un único valor es ese valor', () => {
+    expect(referenceValue({ valueMinCents: euros(200_000), valueMaxCents: euros(200_000) })).toBe(
+      euros(200_000),
+    );
   });
 
-  it('se redondea al céntimo más cercano, con el medio céntimo hacia arriba', () => {
-    expect(referenceValue({ valueMinCents: 1, valueMaxCents: 2, valueReferencePct: 50 })).toBe(2);
-    expect(referenceValue({ valueMinCents: 1, valueMaxCents: 2, valueReferencePct: 49 })).toBe(1);
+  it('se redondea al céntimo, con el medio céntimo hacia arriba', () => {
+    expect(referenceValue({ valueMinCents: 1, valueMaxCents: 2 })).toBe(2);
+    expect(referenceValue({ valueMinCents: 1, valueMaxCents: 3 })).toBe(2);
   });
 
   it('propiedad: es un céntimo entero dentro del rango', () => {
     fc.assert(
-      fc.property(range, pct, (values, valueReferencePct) => {
-        const value = referenceValue({ ...values, valueReferencePct });
+      fc.property(range, (values) => {
+        const value = referenceValue(values);
 
         expect(Number.isSafeInteger(value)).toBe(true);
         expect(value).toBeGreaterThanOrEqual(values.valueMinCents);
@@ -72,15 +67,35 @@ describe('referenceValue', () => {
       }),
     );
   });
+});
 
-  it('propiedad: subir el punto de referencia nunca baja el valor', () => {
+describe('acceptsPrice', () => {
+  const BETWEEN = { minPriceCents: euros(150_000), maxPriceCents: euros(300_000) };
+
+  it.each([
+    ['por debajo del mínimo', euros(150_000) - 1, false],
+    ['igual al mínimo', euros(150_000), true],
+    ['dentro', euros(200_000), true],
+    ['igual al máximo', euros(300_000), true],
+    ['por encima del máximo', euros(300_000) + 1, false],
+  ])('desde 150.000 € hasta 300.000 €: un valor %s', (_name, value, accepted) => {
+    expect(acceptsPrice(BETWEEN, value)).toBe(accepted);
+  });
+
+  it('Scenario: Solo un límite - el lado sin indicar no limita', () => {
+    const upTo = { minPriceCents: null, maxPriceCents: euros(300_000) };
+    const from = { minPriceCents: euros(150_000), maxPriceCents: null };
+
+    expect(acceptsPrice(upTo, 1)).toBe(true);
+    expect(acceptsPrice(upTo, euros(300_001))).toBe(false);
+    expect(acceptsPrice(from, euros(9_000_000))).toBe(true);
+    expect(acceptsPrice(from, euros(149_999))).toBe(false);
+  });
+
+  it('Scenario: Todos los precios - sin límites acepta cualquier valor', () => {
     fc.assert(
-      fc.property(range, pct, pct, (values, a, b) => {
-        const [low, high] = a <= b ? [a, b] : [b, a];
-
-        expect(referenceValue({ ...values, valueReferencePct: low })).toBeLessThanOrEqual(
-          referenceValue({ ...values, valueReferencePct: high }),
-        );
+      fc.property(cents, (value) => {
+        expect(acceptsPrice({ minPriceCents: null, maxPriceCents: null }, value)).toBe(true);
       }),
     );
   });
@@ -162,53 +177,30 @@ describe('classifyCompensation', () => {
 });
 
 describe('isAcceptable (RN-03)', () => {
-  it('Scenario: Compatibles en ambos sentidos - pago 20.000 € con un máximo de 30.000 € a quien acepta recibir desde 0 €', () => {
-    const mine = side(200_000, { maxToPayCents: euros(30_000) });
-    const theirs = side(220_000, { minToReceiveCents: 0 });
+  it('Scenario: Compatibles en ambos sentidos - busco hasta 230.000 € una de 220.000 € cuyo dueño no pone precio', () => {
+    const mine = side(200_000, { maxPriceCents: euros(230_000) });
 
-    expect(isAcceptable(mine, theirs)).toBe(true);
+    expect(isAcceptable(mine, side(220_000))).toBe(true);
   });
 
-  it('Scenario: Compensación fuera de mis límites - una candidata que vale 60.000 € más con un máximo de 30.000 € no es aceptable', () => {
-    const mine = side(200_000, { maxToPayCents: euros(30_000) });
+  it('Scenario: Precio fuera de mi rango - una candidata de 260.000 € buscando hasta 230.000 € no es aceptable', () => {
+    const mine = side(200_000, { maxPriceCents: euros(230_000) });
 
     expect(isAcceptable(mine, side(260_000))).toBe(false);
   });
 
-  it('GIVEN mi máximo a pagar de 30.000 € WHEN la diferencia es de 30.001 € THEN no es aceptable', () => {
-    const mine = side(200_000, { maxToPayCents: euros(30_000) });
-
-    expect(isAcceptable(mine, side(230_001))).toBe(false);
-    expect(isAcceptable(mine, side(230_000))).toBe(true);
+  it('Scenario: Mi vivienda fuera de su rango - vale 200.000 € y su dueño busca desde 250.000 €', () => {
+    expect(isAcceptable(side(200_000), side(220_000, { minPriceCents: euros(250_000) }))).toBe(
+      false,
+    );
   });
 
-  it('quien recibe debe obtener al menos su mínimo a recibir', () => {
-    const mine = side(200_000, { maxToPayCents: euros(50_000) });
+  it('compara el punto medio del rango de valor de cada vivienda', () => {
+    const mine = side(200_000, { maxPriceCents: euros(240_000) });
+    const ranged = { ...side(220_000), valueMaxCents: euros(260_000) };
 
-    expect(isAcceptable(mine, side(220_000, { minToReceiveCents: euros(20_000) }))).toBe(true);
-    expect(isAcceptable(mine, side(220_000, { minToReceiveCents: euros(20_001) }))).toBe(false);
-  });
-
-  it('cuando yo recibo, aplica mi mínimo a recibir y el máximo a pagar del otro', () => {
-    const mine = side(250_000, { minToReceiveCents: euros(40_000) });
-
-    expect(isAcceptable(mine, side(200_000, { maxToPayCents: euros(50_000) }))).toBe(true);
-    expect(isAcceptable(mine, side(200_000, { maxToPayCents: euros(49_999) }))).toBe(false);
-    expect(isAcceptable(mine, side(215_000, { maxToPayCents: euros(50_000) }))).toBe(false);
-  });
-
-  it('con el mismo valor no hay compensación que limitar', () => {
-    const mine = side(200_000, { minToReceiveCents: euros(10_000) });
-
-    expect(isAcceptable(mine, side(200_000, { minToReceiveCents: euros(10_000) }))).toBe(true);
-  });
-
-  it('cada lado valora su vivienda con su propio punto de referencia', () => {
-    // La mía, al 100 % de 200.000–220.000; la otra, al 0 % de 220.000–260.000: no hay diferencia
-    const mine = { ...side(200_000), valueMaxCents: euros(220_000), valueReferencePct: 100 };
-    const theirs = { ...side(220_000), valueMaxCents: euros(260_000), valueReferencePct: 0 };
-
-    expect(evaluateExchange(mine, theirs)).toEqual({ kind: 'fair', amountCents: 0 });
+    expect(evaluateExchange(mine, ranged)).toEqual({ kind: 'pay', amountCents: euros(40_000) });
+    expect(isAcceptable({ ...mine, maxPriceCents: euros(239_999) }, ranged)).toBe(false);
   });
 
   it('propiedad: la aceptabilidad es la misma vista desde cualquiera de los dos lados', () => {
@@ -219,17 +211,16 @@ describe('isAcceptable (RN-03)', () => {
     );
   });
 
-  it('propiedad: si es aceptable, nadie paga más de su máximo ni recibe menos de su mínimo', () => {
+  it('propiedad: si es aceptable, nadie recibe una vivienda fuera de su rango de precio', () => {
     fc.assert(
       fc.property(exchangeSide, exchangeSide, (mine, theirs) => {
         fc.pre(isAcceptable(mine, theirs));
-        const difference = compensationCents(referenceValue(mine), referenceValue(theirs));
-        const [payer, receiver] = difference > 0 ? [mine, theirs] : [theirs, mine];
-        const amount = Math.abs(difference);
-
-        if (amount > 0) {
-          expect(amount).toBeLessThanOrEqual(payer.maxToPayCents);
-          expect(amount).toBeGreaterThanOrEqual(receiver.minToReceiveCents);
+        for (const [seeker, received] of [
+          [mine, theirs],
+          [theirs, mine],
+        ] as const) {
+          expect(referenceValue(received)).toBeGreaterThanOrEqual(seeker.minPriceCents ?? 0);
+          expect(referenceValue(received)).toBeLessThanOrEqual(seeker.maxPriceCents ?? Infinity);
         }
       }),
     );
@@ -238,7 +229,7 @@ describe('isAcceptable (RN-03)', () => {
 
 describe('evaluateExchange', () => {
   it('devuelve la compensación del usuario si es aceptable para los dos', () => {
-    const mine = side(200_000, { maxToPayCents: euros(30_000) });
+    const mine = side(200_000, { maxPriceCents: euros(230_000) });
 
     expect(evaluateExchange(mine, side(212_000))).toEqual({
       kind: 'pay',
@@ -247,7 +238,7 @@ describe('evaluateExchange', () => {
   });
 
   it('devuelve null si no es aceptable para alguno de los dos', () => {
-    const mine = side(200_000, { maxToPayCents: euros(30_000) });
+    const mine = side(200_000, { maxPriceCents: euros(230_000) });
 
     expect(evaluateExchange(mine, side(260_000))).toBeNull();
   });

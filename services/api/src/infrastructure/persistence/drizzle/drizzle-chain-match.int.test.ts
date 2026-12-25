@@ -77,13 +77,13 @@ async function home(
 /** Preferencias del usuario para todas sus viviendas. */
 async function preferences(
   userId: string,
-  terms: { maxToPay: number; minToReceive: number },
+  { min, max }: { min?: number; max?: number } = {},
 ): Promise<void> {
   await sql`INSERT INTO search_preferences
               (id, user_id, home_id, municipalities, municipalities_normalized,
-               max_to_pay_cents, min_to_receive_cents, value_reference_pct)
+               min_price_cents, max_price_cents)
             VALUES (${randomUUID()}, ${userId}, ${null}, ${['Madrid']}, ${['madrid']},
-                    ${euros(terms.maxToPay)}, ${euros(terms.minToReceive)}, 50)
+                    ${min === undefined ? null : euros(min)}, ${max === undefined ? null : euros(max)})
             ON CONFLICT DO NOTHING`;
 }
 
@@ -105,13 +105,13 @@ function operations(decisionUnits: DecisionUnitOfWork = units) {
  * A (Ana, 200.000 €), B (Beto, 210.000 €) y C (Carla, 230.000 €), con B → C y C → A ya dados: el me
  * gusta de A a B cierra la cadena. Ana paga 10.000 €, Beto 20.000 € y Carla recibe 30.000 €.
  */
-async function chain(carlaMinToReceive = 0) {
+async function chain(carla: { min?: number; max?: number } = {}) {
   const a = await home(ANA, 200_000);
   const b = await home(BETO, 210_000);
   const c = await home(CARLA, 230_000);
-  await preferences(ANA, { maxToPay: 50_000, minToReceive: 0 });
-  await preferences(BETO, { maxToPay: 50_000, minToReceive: 0 });
-  await preferences(CARLA, { maxToPay: 50_000, minToReceive: carlaMinToReceive });
+  await preferences(ANA, { max: 260_000 });
+  await preferences(BETO, { max: 260_000 });
+  await preferences(CARLA, { max: 260_000, ...carla });
   return { a, b, c };
 }
 
@@ -171,7 +171,7 @@ describe('DrizzleCycleCandidates con ciclos de tres', () => {
       status: 'published',
       valueMinCents: euros(230_000),
       valueMaxCents: euros(230_000),
-      terms: { maxToPayCents: euros(50_000), minToReceiveCents: 0, valueReferencePct: 50 },
+      prices: { minPriceCents: null, maxPriceCents: euros(260_000) },
     });
   });
 
@@ -273,10 +273,10 @@ describe('DrizzleCycleCandidates con ciclos de tres', () => {
         edges: generated.edges.filter(([from, to]) => !(from === 0 && to === 1)),
       }));
 
-    await preferences(ANA, { maxToPay: 30_000, minToReceive: 0 });
-    await preferences(BETO, { maxToPay: 30_000, minToReceive: 0 });
-    await preferences(CARLA, { maxToPay: 30_000, minToReceive: 0 });
-    await preferences(DANI, { maxToPay: 30_000, minToReceive: 0 });
+    await preferences(ANA, { min: 170_000, max: 230_000 });
+    await preferences(BETO, { min: 170_000, max: 230_000 });
+    await preferences(CARLA, { min: 170_000, max: 230_000 });
+    await preferences(DANI, { min: 170_000, max: 230_000 });
 
     await fc.assert(
       fc.asyncProperty(graph, async ({ owners, published, edges, values }) => {
@@ -420,7 +420,7 @@ describe('likeHome con PostgreSQL: match en cadena', () => {
   });
 
   it('Scenario: Un eslabón incompatible - si Carla no acepta recibir tan poco, no se crea el match', async () => {
-    const { a, b, c } = await chain(40_000);
+    const { a, b, c } = await chain({ min: 201_000 });
     await like(b, c);
     await like(c, a);
 
@@ -434,7 +434,7 @@ describe('likeHome con PostgreSQL: match en cadena', () => {
   it('Scenario: Nunca más de tres - el me gusta que cierra un ciclo de cuatro no crea ningún match', async () => {
     const { a, b, c } = await chain();
     const d = await home(DANI, 215_000);
-    await preferences(DANI, { maxToPay: 50_000, minToReceive: 0 });
+    await preferences(DANI, { max: 260_000 });
     await like(b, c);
     await like(c, d);
     await like(d, a);
@@ -462,10 +462,10 @@ describe('likeHome con PostgreSQL: match en cadena', () => {
     const a = await home(ANA, 200_000);
     const b = await home(BETO, 210_000);
     const c = await home(CARLA, 215_000);
-    await preferences(ANA, { maxToPay: 50_000, minToReceive: 0 });
-    // En el directo Beto recibiría 10.000 € y pide al menos 15.000 €; en la cadena paga 5.000 €
-    await preferences(BETO, { maxToPay: 5_000, minToReceive: 15_000 });
-    await preferences(CARLA, { maxToPay: 50_000, minToReceive: 0 });
+    await preferences(ANA, { max: 260_000 });
+    // En el directo Beto recibiría una de 200.000 € y busca desde 205.000 €; en la cadena, una de 215.000 €
+    await preferences(BETO, { min: 205_000 });
+    await preferences(CARLA, { max: 260_000 });
     await like(b, a);
     await like(b, c);
     await like(c, a);
@@ -601,7 +601,7 @@ describe('DrizzleCycleCandidates con propietarios suspendidos', () => {
   it('Scenario: Sus viviendas desaparecen - una cadena cuya tercera vivienda es de un suspendido no es candidata', async () => {
     const { a, b, c } = await chain();
     const d = await home(DANI, 230_000);
-    await preferences(DANI, { maxToPay: 50_000, minToReceive: 0 });
+    await preferences(DANI, { max: 260_000 });
     for (const z of [c, d]) {
       await like(b, z);
       await like(z, a);

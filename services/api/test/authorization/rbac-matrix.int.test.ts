@@ -54,7 +54,7 @@ const COMPLETE_HOME = {
   isPrimaryResidence: true,
 };
 
-const PREFERENCES = { municipalities: ['Madrid'], maxToPayCents: 30_000_00, minToReceiveCents: 0 };
+const PREFERENCES = { municipalities: ['Madrid'], maxPriceCents: 230_000_00 };
 
 /** Una petición válida por operación implementada: la matriz mide la autorización, no la validación. */
 const REQUESTS: Record<string, RequestTemplate> = {

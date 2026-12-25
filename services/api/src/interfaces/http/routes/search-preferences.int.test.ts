@@ -9,11 +9,11 @@ import { createApi } from '../../../bootstrap.js';
 const MALASANA = FIXTURE_PLACES[0]!;
 const ADDRESS = { placeId: MALASANA.placeId, formatted: MALASANA.formatted };
 const MISSING_ID = '0199c1a2-0000-7000-8000-000000000000';
-const MADRID = { municipalities: ['Madrid'], maxToPayCents: 20_000_00, minToReceiveCents: 0 };
+const MADRID = { municipalities: ['Madrid'], maxPriceCents: 220_000_00 };
 const VALENCIA = {
   municipalities: ['Valencia'],
-  maxToPayCents: 10_000_00,
-  minToReceiveCents: 500_00,
+  minPriceCents: 100_000_00,
+  maxPriceCents: 180_000_00,
 };
 
 const sql = openSql();
@@ -76,14 +76,14 @@ afterAll(async () => {
 
 describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens reales', () => {
   describe('preferencias por defecto del usuario', () => {
-    it('Scenario: Guardar preferencias - Getafe, 3 dormitorios, pagar hasta 30.000 € y recibir 0 € se consultan con el punto de referencia 50', async () => {
+    it('Scenario: Guardar preferencias - Getafe, 3 dormitorios y precio de 150.000 a 230.000 € se consultan tal cual', async () => {
       const user = await registered();
 
       const saved = await call(user, 'PUT', '/v1/me/search-preferences', {
         municipalities: ['Getafe'],
         filters: { minBedrooms: 3 },
-        maxToPayCents: 30_000_00,
-        minToReceiveCents: 0,
+        minPriceCents: 150_000_00,
+        maxPriceCents: 230_000_00,
       });
       const read = await call(user, 'GET', '/v1/me/search-preferences');
 
@@ -92,9 +92,8 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       expect(read.json()).toEqual({
         municipalities: ['Getafe'],
         filters: { minBedrooms: 3 },
-        maxToPayCents: 30_000_00,
-        minToReceiveCents: 0,
-        valueReferencePct: 50,
+        minPriceCents: 150_000_00,
+        maxPriceCents: 230_000_00,
       });
       expect(saved.json()).toEqual(read.json());
     });
@@ -113,9 +112,8 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
         center: { lat: 40.4, lng: -3.7 },
         radiusKm: 15,
         filters: { garage: true },
-        maxToPayCents: 1,
-        minToReceiveCents: 2,
-        valueReferencePct: 80,
+        minPriceCents: 1,
+        maxPriceCents: 2,
       });
 
       const first = await call(user, 'GET', '/v1/me/search-preferences');
@@ -125,9 +123,10 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       expect(first.json()).toMatchObject({
         center: { lat: 40.4, lng: -3.7 },
         radiusKm: 15,
-        valueReferencePct: 80,
+        minPriceCents: 1,
+        maxPriceCents: 2,
       });
-      expect(second.json()).toEqual({ ...MADRID, filters: {}, valueReferencePct: 50 });
+      expect(second.json()).toEqual({ ...MADRID, filters: {} });
       const rows = await sql`SELECT 1 FROM search_preferences`;
       expect(rows).toHaveLength(1);
     });
@@ -136,8 +135,7 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       const user = await registered();
 
       const response = await call(user, 'PUT', '/v1/me/search-preferences', {
-        maxToPayCents: 30_000_00,
-        minToReceiveCents: 0,
+        maxPriceCents: 230_000_00,
       });
 
       expect(response.statusCode).toBe(422);
@@ -145,17 +143,17 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       expect(await sql`SELECT 1 FROM search_preferences`).toHaveLength(0);
     });
 
-    it('Scenario: Punto de referencia fuera de rango - 400 que señala el campo y no guarda nada', async () => {
+    it('Scenario: Rango de precio al revés - 400 que señala el campo y no guarda nada', async () => {
       const user = await registered();
 
       const response = await call(user, 'PUT', '/v1/me/search-preferences', {
         ...MADRID,
-        valueReferencePct: 120,
+        minPriceCents: 220_000_01,
       });
 
       expect(response.statusCode).toBe(400);
       expect(response.json<{ errors: { field: string }[] }>().errors.map((e) => e.field)).toEqual([
-        'valueReferencePct',
+        'maxPriceCents',
       ]);
       expect(await sql`SELECT 1 FROM search_preferences`).toHaveLength(0);
     });
@@ -256,8 +254,7 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       const home = await createHome(user);
 
       const response = await call(user, 'PUT', `/v1/homes/${home}/search-preferences`, {
-        maxToPayCents: 0,
-        minToReceiveCents: 0,
+        maxPriceCents: 230_000_00,
       });
 
       expect(response.statusCode).toBe(422);

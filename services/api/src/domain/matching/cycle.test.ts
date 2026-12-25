@@ -2,9 +2,8 @@ import { HOME_STATUSES, type HomeStatus } from '@changehouse/shared';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { isAcceptable, referenceValue } from './compensation.js';
+import { isAcceptable, type PriceRange, referenceValue } from './compensation.js';
 import {
-  type CompensationTerms,
   type CycleHome,
   cycleKey,
   evaluateCycle,
@@ -16,17 +15,13 @@ import {
 const EUR = 100;
 const euros = (amount: number) => amount * EUR;
 
-const OPEN_TERMS: CompensationTerms = {
-  maxToPayCents: euros(1_000_000),
-  minToReceiveCents: 0,
-  valueReferencePct: 50,
-};
+const ANY_PRICE: PriceRange = { minPriceCents: null, maxPriceCents: null };
 
-/** Una vivienda publicada de valor fijo, con unos límites amplios salvo que se pidan otros. */
+/** Una vivienda publicada de valor fijo, sin límites de precio salvo que se pidan. */
 function cycleHome(
   homeId: string,
   valueEuros: number,
-  terms: Partial<CompensationTerms> = {},
+  prices: Partial<PriceRange> = {},
   overrides: Partial<CycleHome> = {},
 ): CycleHome {
   return {
@@ -35,7 +30,7 @@ function cycleHome(
     status: 'published',
     valueMinCents: euros(valueEuros),
     valueMaxCents: euros(valueEuros),
-    terms: { ...OPEN_TERMS, ...terms },
+    prices: { ...ANY_PRICE, ...prices },
     ...overrides,
   };
 }
@@ -48,15 +43,14 @@ function rotate<T>(items: readonly T[], by: number): T[] {
 
 const cents = fc.integer({ min: 0, max: 10_000_000_000 });
 const positiveCents = fc.integer({ min: 1, max: 10_000_000_000 });
-const pct = fc.integer({ min: 0, max: 100 });
+const limit = fc.option(cents, { nil: null });
 
-const termsArbitrary: fc.Arbitrary<CompensationTerms> = fc.record({
-  maxToPayCents: cents,
-  minToReceiveCents: cents,
-  valueReferencePct: pct,
+const pricesArbitrary: fc.Arbitrary<PriceRange> = fc.record({
+  minPriceCents: limit,
+  maxPriceCents: limit,
 });
 
-/** Un ciclo de 2 o 3 viviendas publicadas, distintas y con rango de valor y límites. */
+/** Un ciclo de 2 o 3 viviendas publicadas, distintas y con rango de valor y de precio. */
 const publishedCycle: fc.Arbitrary<CycleHome[]> = fc
   .integer({ min: MIN_CYCLE_LENGTH, max: MAX_CYCLE_LENGTH })
   .chain((length) =>
@@ -64,19 +58,19 @@ const publishedCycle: fc.Arbitrary<CycleHome[]> = fc
       fc.record({
         a: positiveCents,
         b: positiveCents,
-        terms: termsArbitrary,
+        prices: pricesArbitrary,
       }),
       { minLength: length, maxLength: length },
     ),
   )
   .map((rows) =>
-    rows.map(({ a, b, terms }, index) => ({
+    rows.map(({ a, b, prices }, index) => ({
       homeId: `home-${String(index)}`,
       ownerId: `owner-${String(index)}`,
       status: 'published' as const,
       valueMinCents: Math.min(a, b),
       valueMaxCents: Math.max(a, b),
-      terms,
+      prices,
     })),
   );
 
@@ -161,54 +155,55 @@ describe('evaluateCycle', () => {
     });
   });
 
-  it('Scenario: Me gusta recíproco compatible - con la diferencia dentro de los límites de los dos, se acepta', () => {
+  it('Scenario: Me gusta recíproco compatible - con el valor de cada una en el rango del otro, se acepta', () => {
     const result = evaluateCycle([
-      cycleHome('a', 200_000, { maxToPayCents: euros(30_000) }),
-      cycleHome('b', 220_000, { minToReceiveCents: euros(20_000) }),
+      cycleHome('a', 200_000, { maxPriceCents: euros(230_000) }),
+      cycleHome('b', 220_000, { minPriceCents: euros(200_000) }),
     ]);
 
     expect(result.accepted).toBe(true);
   });
 
-  it('Scenario: Me gusta recíproco incompatible - si el dueño de A no puede pagar la diferencia, se rechaza', () => {
+  it('Scenario: Me gusta recíproco incompatible - si B vale más que el precio máximo del dueño de A, se rechaza', () => {
     const result = evaluateCycle([
-      cycleHome('a', 200_000, { maxToPayCents: euros(10_000) }),
+      cycleHome('a', 200_000, { maxPriceCents: euros(210_000) }),
       cycleHome('b', 212_000),
     ]);
 
     expect(result).toEqual({ accepted: false, reason: 'incompatible' });
   });
 
-  it('se rechaza si quien recibe no obtiene su mínimo a recibir', () => {
+  it('se rechaza si una vivienda vale menos que el precio mínimo de quien la recibe', () => {
     const result = evaluateCycle([
       cycleHome('a', 200_000),
-      cycleHome('b', 212_000, { minToReceiveCents: euros(12_001) }),
+      cycleHome('b', 212_000, { minPriceCents: euros(200_001) }),
     ]);
 
     expect(result).toEqual({ accepted: false, reason: 'incompatible' });
   });
 
-  it('cada vivienda se valora con el punto de referencia de su propietario', () => {
-    // A al 100 % de 200.000–220.000 y B al 0 % de 220.000–260.000: valen lo mismo
+  it('cada vivienda se valora en el punto medio de su rango', () => {
     const result = evaluateCycle([
-      cycleHome(
-        'a',
-        200_000,
-        { valueReferencePct: 100, maxToPayCents: 0 },
-        { valueMaxCents: euros(220_000) },
-      ),
-      cycleHome(
-        'b',
-        220_000,
-        { valueReferencePct: 0, maxToPayCents: 0 },
-        { valueMaxCents: euros(260_000) },
-      ),
+      cycleHome('a', 200_000, {}, { valueMaxCents: euros(220_000) }),
+      cycleHome('b', 190_000, {}, { valueMaxCents: euros(230_000) }),
     ]);
 
     expect(result).toMatchObject({
       accepted: true,
       match: { participants: [{ compensationCents: 0 }, { compensationCents: 0 }] },
     });
+  });
+
+  it('Scenario: Un eslabón incompatible - si A vale menos que el precio mínimo del dueño de C, no hay cadena', () => {
+    const chain = (minPriceEuros: number) =>
+      evaluateCycle([
+        cycleHome('a', 200_000),
+        cycleHome('b', 210_000),
+        cycleHome('c', 230_000, { minPriceCents: euros(minPriceEuros) }),
+      ]);
+
+    expect(chain(200_000).accepted).toBe(true);
+    expect(chain(200_001)).toEqual({ accepted: false, reason: 'incompatible' });
   });
 
   it.each(['draft', 'in_review', 'paused', 'in_operation', 'closed'] as const)(
@@ -224,16 +219,16 @@ describe('evaluateCycle', () => {
   );
 
   it('sin preferencias efectivas o sin rango de valor no hay compensación posible y se rechaza', () => {
-    const withoutTerms = evaluateCycle([
+    const withoutPreferences = evaluateCycle([
       cycleHome('a', 200_000),
-      cycleHome('b', 200_000, {}, { terms: null }),
+      cycleHome('b', 200_000, {}, { prices: null }),
     ]);
     const withoutValue = evaluateCycle([
       cycleHome('a', 200_000, {}, { valueMinCents: null }),
       cycleHome('b', 200_000),
     ]);
 
-    expect(withoutTerms).toEqual({ accepted: false, reason: 'missing_terms' });
+    expect(withoutPreferences).toEqual({ accepted: false, reason: 'missing_terms' });
     expect(withoutValue).toEqual({ accepted: false, reason: 'missing_terms' });
   });
 
@@ -291,22 +286,21 @@ describe('evaluateCycle', () => {
     );
   });
 
-  it('propiedad: ningún match acepta pagos por encima del máximo ni cobros por debajo del mínimo', () => {
+  it('propiedad: en un match nadie recibe una vivienda fuera de su rango de precio', () => {
     fc.assert(
       fc.property(publishedCycle, (cycle) => {
         const result = evaluateCycle(cycle);
-        if (!result.accepted) return;
+        fc.pre(result.accepted);
 
-        for (const participant of result.match.participants) {
-          const terms = cycle.find((home) => home.homeId === participant.homeId)?.terms;
-          const amount = Math.abs(participant.compensationCents);
-          if (participant.compensationCents > 0) {
-            expect(amount).toBeLessThanOrEqual(terms?.maxToPayCents ?? -1);
-          }
-          if (participant.compensationCents < 0) {
-            expect(amount).toBeGreaterThanOrEqual(terms?.minToReceiveCents ?? Infinity);
-          }
-        }
+        cycle.forEach((home, index) => {
+          const received = cycle[(index + 1) % cycle.length];
+          const value = referenceValue({
+            valueMinCents: received?.valueMinCents ?? -1,
+            valueMaxCents: received?.valueMaxCents ?? -1,
+          });
+          expect(value).toBeGreaterThanOrEqual(home.prices?.minPriceCents ?? 0);
+          expect(value).toBeLessThanOrEqual(home.prices?.maxPriceCents ?? Infinity);
+        });
       }),
     );
   });
@@ -318,13 +312,12 @@ describe('evaluateCycle', () => {
         if (!result.accepted) return;
         const valueOf = (homeId: string) => {
           const home = cycle.find((candidate) => candidate.homeId === homeId);
-          if (!home?.terms || home.valueMinCents === null || home.valueMaxCents === null) {
+          if (!home || home.valueMinCents === null || home.valueMaxCents === null) {
             throw new Error('vivienda sin valorar en un ciclo aceptado');
           }
           return referenceValue({
             valueMinCents: home.valueMinCents,
             valueMaxCents: home.valueMaxCents,
-            valueReferencePct: home.terms.valueReferencePct,
           });
         };
 
@@ -362,15 +355,15 @@ describe('evaluateCycle', () => {
       fc.property(publishedCycle, (cycle) => {
         fc.pre(cycle.length === 2);
         const [first, second] = cycle;
-        if (!first?.terms || !second?.terms) return;
-        const side = (home: CycleHome, terms: CompensationTerms) => ({
+        if (!first?.prices || !second?.prices) return;
+        const side = (home: CycleHome, prices: PriceRange) => ({
           valueMinCents: home.valueMinCents ?? 0,
           valueMaxCents: home.valueMaxCents ?? 0,
-          ...terms,
+          ...prices,
         });
 
         expect(evaluateCycle(cycle).accepted).toBe(
-          isAcceptable(side(first, first.terms), side(second, second.terms)),
+          isAcceptable(side(first, first.prices), side(second, second.prices)),
         );
       }),
     );

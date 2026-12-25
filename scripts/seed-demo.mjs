@@ -28,9 +28,9 @@ import {
   FREE_PEOPLE,
   isDrawing,
   likesOf,
-  MAX_TO_PAY_EUROS,
   municipalitiesOf,
   PEOPLE,
+  priceRangeOf,
   PROVINCES,
 } from './demo/catalog.mjs';
 import { photoJpeg } from './media/pexels.mjs';
@@ -276,11 +276,12 @@ const people = {};
 for (const config of PEOPLE) {
   const person = await register(config.key, config.name);
   const homeId = await publishedHome(person, admin, config);
+  const price = priceRangeOf(config);
   await api(person, 'PUT', '/me/search-preferences', {
     municipalities: municipalitiesOf(config),
     filters: {},
-    maxToPayCents: MAX_TO_PAY_EUROS * 100,
-    minToReceiveCents: 0,
+    minPriceCents: price.min * 100,
+    maxPriceCents: price.max * 100,
   });
   people[config.key] = { person, homeId };
   log(`✓ ${config.name} (${config.province}): ${config.home.type} publicado`);

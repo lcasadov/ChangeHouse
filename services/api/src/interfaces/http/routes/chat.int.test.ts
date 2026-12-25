@@ -32,10 +32,9 @@ const POINTS = {
 } satisfies Record<string, GeoPoint>;
 const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 const ANA_PHONE = '+34600111222';
 const MESSAGE = '¿Te viene bien visitarla el sábado?';
 

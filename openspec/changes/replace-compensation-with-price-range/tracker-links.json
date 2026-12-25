@@ -1,0 +1,73 @@
+{
+  "tracker": "github-issues",
+  "change": "replace-compensation-with-price-range",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "search-preferences",
+    "id": 137,
+    "reused": true
+  },
+  "related_epics": [
+    {
+      "capability": "discovery",
+      "id": 150
+    },
+    {
+      "capability": "matching",
+      "id": 181
+    }
+  ],
+  "feature": {
+    "id": 512,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Viviendas compatibles en zona, características y precio",
+      "id": 513,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Búsqueda por zona y precio",
+      "id": 514,
+      "reused": false,
+      "prio": "P1"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 515,
+      "parent": 513,
+      "state": "in_progress",
+      "est": 3
+    },
+    {
+      "key": "B1",
+      "id": 516,
+      "parent": 513,
+      "state": "in_progress",
+      "est": 5
+    },
+    {
+      "key": "T2",
+      "id": 517,
+      "parent": 514,
+      "state": "in_progress",
+      "est": 2
+    },
+    {
+      "key": "F1",
+      "id": 518,
+      "parent": 514,
+      "state": "in_progress",
+      "est": 3
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}

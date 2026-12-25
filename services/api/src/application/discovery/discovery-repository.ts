@@ -1,4 +1,5 @@
 import type { Home } from '../../domain/home/home.js';
+import type { PriceRange } from '../../domain/matching/compensation.js';
 import type { SearchPreferences } from '../../domain/search-preferences/search-preferences.js';
 import type { PublicHome } from '../home/home-views.js';
 import type { ModerationCursor } from '../moderation/cursor.js';
@@ -25,19 +26,12 @@ export interface CandidateQuery {
   readonly limit: number;
 }
 
-/** Límites de compensación de las preferencias efectivas del dueño de la candidata (RN-03). */
-export interface OwnerTerms {
-  readonly maxToPayCents: number;
-  readonly minToReceiveCents: number;
-  readonly valueReferencePct: number;
-}
-
 /** Una vivienda candidata, de la publicada más recientemente a la más antigua. */
 export interface DiscoveryCandidate {
   readonly home: PublicHome;
   readonly publishedAt: Date;
-  /** Las condiciones de su dueño; solo cuando se busca desde una vivienda (`origin`). */
-  readonly ownerTerms: OwnerTerms | null;
+  /** El precio que busca su dueño (RN-03); solo cuando se busca desde una vivienda (`origin`). */
+  readonly ownerPrices: PriceRange | null;
 }
 
 /** Puerto de salida: la fase 1 del descubrimiento. */

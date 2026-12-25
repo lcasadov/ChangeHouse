@@ -25,22 +25,20 @@ const LOCATION = {
   areaName: 'Malasaña',
   areaCenter: { lat: 40.4265, lng: -3.7038 },
 };
-const AMOUNTS = { maxToPayCents: 30_000_00, minToReceiveCents: 0, valueReferencePct: 50 };
+const PRICES = { minPriceCents: 150_000_00, maxPriceCents: 230_000_00 };
 const id = (n: number) => `0199c1a2-0000-7000-8000-0000000005${String(n).padStart(2, '0')}`;
 
 let connection: DatabaseConnection;
 let repository: DrizzleSearchPreferencesRepository;
 
 const GETAFE: SearchPreferences = newSearchPreferences({
-  ...AMOUNTS,
+  ...PRICES,
   municipalities: ['Getafe', 'Alcalá de Henares'],
   filters: { types: ['piso'], minBedrooms: 3, garage: true },
 });
 const RADIUS: SearchPreferences = newSearchPreferences({
-  ...AMOUNTS,
   center: { lat: 39.4699, lng: -0.3763 },
   radiusKm: 12.5,
-  valueReferencePct: 80,
 });
 
 beforeAll(async () => {
@@ -93,7 +91,7 @@ describe('DrizzleSearchPreferencesRepository', () => {
     });
   });
 
-  it('guarda y recupera un punto con radio sin perder precisión', async () => {
+  it('guarda y recupera un punto con radio, sin límites de precio y sin perder precisión', async () => {
     await repository.upsert({ userId: OWNER, homeId: null }, id(1), RADIUS);
 
     const found = await repository.find({ userId: OWNER, homeId: null });

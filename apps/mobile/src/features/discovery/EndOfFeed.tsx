@@ -18,7 +18,7 @@ export function EndOfFeed({ onWidenZone, onAdjustCompensation }: Readonly<EndOfF
       description={t('discovery.end.description')}
       action={{ label: t('discovery.end.widenZone'), onPress: onWidenZone }}
       secondaryAction={{
-        label: t('discovery.end.adjustCompensation'),
+        label: t('discovery.end.adjustPrice'),
         onPress: onAdjustCompensation,
       }}
     />

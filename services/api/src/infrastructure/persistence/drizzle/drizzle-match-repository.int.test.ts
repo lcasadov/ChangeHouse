@@ -72,13 +72,13 @@ async function home(
 async function preferences(
   userId: string,
   homeId: string | null,
-  terms: { maxToPay: number; minToReceive: number; pct?: number },
+  { min, max }: { min?: number; max?: number } = {},
 ): Promise<void> {
   await sql`INSERT INTO search_preferences
               (id, user_id, home_id, municipalities, municipalities_normalized,
-               max_to_pay_cents, min_to_receive_cents, value_reference_pct)
+               min_price_cents, max_price_cents)
             VALUES (${randomUUID()}, ${userId}, ${homeId}, ${['Madrid']}, ${['madrid']},
-                    ${euros(terms.maxToPay)}, ${euros(terms.minToReceive)}, ${terms.pct ?? 50})
+                    ${min === undefined ? null : euros(min)}, ${max === undefined ? null : euros(max)})
             ON CONFLICT DO NOTHING`;
 }
 
@@ -133,10 +133,10 @@ describe('DrizzleCycleCandidates', () => {
   it('con la arista de vuelta devuelve el ciclo de dos en orden, con estado, valor y las preferencias efectivas de cada dueño', async () => {
     const mine = await home(ME, 200_000);
     const theirs = await home(OTHER, 212_000, 'paused');
-    await preferences(ME, null, { maxToPay: 30_000, minToReceive: 0, pct: 40 });
+    await preferences(ME, null, { max: 230_000 });
     // Las propias de la vivienda sustituyen a las del usuario
-    await preferences(OTHER, null, { maxToPay: 1, minToReceive: 1 });
-    await preferences(OTHER, theirs, { maxToPay: 0, minToReceive: 5_000, pct: 60 });
+    await preferences(OTHER, null, { min: 1, max: 1 });
+    await preferences(OTHER, theirs, { min: 150_000, max: 210_000 });
     await like(theirs, mine);
     await like(mine, theirs);
 
@@ -150,7 +150,7 @@ describe('DrizzleCycleCandidates', () => {
           status: 'published',
           valueMinCents: euros(200_000),
           valueMaxCents: euros(200_000),
-          terms: { maxToPayCents: euros(30_000), minToReceiveCents: 0, valueReferencePct: 40 },
+          prices: { minPriceCents: null, maxPriceCents: euros(230_000) },
         },
         {
           homeId: theirs,
@@ -158,13 +158,13 @@ describe('DrizzleCycleCandidates', () => {
           status: 'paused',
           valueMinCents: euros(212_000),
           valueMaxCents: euros(212_000),
-          terms: { maxToPayCents: 0, minToReceiveCents: euros(5_000), valueReferencePct: 60 },
+          prices: { minPriceCents: euros(150_000), maxPriceCents: euros(210_000) },
         },
       ],
     ]);
   });
 
-  it('sin la arista de vuelta no hay ciclo, y sin preferencias los límites quedan vacíos', async () => {
+  it('sin la arista de vuelta no hay ciclo, y sin preferencias no hay precios', async () => {
     const mine = await home(ME, 200_000);
     const theirs = await home(OTHER, 212_000);
     await like(mine, theirs);
@@ -173,7 +173,7 @@ describe('DrizzleCycleCandidates', () => {
 
     await like(theirs, mine);
     const [cycle] = await cycles.findCycles(mine, theirs);
-    expect(cycle?.map((member) => member.terms)).toEqual([null, null]);
+    expect(cycle?.map((member) => member.prices)).toEqual([null, null]);
   });
 });
 
@@ -181,8 +181,8 @@ describe('DrizzleMatchRepository', () => {
   async function pair(mineValue = 200_000, theirValue = 212_000) {
     const mine = await home(ME, mineValue);
     const theirs = await home(OTHER, theirValue);
-    await preferences(ME, null, { maxToPay: 30_000, minToReceive: 0 });
-    await preferences(OTHER, null, { maxToPay: 30_000, minToReceive: 0 });
+    await preferences(ME, null, { max: 230_000 });
+    await preferences(OTHER, null, { max: 230_000 });
     await like(mine, theirs);
     await like(theirs, mine);
     return { mine, theirs };
@@ -261,7 +261,7 @@ describe('DrizzleMatchRepository', () => {
       const newer = await pair();
       const foreignA = await home(OTHER, 200_000);
       const foreignB = await home(THIRD, 200_000);
-      await preferences(THIRD, null, { maxToPay: 30_000, minToReceive: 0 });
+      await preferences(THIRD, null, { max: 230_000 });
       await like(foreignA, foreignB);
       await like(foreignB, foreignA);
       const olderId = await savedMatch(older.mine, older.theirs, new Date('2026-10-18T10:00:00Z'));
@@ -355,8 +355,8 @@ describe('Scenario: Me gusta simultáneos - con PostgreSQL real', () => {
       const mine = await home(ME, 200_000);
       const theirs = await home(OTHER, 212_000);
       if (round === 0) {
-        await preferences(ME, null, { maxToPay: 30_000, minToReceive: 0 });
-        await preferences(OTHER, null, { maxToPay: 30_000, minToReceive: 0 });
+        await preferences(ME, null, { max: 230_000 });
+        await preferences(OTHER, null, { max: 230_000 });
       }
       const operations = decisionOperations({
         homes,
@@ -416,8 +416,8 @@ describe('DrizzleDecisionUnitOfWork', () => {
   it('si el trabajo falla tras crear el match, ni el match ni sus participantes quedan guardados', async () => {
     const mine = await home(ME, 200_000);
     const theirs = await home(OTHER, 200_000);
-    await preferences(ME, null, { maxToPay: 0, minToReceive: 0 });
-    await preferences(OTHER, null, { maxToPay: 0, minToReceive: 0 });
+    await preferences(ME, null, { min: 200_000, max: 200_000 });
+    await preferences(OTHER, null, { min: 200_000, max: 200_000 });
     await like(theirs, mine);
 
     const failing = units.run(async (store, matching) => {

@@ -23,14 +23,13 @@ const POINTS = {
   madrid: { lat: 40.4168, lng: -3.7038 },
 } satisfies Record<string, GeoPoint>;
 
-/** Lo que busco desde mi vivienda de Getafe: Leganés, pagando hasta 30.000 €. */
+/** Lo que busco desde mi vivienda de Getafe: Leganés, con un precio de hasta 230.000 €. */
 const SEARCH_LEGANES = {
   municipalities: ['Leganés'],
-  maxToPayCents: euros(30_000),
-  minToReceiveCents: 0,
+  maxPriceCents: euros(230_000),
 };
-/** Lo que busca el dueño de la vivienda de Leganés: Getafe, recibiendo desde 0 €. */
-const SEARCH_GETAFE = { municipalities: ['Getafe'], maxToPayCents: 0, minToReceiveCents: 0 };
+/** Lo que busca el dueño de la vivienda de Leganés: Getafe, a cualquier precio. */
+const SEARCH_GETAFE = { municipalities: ['Getafe'] };
 
 const sql = openSql();
 const config = testConfig();
@@ -211,7 +210,7 @@ describe.skipIf(!emulatorAvailable())('discoverHomes con tokens reales y Postgre
       expect(idsOf(page)).toEqual([compatible.home]);
     });
 
-    it('Scenario: Compensación fuera de mis límites - una candidata que vale 60.000 € más que la mía no aparece', async () => {
+    it('Scenario: Precio fuera de mi rango - con un precio de hasta 230.000 €, una candidata de 260.000 € no aparece', async () => {
       const { person } = await me();
       await leganesOwner(260_000);
 
@@ -322,7 +321,7 @@ describe.skipIf(!emulatorAvailable())('discoverHomes con tokens reales y Postgre
   describe('sin vivienda publicada', () => {
     it('Scenario: Buscador mirando - un seeker con preferencias en Madrid ve viviendas de Madrid sin compensación', async () => {
       const seeker = await registered();
-      await search(seeker, { municipalities: ['Madrid'], maxToPayCents: 0, minToReceiveCents: 0 });
+      await search(seeker, { municipalities: ['Madrid'] });
       const owner = await registered();
       const madrid = await publishedHome(owner, 'Madrid', POINTS.madrid, 900_000);
       await publishedHome(owner, 'Getafe', POINTS.getafe, 200_000);

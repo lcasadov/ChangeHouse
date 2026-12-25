@@ -12,6 +12,7 @@ import {
   likesOf,
   municipalitiesOf,
   PEOPLE,
+  priceRangeOf,
   PROVINCES,
 } from './demo/catalog.mjs';
 import { photoUrl } from './media/pexels.mjs';
@@ -73,6 +74,11 @@ test('todas tienen viviendas compatibles, también de otra provincia', () => {
       p.key,
     );
   }
+});
+
+test('cada persona busca a un precio de 150.000 € más o menos que el de su casa, sin bajar de 0', () => {
+  assert.deepEqual(priceRangeOf({ home: { euros: 200_000 } }), { min: 50_000, max: 350_000 });
+  assert.deepEqual(priceRangeOf({ home: { euros: 100_000 } }), { min: 0, max: 250_000 });
 });
 
 test('las permutas preparadas son compatibles y cruzan provincias', () => {

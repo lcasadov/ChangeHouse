@@ -237,7 +237,7 @@ está detrás **para** decidir si me interesa apuntarme
 **Como** usuario **quiero** indicar zonas, filtros y cuánto estoy dispuesto a pagar o quiero recibir **para** ver solo viviendas que encajan
 
 **Capacidad**: `search-preferences` — nueva
-**Alcance**: preferencias por defecto del usuario y, opcionalmente, propias de cada vivienda: zonas por municipio o radio, filtros, máximo a pagar y mínimo a recibir, y qué punto de mi rango de valor se usa para la compensación (RF-30 a RF-33, RN-03). Fecha de mudanza fuera (fase 2).
+**Alcance**: preferencias por defecto del usuario y, opcionalmente, propias de cada vivienda: zonas por municipio o radio, filtros y precio desde y hasta opcionales (RF-30 a RF-33, RN-03). Fecha de mudanza fuera (fase 2).
 **Dependencias**: perfil
 **Prioridad**: alta — sin preferencias no hay compatibilidad
 **Riesgos o dudas**: ninguno adicional
@@ -269,10 +269,10 @@ está detrás **para** decidir si me interesa apuntarme
 **Como** propietario **quiero** que, si al dueño de la vivienda que me gusta le gusta la mía y la diferencia de valor encaja para ambos, se cree un match **para** empezar a negociar la permuta
 
 **Capacidad**: `matching` — nueva
-**Alcance**: detección del ciclo de 2 al dar me gusta, compatibilidad económica (punto medio del rango), suma de compensaciones cero, sin duplicados ante likes concurrentes (RF-50, RN-02 a RN-04)
+**Alcance**: detección del ciclo de 2 al dar me gusta, compatibilidad de precio (punto medio del rango de valor), suma de compensaciones cero, sin duplicados ante likes concurrentes (RF-50, RN-02 a RN-04)
 **Dependencias**: acciones de descubrimiento
 **Prioridad**: alta — **mayor riesgo del producto**; valida el concepto
-**Riesgos o dudas**: el punto de referencia del rango lo elige cada usuario (decidido)
+**Riesgos o dudas**: el valor de una vivienda es el punto medio de su rango (decidido)
 
 ### [Matching > Cadena] Recibir un match en cadena de tres
 

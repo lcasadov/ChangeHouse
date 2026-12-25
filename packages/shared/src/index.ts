@@ -85,7 +85,6 @@ export {
   validateReportResolutionInput,
 } from './report.js';
 export {
-  DEFAULT_VALUE_REFERENCE_PCT,
   MAX_MUNICIPALITIES,
   MAX_MUNICIPALITY_LENGTH,
   MAX_RADIUS_KM,

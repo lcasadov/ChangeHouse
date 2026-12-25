@@ -14,7 +14,6 @@ import {
   withRadius,
 } from './preferences';
 import type { FormErrors, PreferencesForm } from './preferences-form';
-import { ValueReferenceControl } from './ValueReferenceControl';
 import { ZonePicker } from './ZonePicker';
 
 const RADIUS_OPTIONS_KM = [2, 5, 10, 25, 50, 100] as const;
@@ -28,7 +27,7 @@ export interface PreferencesFieldsProps {
   errors: FormErrors;
   /** `true` en el primer uso y en las preferencias de una vivienda; en «Explorar» la zona va en la barra. */
   includeZone: boolean;
-  /** `true` para mostrar también los filtros y el punto del rango (la hoja); el primer uso solo pide lo esencial. */
+  /** `true` para mostrar también los filtros (la hoja); el primer uso solo pide lo esencial. */
   full: boolean;
 }
 
@@ -61,8 +60,8 @@ function RoomsChoice({ label, value, onChange }: Readonly<RoomsProps>) {
 }
 
 /**
- * Los campos de las preferencias de búsqueda: zona, compensación en euros y, en la hoja completa,
- * radio, filtros y punto del rango. Los errores (del cliente o de la API) salen junto a su campo.
+ * Los campos de las preferencias de búsqueda: zona, precio desde y hasta y, en la hoja completa,
+ * radio y filtros. Los errores (del cliente o de la API) salen junto a su campo.
  */
 export function PreferencesFields({
   form,
@@ -106,34 +105,32 @@ export function PreferencesFields({
         />
       ) : null}
       <View style={{ gap: theme.space[3] }}>
-        {full ? <Text variant="heading">{t('search.sheet.compensation')}</Text> : null}
-        <AmountField
-          label={t('search.form.maxToPay')}
-          hint={t('search.form.maxToPayHint')}
-          value={form.maxToPay}
-          onChange={(maxToPay) => {
-            onChange({ ...form, maxToPay });
-          }}
-          error={message('maxToPay')}
-        />
-        <AmountField
-          label={t('search.form.minToReceive')}
-          hint={t('search.form.minToReceiveHint')}
-          value={form.minToReceive}
-          onChange={(minToReceive) => {
-            onChange({ ...form, minToReceive });
-          }}
-          error={message('minToReceive')}
-        />
-        {full ? (
-          <ValueReferenceControl
-            value={draft.valueReferencePct}
-            onChange={(valueReferencePct) => {
-              setDraft({ ...draft, valueReferencePct });
-            }}
-            error={message('valueReferencePct')}
-          />
-        ) : null}
+        {full ? <Text variant="heading">{t('search.sheet.price')}</Text> : null}
+        <View style={{ flexDirection: 'row', gap: theme.space[3] }}>
+          <View style={{ flex: 1 }}>
+            <AmountField
+              label={t('search.form.minPrice')}
+              value={form.minPrice}
+              onChange={(minPrice) => {
+                onChange({ ...form, minPrice });
+              }}
+              error={message('minPrice')}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AmountField
+              label={t('search.form.maxPrice')}
+              value={form.maxPrice}
+              onChange={(maxPrice) => {
+                onChange({ ...form, maxPrice });
+              }}
+              error={message('maxPrice') ?? message('priceRange')}
+            />
+          </View>
+        </View>
+        <Text variant="caption" tone="textMuted">
+          {t('search.form.priceHint')}
+        </Text>
       </View>
       {full ? (
         <View style={{ gap: theme.space[3] }}>

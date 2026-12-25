@@ -54,7 +54,7 @@ const DETAILS = {
   isPrimaryResidence: true,
   features: { exterior: false },
 };
-const AMOUNTS = { maxToPayCents: euros(30_000), minToReceiveCents: 0, valueReferencePct: 50 };
+const PRICES = { minPriceCents: euros(150_000), maxPriceCents: euros(300_000) };
 
 let connection: DatabaseConnection;
 let homes: DrizzleHomeRepository;
@@ -97,7 +97,7 @@ async function prefer(
   await preferences.upsert(
     { userId, homeId: forHome },
     crypto.randomUUID(),
-    newSearchPreferences({ ...AMOUNTS, ...input }),
+    newSearchPreferences({ ...PRICES, ...input }),
   );
 }
 
@@ -109,7 +109,7 @@ async function myHome(changes: Partial<Home> = {}): Promise<Home> {
 function query(origin: Home | null, overrides: Partial<CandidateQuery> = {}): CandidateQuery {
   return {
     viewerId: ME,
-    preferences: newSearchPreferences({ ...AMOUNTS, municipalities: ['Leganés'] }),
+    preferences: newSearchPreferences({ ...PRICES, municipalities: ['Leganés'] }),
     includeVpp: false,
     origin,
     after: null,
@@ -158,7 +158,7 @@ afterAll(async () => {
 });
 
 describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () => {
-  it('Scenario: Compatibles en ambos sentidos - una vivienda en Leganés cuyo dueño busca en Getafe aparece con sus condiciones', async () => {
+  it('Scenario: Compatibles en ambos sentidos - una vivienda en Leganés cuyo dueño busca en Getafe aparece con el precio que busca su dueño', async () => {
     const mine = await myHome();
     const candidate = await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes), {
       valueMinCents: euros(220_000),
@@ -166,9 +166,8 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
     });
     await prefer(OWNER_A, {
       municipalities: ['Getafe'],
-      maxToPayCents: euros(5_000),
-      minToReceiveCents: euros(1_000),
-      valueReferencePct: 20,
+      minPriceCents: euros(190_000),
+      maxPriceCents: euros(210_000),
     });
 
     const [first, ...rest] = await repository.findCandidates(query(mine));
@@ -201,10 +200,9 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
         },
       },
       publishedAt: candidate.publishedAt,
-      ownerTerms: {
-        maxToPayCents: euros(5_000),
-        minToReceiveCents: euros(1_000),
-        valueReferencePct: 20,
+      ownerPrices: {
+        minPriceCents: euros(190_000),
+        maxPriceCents: euros(210_000),
       },
     });
   });
@@ -234,12 +232,12 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
     await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
     await published(homeId(2), OWNER_A, placeIn('Leganés', POINTS.leganes));
     await prefer(OWNER_A, { municipalities: ['Valencia'] });
-    await prefer(OWNER_A, { municipalities: ['Getafe'], maxToPayCents: 7 }, homeId(2));
+    await prefer(OWNER_A, { municipalities: ['Getafe'], maxPriceCents: euros(170_000) }, homeId(2));
 
     const candidates = await repository.findCandidates(query(mine));
 
     expect(candidates.map((candidate) => candidate.home.id)).toEqual([homeId(2)]);
-    expect(candidates[0]?.ownerTerms?.maxToPayCents).toBe(7);
+    expect(candidates[0]?.ownerPrices?.maxPriceCents).toBe(euros(170_000));
   });
 
   it('una candidata cuyo dueño no tiene preferencias no es compatible desde una vivienda', async () => {
@@ -301,7 +299,7 @@ describe('DrizzleDiscoveryRepository: lo que busco', () => {
     await published(homeId(2), OWNER_A, location, { locationVisibility: 'exact' });
     const center = { lat: 40.4238, lng: -3.7038 };
 
-    const preferences = newSearchPreferences({ ...AMOUNTS, center, radiusKm: 2 });
+    const preferences = newSearchPreferences({ ...PRICES, center, radiusKm: 2 });
 
     expect(await found(query(null, { preferences }))).toEqual([homeId(2)]);
   });
@@ -322,7 +320,7 @@ describe('DrizzleDiscoveryRepository: lo que busco', () => {
       hasLift: false,
       ...matching,
     });
-    const preferences = newSearchPreferences({ ...AMOUNTS, municipalities: ['Leganés'], filters });
+    const preferences = newSearchPreferences({ ...PRICES, municipalities: ['Leganés'], filters });
 
     expect(await found(query(null, { preferences }))).toEqual([homeId(2)]);
   });
@@ -331,7 +329,7 @@ describe('DrizzleDiscoveryRepository: lo que busco', () => {
     await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes), { garage: true });
     await published(homeId(2), OWNER_A, placeIn('Leganés', POINTS.leganes), { garage: false });
     const preferences = newSearchPreferences({
-      ...AMOUNTS,
+      ...PRICES,
       municipalities: ['Leganés'],
       filters: { garage: false, lift: false, exterior: false },
     });
@@ -364,7 +362,7 @@ describe('DrizzleDiscoveryRepository: exclusiones', () => {
       await prefer(OWNER_B, { municipalities: ['Getafe'] });
       const theirSearch = query(null, {
         viewerId: OWNER_A,
-        preferences: newSearchPreferences({ ...AMOUNTS, municipalities: ['Getafe'] }),
+        preferences: newSearchPreferences({ ...PRICES, municipalities: ['Getafe'] }),
       });
       expect(await found(query(mine))).toEqual([homeId(2), theirs.id]);
       expect(await found(theirSearch)).toEqual([mine.id]);
@@ -493,7 +491,7 @@ describe('DrizzleDiscoveryRepository: rendimiento (RNF-20)', () => {
     // Cada dueño busca en tres municipios y la mitad, además, en un radio de 30 km
     await sql`
       INSERT INTO search_preferences (id, user_id, center, radius_km, municipalities,
-                                      municipalities_normalized, max_to_pay_cents, min_to_receive_cents)
+                                      municipalities_normalized, min_price_cents, max_price_cents)
       SELECT gen_random_uuid(),
              ('0199c1a2-0000-7000-9000-' || lpad(to_hex(g), 12, '0'))::uuid,
              CASE WHEN g % 2 = 0
@@ -501,7 +499,7 @@ describe('DrizzleDiscoveryRepository: rendimiento (RNF-20)', () => {
              CASE WHEN g % 2 = 0 THEN 30 END,
              ARRAY['Municipio ' || (g % 20), 'Municipio ' || ((g + 7) % 20), 'Municipio ' || ((g + 13) % 20)],
              ARRAY['municipio ' || (g % 20), 'municipio ' || ((g + 7) % 20), 'municipio ' || ((g + 13) % 20)],
-             3000000, 0
+             15000000, 30000000
       FROM generate_series(1, ${OWNERS}) AS g`;
     await sql`ANALYZE users`;
     await sql`ANALYZE homes`;
@@ -509,7 +507,7 @@ describe('DrizzleDiscoveryRepository: rendimiento (RNF-20)', () => {
     const mine = await published(MY_HOME, ME, placeIn('Municipio 3', { lat: 40.4, lng: -3.7 }));
     const page = query(mine, {
       preferences: newSearchPreferences({
-        ...AMOUNTS,
+        ...PRICES,
         municipalities: ['Municipio 5', 'Municipio 11'],
         filters: { minBedrooms: 2 },
       }),

@@ -294,15 +294,15 @@ describe('DrizzleDecisionStore.lockPair', () => {
 });
 
 describe('DrizzleCycleCandidates', () => {
-  const member = (id: string, terms: boolean) => ({
+  const member = (id: string, preferences: boolean) => ({
     id,
     owner_id: `owner-${id}`,
     status: 'published',
     value_min_cents: 100,
     value_max_cents: 200,
-    max_to_pay_cents: terms ? 50 : null,
-    min_to_receive_cents: terms ? 0 : null,
-    value_reference_pct: terms ? 50 : null,
+    has_preferences: preferences,
+    min_price_cents: null,
+    max_price_cents: preferences ? 50 : null,
   });
   const backEdge = [{ one: 1 }];
 
@@ -313,18 +313,14 @@ describe('DrizzleCycleCandidates', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('con la arista de vuelta devuelve el ciclo en orden, con o sin límites', async () => {
+  it('con la arista de vuelta devuelve el ciclo en orden, con el precio de quien tiene preferencias', async () => {
     const { db } = sequenceDb([backEdge, [member('b', false), member('a', true)]]);
 
     const [cycle] = await new DrizzleCycleCandidates(db).findCycles('a', 'b');
 
     expect(cycle?.map((home) => home.homeId)).toEqual(['a', 'b']);
-    expect(cycle?.[0]?.terms).toEqual({
-      maxToPayCents: 50,
-      minToReceiveCents: 0,
-      valueReferencePct: 50,
-    });
-    expect(cycle?.[1]?.terms).toBeNull();
+    expect(cycle?.[0]?.prices).toEqual({ minPriceCents: null, maxPriceCents: 50 });
+    expect(cycle?.[1]?.prices).toBeNull();
   });
 
   it('si una de las viviendas ya no existe, no hay ciclo', async () => {
