@@ -18,8 +18,11 @@ const BEDROOM_STEPS = [1, 2, 3, 4] as const;
 
 export type FlagFilter = 'garage' | 'lift' | 'exterior';
 
-/** Lo que se quita de la zona: un municipio concreto o el punto con su radio. */
-export type ZoneRef = { kind: 'municipality'; name: string } | { kind: 'center' };
+/** Una parte de la zona: una comunidad o una provincia enteras, un municipio o el punto con su radio. */
+export type ZoneRef =
+  | { kind: 'region' | 'province'; code: string }
+  | { kind: 'municipality'; name: string }
+  | { kind: 'center' };
 
 /** Lo que devuelve la API, con los filtros omitidos completados; un precio omitido es que no hay límite. */
 export function fromApi(saved: SearchPreferences): Preferences {
@@ -27,6 +30,7 @@ export function fromApi(saved: SearchPreferences): Preferences {
     ...(saved.center ? { center: saved.center } : {}),
     ...(saved.radiusKm === undefined ? {} : { radiusKm: saved.radiusKm }),
     municipalities: saved.municipalities ?? [],
+    ...(saved.provinces?.length ? { provinces: saved.provinces } : {}),
     filters: saved.filters ?? {},
   };
   return withPrices(preferences, saved);
@@ -47,10 +51,14 @@ export function withPrices(preferences: Preferences, limits: PriceLimits): Prefe
   };
 }
 
-/** Hay al menos un municipio o un punto con radio: sin zona la API responde 422. */
+/** Hay al menos una provincia, un municipio o un punto con radio: sin zona la API responde 422. */
 export function hasZone(preferences: Preferences): boolean {
-  const municipalities = preferences.municipalities ?? [];
-  return municipalities.length > 0 || (!!preferences.center && !!preferences.radiusKm);
+  const { municipalities = [], provinces = [] } = preferences;
+  return (
+    municipalities.length > 0 ||
+    provinces.length > 0 ||
+    (!!preferences.center && !!preferences.radiusKm)
+  );
 }
 
 /** Minúsculas y sin tildes: «Alcalá» y «alcala» son el mismo municipio. */
@@ -60,9 +68,11 @@ const normalize = (text: string) =>
     .replaceAll(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
+export const sameName = (a: string, b: string): boolean => normalize(a) === normalize(b);
+
 export function addMunicipality(preferences: Preferences, name: string): Preferences {
   const current = preferences.municipalities ?? [];
-  const known = current.some((existing) => normalize(existing) === normalize(name));
+  const known = current.some((existing) => sameName(existing, name));
   if (known || current.length >= MAX_MUNICIPALITIES) return preferences;
   return { ...preferences, municipalities: [...current, name] };
 }
@@ -84,14 +94,6 @@ export function withCenter(
 
 export function withRadius(preferences: Preferences, radiusKm: number): Preferences {
   return { ...preferences, radiusKm };
-}
-
-export function removeZone(preferences: Preferences, zone: ZoneRef): Preferences {
-  if (zone.kind === 'municipality') return removeMunicipality(preferences, zone.name);
-  const rest = { ...preferences };
-  delete rest.center;
-  delete rest.radiusKm;
-  return rest;
 }
 
 /** Cambia los filtros; los vacíos desaparecen del documento en lugar de viajar como `undefined`. */

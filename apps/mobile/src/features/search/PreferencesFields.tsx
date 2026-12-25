@@ -1,9 +1,10 @@
 import { HOME_TYPES } from '@changehouse/shared';
 import { useTheme } from '@changehouse/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Checkbox, Chip, ChoiceChips, type ChoiceOption, Text, TextField } from '../../ui';
+import { Button, Checkbox, Chip, ChoiceChips, type ChoiceOption, Text, TextField } from '../../ui';
 import { AmountField } from './AmountField';
 import {
   type FlagFilter,
@@ -14,6 +15,7 @@ import {
   withRadius,
 } from './preferences';
 import type { FormErrors, PreferencesForm } from './preferences-form';
+import { RegionBrowser } from './RegionBrowser';
 import { ZonePicker } from './ZonePicker';
 
 const RADIUS_OPTIONS_KM = [2, 5, 10, 25, 50, 100] as const;
@@ -59,6 +61,41 @@ function RoomsChoice({ label, value, onChange }: Readonly<RoomsProps>) {
   );
 }
 
+interface ZoneFieldsProps {
+  draft: Preferences;
+  onChange: (next: Preferences) => void;
+  error: string | undefined;
+}
+
+/** La barra de zona y, si se pide, el recorrido por comunidades. */
+function ZoneFields({ draft, onChange, error }: Readonly<ZoneFieldsProps>) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const [browsing, setBrowsing] = useState(false);
+  return (
+    <View style={{ gap: theme.space[3] }}>
+      <ZonePicker preferences={draft} onChange={onChange} error={error} />
+      {browsing ? (
+        <RegionBrowser
+          preferences={draft}
+          onChange={onChange}
+          onDone={() => {
+            setBrowsing(false);
+          }}
+        />
+      ) : (
+        <Button
+          variant="secondary"
+          label={t('search.regions.open')}
+          onPress={() => {
+            setBrowsing(true);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
 /**
  * Los campos de las preferencias de búsqueda: zona, precio desde y hasta y, en la hoja completa,
  * radio y filtros. Los errores (del cliente o de la API) salen junto a su campo.
@@ -87,8 +124,8 @@ export function PreferencesFields({
   return (
     <View style={{ gap: theme.space[4] }}>
       {includeZone ? (
-        <ZonePicker
-          preferences={draft}
+        <ZoneFields
+          draft={draft}
           onChange={setDraft}
           error={errors.zone ? t('search.zone.required') : undefined}
         />

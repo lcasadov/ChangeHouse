@@ -10,7 +10,7 @@ import { LoadingView } from '../session/LoadingView';
 import { SectionPlaceholder } from '../shell/SectionPlaceholder';
 import { FilterChips } from './FilterChips';
 import { FirstUseStep } from './FirstUseStep';
-import type { Preferences } from './preferences';
+import { hasZone, type Preferences } from './preferences';
 import { PreferencesSheet } from './PreferencesSheet';
 import { useAutosavedPreferences } from './use-autosaved-preferences';
 import { useMyPreferences, useSaveMyPreferences } from './use-search-preferences';
@@ -61,11 +61,7 @@ function SearchHome({ saved, onPreferencesRequired }: Readonly<SearchHomeProps>)
         <ZonePicker
           preferences={preferences}
           onChange={change}
-          error={
-            (preferences.municipalities ?? []).length === 0 && !preferences.center
-              ? t('search.zone.required')
-              : undefined
-          }
+          error={hasZone(preferences) ? undefined : t('search.zone.required')}
         />
         <FilterChips
           preferences={preferences}
@@ -100,7 +96,7 @@ function SearchHome({ saved, onPreferencesRequired }: Readonly<SearchHomeProps>)
   );
 }
 
-/** «Explorar»: el primer uso pide zona y compensación; después, la búsqueda en un toque. */
+/** «Explorar»: el primer uso pide la zona; después, la búsqueda en un toque. */
 export function ExploreScreen() {
   const { t } = useTranslation();
   const me = useMe();

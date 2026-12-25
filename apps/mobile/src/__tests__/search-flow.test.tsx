@@ -160,6 +160,113 @@ describe('Primer uso', () => {
   });
 });
 
+describe('Comunidad, provincia y municipio', () => {
+  const removes = (name: string) => button(s.zone.remove.replace('{{name}}', name));
+  const zoneOf = (backend: FakeBackend) => {
+    const { municipalities, provinces } = backend.searchPreferences.mine ?? {};
+    return { municipalities, provinces };
+  };
+
+  it('Scenario: Comunidad entera - «Comunitat Valenciana» y «Toda la comunidad» incluye sus tres provincias', async () => {
+    const backend = await openExplore();
+    await screen.findByText(es.discovery.end.title);
+
+    await fireEvent.press(button(s.chips.region));
+    await fireEvent.press(button('Comunitat Valenciana'));
+    await fireEvent.press(button(s.regions.wholeRegion));
+
+    expect(removes('Comunitat Valenciana')).toBeTruthy();
+    // Con la zona elegida, el recorrido se recoge y deja ver las tarjetas
+    expect(screen.queryByText(s.regions.chooseRegion)).toBeNull();
+    await waitFor(() => {
+      expect(zoneOf(backend)).toEqual({
+        municipalities: ['Getafe'],
+        provinces: ['03', '12', '46'],
+      });
+    }, SAVE_TIMEOUT);
+  });
+
+  it('Scenario: Una provincia - en el primer uso basta con la provincia de Málaga', async () => {
+    const backend = await openExplore({ preferences: null });
+    await screen.findByRole('header', { name: s.firstUse.title });
+
+    await fireEvent.press(button(s.regions.open));
+    await fireEvent.press(button('Andalucía'));
+    await fireEvent.press(button('Málaga'));
+    await fireEvent.press(button(s.regions.wholeProvince));
+    expect(removes('Provincia de Málaga')).toBeTruthy();
+    await fireEvent.press(button(s.firstUse.action));
+
+    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
+    expect(backend.requestsTo(...PUT_MINE)[0]?.body).toEqual({
+      municipalities: [],
+      provinces: ['29'],
+      filters: {},
+    });
+  });
+
+  it('Scenario: Un municipio - de toda la provincia de Valencia a solo Torrent', async () => {
+    const backend = await openExplore({
+      preferences: { ...GETAFE, municipalities: [], provinces: ['46'] },
+    });
+    await screen.findByText(es.discovery.end.title);
+    expect(screen.queryByText(s.zone.required)).toBeNull();
+
+    await fireEvent.press(button(s.chips.region));
+    await fireEvent.press(button('Comunitat Valenciana'));
+    await fireEvent.press(button('Valencia'));
+    await fireEvent.press(button('Torrent'));
+
+    expect(button('Torrent').props.accessibilityState).toMatchObject({ selected: true });
+    expect(removes('Torrent')).toBeTruthy();
+    await waitFor(() => {
+      expect(zoneOf(backend)).toEqual({ municipalities: ['Torrent'], provinces: undefined });
+    }, SAVE_TIMEOUT);
+  });
+
+  it('una comunidad de una sola provincia pasa directa a sus municipios, y se puede volver', async () => {
+    await openExplore();
+    await screen.findByText(es.discovery.end.title);
+    await fireEvent.press(button(s.chips.region));
+
+    await fireEvent.press(button('Comunidad de Madrid'));
+    expect(button('Getafe').props.accessibilityState).toMatchObject({ selected: true });
+    expect(button(s.regions.wholeRegion)).toBeTruthy();
+
+    await fireEvent.press(button(s.regions.back));
+    expect(screen.getByText(s.regions.chooseRegion)).toBeTruthy();
+    expect(button('Andalucía')).toBeTruthy();
+  });
+
+  it('desde una provincia se vuelve a su comunidad', async () => {
+    await openExplore();
+    await screen.findByText(es.discovery.end.title);
+    await fireEvent.press(button(s.chips.region));
+    await fireEvent.press(button('Andalucía'));
+    await fireEvent.press(button('Sevilla'));
+
+    await fireEvent.press(button(s.regions.back));
+
+    expect(screen.getByText('Andalucía')).toBeTruthy();
+    expect(button('Málaga')).toBeTruthy();
+  });
+
+  it('Scenario: Escribir la comunidad - «c. valenciana» la añade entera, y se quita con un toque', async () => {
+    const backend = await openExplore();
+    await screen.findByText(es.discovery.end.title);
+
+    await pickZone('c. valenciana', 'Comunitat Valenciana');
+    await waitFor(() => {
+      expect(zoneOf(backend).provinces).toEqual(['03', '12', '46']);
+    }, SAVE_TIMEOUT);
+
+    await fireEvent.press(removes('Comunitat Valenciana'));
+    await waitFor(() => {
+      expect(zoneOf(backend)).toEqual({ municipalities: ['Getafe'], provinces: undefined });
+    }, SAVE_TIMEOUT);
+  });
+});
+
 describe('Barra de búsqueda', () => {
   it('Scenario: Escribir un sitio - «Alcob» y «Alcobendas» queda como zona y se guarda', async () => {
     const backend = await openExplore();
