@@ -5,7 +5,7 @@ Capacidades implementadas. Cada una se crea o amplía al archivar un change
 
 | Capacidad | Qué cubre | Change que la creó |
 |---|---|---|
-| [`landing`](landing/spec.md) | Web pública: propuesta de valor, páginas legales, consentimiento de cookies, accesibilidad, SEO y guías con feed RSS; héroe con vídeo de fondo y secciones con fotografía | `2026-10-19-add-landing` (ampliado por `add-landing-blog` y `refresh-visual-design`) |
+| [`landing`](landing/spec.md) | Web pública: propuesta de valor, páginas legales, consentimiento de cookies, accesibilidad, SEO y guías con feed RSS; portada con recorrido por fotografías reales y secciones con fotografía | `2026-10-19-add-landing` (ampliado por `add-landing-blog`, `refresh-visual-design` y `add-landing-photo-journey`) |
 | [`waitlist`](waitlist/spec.md) | Alta en la lista de espera con consentimiento, sin revelar inscripciones previas y con límite de peticiones | `2026-10-19-add-waitlist` |
 | [`api-errors`](api-errors/spec.md) | Formato único de error de la API (`Problem`) con identificador de correlación | `2026-10-19-add-waitlist` |
 | [`accounts`](accounts/spec.md) | Registro, acceso, verificación del email, recuperación de la contraseña, alta con consentimiento, eliminación de la cuenta con anonimización y exportación de los datos propios | `2026-10-19-add-authentication` (ampliado por `add-account-deletion-and-export`) |
