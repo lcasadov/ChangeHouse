@@ -1,33 +1,10 @@
 # search-preferences Specification
 
 ## Purpose
-Lo que busca cada usuario —zonas, características y compensación aceptable—,
+Lo que busca cada usuario —zonas, características y rango de precio—,
 con la posibilidad de afinarlo para cada una de sus viviendas.
 
 ## Requirements
-
-### Requirement: Preferencias por defecto del usuario
-
-Un usuario SHALL poder guardar y consultar sus preferencias por defecto: zonas
-(municipios o un punto con radio de hasta 200 km), filtros, máximo a pagar,
-mínimo a recibir y el punto de referencia de su rango de valor (0–100, por
-defecto 50); sin al menos una zona y los dos importes de compensación MUST NOT
-guardarse.
-
-#### Scenario: Guardar preferencias
-- **GIVEN** un usuario sin preferencias
-- **WHEN** guarda «Getafe» como zona, 3 dormitorios mínimo, pagar hasta 30.000 € y recibir al menos 0 €
-- **THEN** al consultarlas obtiene esos valores y el punto de referencia 50
-
-#### Scenario: Sin zona
-- **GIVEN** un usuario guardando preferencias
-- **WHEN** no indica ningún municipio ni punto con radio
-- **THEN** la API responde 422 y la app pide elegir una zona
-
-#### Scenario: Punto de referencia fuera de rango
-- **GIVEN** un usuario guardando preferencias
-- **WHEN** envía un punto de referencia de 120
-- **THEN** la API responde 400 señalando el campo
 
 ### Requirement: Preferencias propias de una vivienda
 
@@ -54,8 +31,8 @@ desde esa vivienda, y SHALL poder eliminarlas para volver a las del usuario.
 
 La app SHALL ofrecer una barra «¿Dónde quieres vivir?» con autocompletado de
 municipios y lugares, chips de filtro que se activan con un toque y una hoja
-con el resto de filtros y la compensación; el primer uso SHALL pedir zona y
-compensación antes de mostrar viviendas.
+con el resto de filtros y el rango de precio; el primer uso SHALL pedir la zona
+antes de mostrar viviendas y SHALL ofrecer el precio como opcional.
 
 #### Scenario: Escribir un sitio
 - **GIVEN** la barra de búsqueda en «Explorar»
@@ -70,4 +47,37 @@ compensación antes de mostrar viviendas.
 #### Scenario: Primer uso
 - **GIVEN** un usuario recién dado de alta sin preferencias
 - **WHEN** entra en «Explorar»
-- **THEN** ve el paso «¿Dónde quieres vivir y cuánto puedes compensar?» antes de cualquier tarjeta
+- **THEN** ve el paso «¿Dónde quieres vivir?» antes de cualquier tarjeta y puede continuar sin indicar precio
+
+### Requirement: Búsqueda por zona y precio
+
+Un usuario SHALL poder guardar y consultar sus preferencias por defecto: zonas
+(municipios o un punto con radio de hasta 200 km), filtros y un rango de precio con
+un mínimo («desde») y un máximo («hasta»), los dos opcionales. Un límite sin indicar
+SHALL significar que no hay límite por ese lado. Sin al menos una zona MUST NOT
+guardarse, ni tampoco con un mínimo mayor que el máximo.
+
+#### Scenario: Guardar preferencias
+- **GIVEN** un usuario sin preferencias
+- **WHEN** guarda «Getafe» como zona, 3 dormitorios mínimo y precio desde 150.000 € hasta 300.000 €
+- **THEN** al consultarlas obtiene esos valores
+
+#### Scenario: Sin precio
+- **GIVEN** un usuario sin preferencias
+- **WHEN** guarda «Getafe» como zona y deja vacíos los dos precios
+- **THEN** se guardan y su búsqueda incluye viviendas de todos los precios
+
+#### Scenario: Solo un límite
+- **GIVEN** un usuario guardando preferencias
+- **WHEN** indica solo el precio hasta 300.000 €
+- **THEN** su búsqueda incluye cualquier vivienda que no supere 300.000 €
+
+#### Scenario: Sin zona
+- **GIVEN** un usuario guardando preferencias
+- **WHEN** no indica ningún municipio ni punto con radio
+- **THEN** la API responde 422 y la app pide elegir una zona
+
+#### Scenario: Rango de precio al revés
+- **GIVEN** un usuario guardando preferencias
+- **WHEN** envía un precio desde 300.000 € hasta 150.000 €
+- **THEN** la API responde 400 señalando el precio hasta y la app lo explica junto al campo
