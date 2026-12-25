@@ -574,15 +574,18 @@ const wantsOf = (community, index) => {
 };
 
 /**
- * Fotos ya elegidas en otra combinación: el exterior, de una vivienda del mismo tipo; el interior, de
+ * Fotos ya elegidas en otra combinación: el exterior, por turnos entre las viviendas del mismo tipo; el interior, de
  * tres distintas. Los pasos no comparten divisores con el número de viviendas, así no se repiten.
  */
+const usedByType = new Map();
 const photosOf = (type, index) => {
+  const turn = usedByType.get(type) ?? 0;
+  usedByType.set(type, turn + 1);
   const sameType = FIRST_PEOPLE.filter((person) => person.home.type === type);
   const at = (step, offset) => FIRST_PEOPLE[(index * step + offset) % FIRST_PEOPLE.length];
   const shift = Math.floor(index / FIRST_PEOPLE.length);
   return [
-    sameType[index % sameType.length].photos[0],
+    sameType[turn % sameType.length].photos[0],
     at(1, 5).photos[1],
     at(5, 11 + shift).photos[2],
     at(7, 17 + shift * 2).photos[3],

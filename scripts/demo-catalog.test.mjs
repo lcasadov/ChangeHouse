@@ -60,6 +60,16 @@ test('solo se usan las 144 fotos ya elegidas, cada una en su sitio: exterior, sa
   assert.equal(new Set(ids.flatMap((set) => [...set])).size, 144);
 });
 
+test('los exteriores se reparten por igual entre las viviendas del mismo tipo', () => {
+  for (const type of new Set(PEOPLE.map((p) => p.home.type))) {
+    const uses = new Map();
+    for (const p of PEOPLE.filter((candidate) => candidate.home.type === type))
+      uses.set(p.photos[0], (uses.get(p.photos[0]) ?? 0) + 1);
+    const counts = [...uses.values()];
+    assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `${type}: ${counts.join()}`);
+  }
+});
+
 test('las fotos se piden a Pexels al tamaño que se sube', () => {
   assert.equal(
     photoUrl(123, 1600),
