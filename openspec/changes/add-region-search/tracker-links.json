@@ -1,0 +1,83 @@
+{
+  "tracker": "github-issues",
+  "change": "add-region-search",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "search-preferences",
+    "id": 137,
+    "reused": true
+  },
+  "related_epics": [
+    {
+      "capability": "discovery",
+      "id": 150
+    }
+  ],
+  "feature": {
+    "id": 520,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Viviendas de la provincia buscada",
+      "id": 521,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Búsqueda por comunidad autónoma, provincia y municipio",
+      "id": 522,
+      "reused": false,
+      "prio": "P1"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 523,
+      "parent": 521,
+      "state": "in_progress",
+      "est": 3
+    },
+    {
+      "key": "B1",
+      "id": 524,
+      "parent": 521,
+      "state": "in_progress",
+      "est": 5
+    },
+    {
+      "key": "T2",
+      "id": 525,
+      "parent": 522,
+      "state": "in_progress",
+      "est": 2
+    },
+    {
+      "key": "F1",
+      "id": 526,
+      "parent": 522,
+      "state": "in_progress",
+      "est": 5
+    },
+    {
+      "key": "T3",
+      "id": 527,
+      "parent": 522,
+      "state": "in_progress",
+      "est": 1
+    },
+    {
+      "key": "D1",
+      "id": 528,
+      "parent": 522,
+      "state": "in_progress",
+      "est": 4
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}
