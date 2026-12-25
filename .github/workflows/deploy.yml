@@ -78,6 +78,8 @@ jobs:
           API_ORIGIN: ${{ vars.API_ORIGIN }}
           SENTRY_ORIGIN: ${{ vars.SENTRY_ORIGIN }}
           STORAGE_PUBLIC_ORIGIN: ${{ vars.STORAGE_PUBLIC_ORIGIN }}
+          # Dirección de la app en la cabecera de la web; sin ella no se muestra el acceso
+          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
         run: |
           pnpm --filter @changehouse/landing --filter @changehouse/mobile build
           node scripts/hosting-csp.mjs

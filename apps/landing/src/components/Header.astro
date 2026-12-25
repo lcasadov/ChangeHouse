@@ -1,5 +1,6 @@
 ---
 import { es } from '../i18n/es';
+import { appUrl } from '../lib/app-url';
 
 interface Props {
   /** Superpuesta a la portada fotográfica: texto blanco sobre una franja de velo. */
@@ -7,6 +8,8 @@ interface Props {
 }
 
 const { overlay = false } = Astro.props;
+// El valor se fija al construir la landing (variable PUBLIC_APP_URL)
+const app = appUrl(import.meta.env.PUBLIC_APP_URL, import.meta.env.DEV);
 ---
 
 <header class:list={['site-header', { overlay }]}>
@@ -21,7 +24,17 @@ const { overlay = false } = Astro.props;
     </a>
     <nav class="links" aria-label={es.header.navLabel}>
       <a href={es.guides.path}>{es.header.guides}</a>
-      <a href="/#lista-de-espera">{es.header.waitlist}</a>
+      <a class:list={{ spare: app }} href="/#lista-de-espera">
+        {es.header.waitlist}
+      </a>
+      {app && (
+        <a
+          class:list={['button', 'app-access', overlay ? 'button-on-photo' : 'button-primary']}
+          href={app}
+        >
+          {es.header.enter} <span class="wide">{es.header.enterMore}</span>
+        </a>
+      )}
     </nav>
   </div>
 </header>
@@ -101,6 +114,11 @@ const { overlay = false } = Astro.props;
     font-weight: var(--font-label-weight);
   }
 
+  .links .app-access {
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+  }
+
   /* En la portada, una sola línea en el móvil: deja más sitio a la foto */
   @media (max-width: 480px) {
     .overlay .bar {
@@ -118,6 +136,16 @@ const { overlay = false } = Astro.props;
 
     .overlay .links a {
       font-size: var(--font-label-size);
+    }
+
+    .app-access .wide,
+    /* Cede el sitio al acceso: el botón de la portada, justo debajo, lleva a la misma lista */
+    .overlay .links .spare {
+      display: none;
+    }
+
+    .overlay .links .app-access {
+      padding-inline: var(--space-3);
     }
   }
 

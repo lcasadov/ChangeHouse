@@ -26,7 +26,10 @@ export default defineConfig({
     command: `astro build && astro preview --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     // Guías de prueba publicadas: las reales están en borrador y no se construyen en producción
-    env: { GUIAS_CONTENT_DIR: './e2e/guias-content' },
+    env: {
+      GUIAS_CONTENT_DIR: './e2e/guias-content',
+      PUBLIC_APP_URL: 'https://app.changehouse.test',
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

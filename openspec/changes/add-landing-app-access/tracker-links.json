@@ -1,0 +1,42 @@
+{
+  "tracker": "github-issues",
+  "change": "add-landing-app-access",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "landing",
+    "id": 18,
+    "reused": true
+  },
+  "related_epics": [],
+  "feature": {
+    "id": 506,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Acceso a la app desde la web",
+      "id": 507,
+      "reused": false,
+      "prio": "P1"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 508,
+      "parent": 507,
+      "state": "done"
+    },
+    {
+      "key": "F1",
+      "id": 509,
+      "parent": 507,
+      "state": "done"
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}

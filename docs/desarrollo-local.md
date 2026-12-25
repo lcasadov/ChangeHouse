@@ -24,7 +24,9 @@ pnpm emulators       # en otra terminal: Auth, Firestore y Storage (consola en h
 pnpm dev             # en otra terminal: API (8080), app web (8081) y landing (4321)
 ```
 
-Abre la app en `http://localhost:8081`. Las direcciones del alta de viviendas son
+Abre la app en `http://localhost:8081`, o desde la web (`http://localhost:4321`) con el
+botón **Entrar o crear cuenta** de la cabecera. Al publicar, ese botón solo aparece si
+se define `PUBLIC_APP_URL`. Las direcciones del alta de viviendas son
 de prueba, sin Google. Escribe una de estas y elige la sugerencia:
 
 - en Madrid: «Malasaña», «Chamberí», «Alcalá» o «Getafe»;

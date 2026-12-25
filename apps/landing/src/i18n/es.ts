@@ -21,6 +21,8 @@ export const es = {
     navLabel: 'Principal',
     waitlist: 'Lista de espera',
     guides: 'Guías',
+    enter: 'Entrar',
+    enterMore: 'o crear cuenta',
   },
   guides: {
     path: '/guias',
