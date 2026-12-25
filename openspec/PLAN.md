@@ -38,14 +38,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
-| add-landing-photo-journey | 🟢 COMPLETO — sin archivar | 100 % | 13/13 | |
 
-**Progreso global de los changes activos**: 13/13 (100 %)
+
+**Progreso global de los changes activos**: 0/0 (0 %)
 
 | estado | changes |
 |---|---|
-| 🟢 COMPLETO — sin archivar | 1 |
-| ✅ ARCHIVADO | 26 |
+| ✅ ARCHIVADO | 27 |
 
 ### Changes archivados
 
@@ -77,5 +76,6 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-11-01-refresh-visual-design | 13/13 | 2026-11-01 |
 | 2026-11-02-auto-publish-homes | 8/8 | 2026-11-02 |
 | 2026-12-24-harden-security-followups | 14/14 | 2026-12-24 |
+| 2026-12-25-add-landing-photo-journey | 13/13 | 2026-12-25 |
 
 <!-- catalogo:generado:fin -->
