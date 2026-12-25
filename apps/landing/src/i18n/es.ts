@@ -41,12 +41,12 @@ export const es = {
     tocTitle: 'En esta guía',
     cta: {
       title: '¿Quieres cambiar de casa sin vender primero?',
-      text: 'Apúntate a la lista de espera y te avisaremos cuando ChangeHouse llegue a Madrid.',
+      text: 'Apúntate a la lista de espera y te avisaremos cuando ChangeHouse esté disponible.',
       button: 'Apúntate a la lista de espera',
     },
   },
   hero: {
-    eyebrow: 'Permuta de viviendas · Madrid',
+    eyebrow: 'Permuta de viviendas en toda España',
     title: 'Cambia de casa sin vender primero',
     subtitle:
       'ChangeHouse te pone en contacto con quien quiere tu casa y tiene la que tú buscas, para cambiarlas directamente, sin agencias y sin esperar a vender.',
@@ -73,7 +73,7 @@ export const es = {
       },
       {
         title: '¿Quién vive en tu próxima casa?',
-        text: 'Apúntate y te avisaremos cuando ChangeHouse llegue a Madrid.',
+        text: 'Puede estar en tu ciudad o en otra provincia. Apúntate y te avisaremos cuando ChangeHouse esté disponible.',
       },
     ],
     cta: 'Apúntate a la lista de espera',
@@ -151,7 +151,7 @@ export const es = {
     paragraphs: [
       'Cambiar de casa cuando eres propietario suele significar vender y comprar a la vez: dos operaciones, dos comisiones y la duda de qué pasa si una de las dos se cae.',
       'ChangeHouse nace de una pregunta sencilla: ¿y si pudieras cambiar tu casa directamente con alguien que quiere la tuya y tiene la que tú buscas?',
-      'Empezamos por Madrid y su área metropolitana, y queremos construirlo escuchando a quienes están pensando en mudarse.',
+      'Lo hacemos para toda España, y queremos construirlo escuchando a quienes están pensando en mudarse.',
     ],
     signature: '[Nombre del fundador o la fundadora]',
   },
@@ -186,7 +186,7 @@ export const es = {
       {
         question: '¿Puedo cambiar una vivienda de protección oficial (VPP)?',
         answer:
-          'Sí, respetando el precio máximo legal, la autorización de la Comunidad de Madrid y el derecho de tanteo y retracto. Las viviendas protegidas solo se muestran a quien cumple los requisitos de acceso. Estamos confirmando con asesoramiento jurídico algunos detalles de las permutas de VPP.',
+          'Sí, respetando el precio máximo legal, la autorización de tu comunidad autónoma y el derecho de tanteo y retracto. Las viviendas protegidas solo se muestran a quien cumple los requisitos de acceso. Estamos confirmando con asesoramiento jurídico algunos detalles de las permutas de VPP.',
       },
       {
         question: '¿Qué impuestos tengo que pagar?',
@@ -196,13 +196,13 @@ export const es = {
       {
         question: '¿Dónde está disponible?',
         answer:
-          'Empezamos en Madrid capital y su área metropolitana, incluido el cambio entre la ciudad y un municipio cercano. Apúntate a la lista de espera y te avisaremos cuando lleguemos.',
+          'Todavía no hemos abierto. ChangeHouse será para toda España: podrás cambiar tu casa por otra de tu municipio, de uno cercano o de otra provincia. Apúntate a la lista de espera y te avisaremos cuando esté disponible.',
       },
     ],
   },
   waitlist: {
     title: 'Lista de espera',
-    lead: 'Apúntate y serás de los primeros en probar ChangeHouse en Madrid. Solo te pedimos lo necesario para avisarte.',
+    lead: 'Apúntate y serás de los primeros en probar ChangeHouse en toda España. Solo te pedimos lo necesario para avisarte.',
     formLabel: 'Formulario de la lista de espera',
     fields: {
       email: { label: 'Email' },
@@ -232,7 +232,7 @@ export const es = {
     sending: 'Enviando…',
     success: {
       title: '¡Listo, ya estás en la lista!',
-      text: 'Te escribiremos cuando ChangeHouse esté disponible en Madrid.',
+      text: 'Te escribiremos cuando ChangeHouse esté disponible.',
     },
     rateLimited:
       'Se han hecho demasiados intentos desde tu conexión. Espera unos minutos e inténtalo de nuevo; tus datos siguen en el formulario.',
