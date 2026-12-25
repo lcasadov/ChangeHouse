@@ -12,4 +12,6 @@ declare module '*.astro' {
 interface ImportMetaEnv {
   /** URL base de la API (sin barra final). Por defecto, la API local. */
   readonly PUBLIC_API_URL?: string;
+  /** URL de la app web. En desarrollo, por defecto la local; al publicar, sin ella no hay acceso. */
+  readonly PUBLIC_APP_URL?: string;
 }
