@@ -1,5 +1,7 @@
 # Tasks
 
+Feature: #520
+
 ## 1. API
 
 - [x] T1 Escribir las pruebas del catálogo de provincias, la provincia de una dirección, las preferencias por provincia y el descubrimiento en los dos sentidos. ref: Viviendas de la provincia buscada · est: 3h · disc: qa
