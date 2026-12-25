@@ -399,7 +399,7 @@ describe('Filtros y precio', () => {
     expect(savedPutCount(backend)).toBe(0);
   });
 
-  it('Scenario: Rango de precio al revés - el 400 de la API se muestra junto al precio hasta', async () => {
+  it('un 400 de la API sobre el precio hasta se muestra junto a su campo', async () => {
     const backend = await openExplore();
     await screen.findByText(es.discovery.end.title);
     await openSheet();
@@ -409,7 +409,7 @@ describe('Filtros y precio', () => {
 
     await fireEvent.press(button(s.sheet.save));
 
-    expect(await screen.findByText(s.errors.priceRange)).toBeTruthy();
+    expect(await screen.findByText(s.errors.maxPrice)).toBeTruthy();
     expect(screen.getByRole('header', { name: s.sheet.title })).toBeTruthy();
   });
 

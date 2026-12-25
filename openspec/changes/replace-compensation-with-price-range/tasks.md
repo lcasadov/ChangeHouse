@@ -1,5 +1,7 @@
 # Tasks
 
+Feature: #512
+
 ## 1. API
 
 - [x] T1 Escribir las pruebas del rango de precio en el esquema compartido, el dominio, los casos de uso, la persistencia y las rutas. ref: Viviendas compatibles en zona, características y precio · est: 3h · disc: qa

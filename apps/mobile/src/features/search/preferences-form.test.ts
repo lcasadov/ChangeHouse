@@ -102,6 +102,12 @@ describe('buildInput', () => {
     expect(buildInput(form)).toEqual({ ok: false, errors: { priceRange: true } });
   });
 
+  it('un precio hasta desmesurado se señala como importe no válido, no como un rango al revés', () => {
+    const form = { ...formFromPreferences(SAVED), minPrice: '', maxPrice: '100000000000000' };
+
+    expect(buildInput(form)).toEqual({ ok: false, errors: { maxPrice: true } });
+  });
+
   it('un radio fuera de 0–200 km se señala', () => {
     const form = formFromPreferences({
       ...SAVED,
@@ -117,7 +123,7 @@ describe('buildInput', () => {
 describe('errorsFromApi', () => {
   it.each([
     [new SearchPreferencesApiError('incomplete', ['municipalities']), { zone: true }],
-    [new SearchPreferencesApiError('invalid', ['maxPriceCents']), { priceRange: true }],
+    [new SearchPreferencesApiError('invalid', ['maxPriceCents']), { maxPrice: true }],
     [new SearchPreferencesApiError('invalid', ['minPriceCents']), { minPrice: true }],
     [new SearchPreferencesApiError('invalid', ['filters.minUsefulM2']), { minUsefulM2: true }],
     [new SearchPreferencesApiError('invalid', ['radiusKm']), { radius: true }],

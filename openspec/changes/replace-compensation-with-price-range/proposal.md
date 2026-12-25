@@ -65,3 +65,9 @@ Ninguna.
 
 Los requisitos de `matching` y los demás de `discovery` y `search-preferences`
 cambian solo por aplicar la misma regla y se cubren con las tareas de esas dos.
+
+## Out of scope
+
+- Cambiar la publicación de una vivienda a un valor único: sigue admitiendo mínimo
+  y máximo.
+- Buscar por provincia o comunidad autónoma: va en su propio change.

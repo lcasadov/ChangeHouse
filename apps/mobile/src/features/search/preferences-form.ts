@@ -48,7 +48,7 @@ const API_FIELDS: Record<string, FormField> = {
   center: 'zone',
   radiusKm: 'radius',
   minPriceCents: 'minPrice',
-  maxPriceCents: 'priceRange',
+  maxPriceCents: 'maxPrice',
   'filters.minUsefulM2': 'minUsefulM2',
 };
 
@@ -66,6 +66,9 @@ export function buildInput(form: PreferencesForm): BuildResult {
   const maxPriceCents = parseEuros(form.maxPrice);
   if (Number.isNaN(minPriceCents)) errors.minPrice = true;
   if (Number.isNaN(maxPriceCents)) errors.maxPrice = true;
+  if (minPriceCents !== undefined && maxPriceCents !== undefined && minPriceCents > maxPriceCents) {
+    errors.priceRange = true;
+  }
 
   const usefulM2 = parseDecimal(form.minUsefulM2);
   if (usefulM2 !== undefined && Number.isNaN(usefulM2)) errors.minUsefulM2 = true;

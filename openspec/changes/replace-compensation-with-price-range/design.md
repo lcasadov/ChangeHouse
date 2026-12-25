@@ -40,3 +40,7 @@ o comunidad autónoma (change siguiente).
   dice cuánto pagaría.
 - [Al pasar a «todos los precios» puede haber matches que antes no se formaban] →
   solo hay datos de prueba.
+
+## Open Questions
+
+No quedan preguntas abiertas.
