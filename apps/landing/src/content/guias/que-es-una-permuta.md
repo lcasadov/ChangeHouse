@@ -33,4 +33,4 @@ Antes de firmar, cada parte debe conocer la situación de la vivienda que recibe
 
 ## Cuándo llegará a tu zona
 
-Empezamos en Madrid capital y su área metropolitana. Si quieres que te avisemos, apúntate a la lista de espera.
+ChangeHouse será para toda España, también para cambiar de una provincia a otra. Si quieres que te avisemos cuando esté disponible, apúntate a la lista de espera.
