@@ -37,7 +37,7 @@ Ninguna.
 - **App**: selector de zona, chips y resúmenes. **Datos de prueba**: catálogo y carga.
 - **Fuera de contrato**: la provincia de una vivienda no se añade a su forma pública.
 
-## Work items
+## Trazabilidad
 
 | Nivel | Decisión | Detalle |
 |---|---|---|
