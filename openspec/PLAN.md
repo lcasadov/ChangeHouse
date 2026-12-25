@@ -32,6 +32,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | harden-security-before-launch | E · Lanzamiento | MVP completo | Hallazgos de la auditoría de seguridad; bloquea el primer despliegue |
 | harden-security-followups | E · Lanzamiento | harden-security-before-launch | Hallazgos aplazados de la auditoría (#387–#391); antes del primer despliegue |
 | add-landing-app-access | E · Lanzamiento | add-landing, add-authentication | El acceso solo se publica con `PUBLIC_APP_URL` |
+| replace-compensation-with-price-range | E · Lanzamiento | add-search-preferences, add-chain-match | Precio desde y hasta opcionales; elimina el máximo a pagar y el mínimo a recibir |
 
 <!-- catalogo:generado:inicio -->
 
@@ -39,12 +40,14 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
+| replace-compensation-with-price-range | 🟢 COMPLETO — sin archivar | 100 % | 4/4 | E · Lanzamiento |
 
 
-**Progreso global de los changes activos**: 0/0 (0 %)
+**Progreso global de los changes activos**: 4/4 (100 %)
 
 | estado | changes |
 |---|---|
+| 🟢 COMPLETO — sin archivar | 1 |
 | ✅ ARCHIVADO | 28 |
 
 ### Changes archivados
