@@ -6,12 +6,12 @@ import {
   nextMinBedrooms,
   type Preferences,
   removeMunicipality,
-  removeZone,
   toggleFlag,
   toggleType,
   withCenter,
   withRadius,
 } from './preferences';
+import { removeZone } from './regions';
 
 const BASE: Preferences = {
   municipalities: ['Getafe'],
@@ -38,11 +38,17 @@ describe('fromApi', () => {
 
     expect(fromApi(saved)).toEqual({ ...saved, municipalities: [] });
   });
+
+  it('conserva las provincias guardadas', () => {
+    expect(fromApi({ municipalities: [], provinces: ['29'] }).provinces).toEqual(['29']);
+  });
 });
 
 describe('hasZone', () => {
   it.each([
     [{ ...BASE, municipalities: [] }, false],
+    [{ ...BASE, municipalities: [], provinces: ['29'] }, true],
+    [{ ...BASE, municipalities: [], provinces: [] }, false],
     [BASE, true],
     [{ ...BASE, municipalities: [], center: { lat: 1, lng: 2 } }, false],
     [{ ...BASE, municipalities: [], center: { lat: 1, lng: 2 }, radiusKm: 5 }, true],

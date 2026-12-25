@@ -31,11 +31,13 @@ const POINTS = {
   leganes: { lat: 40.3272, lng: -3.7635 },
   madrid: { lat: 40.4168, lng: -3.7038 },
   valencia: { lat: 39.4699, lng: -0.3763 },
+  sevilla: { lat: 37.3891, lng: -5.9845 },
 } satisfies Record<string, GeoPoint>;
 
 /** Ubicación en un municipio: el centro de la zona, a unos metros del punto exacto. */
-function placeIn(municipality: string, exact: GeoPoint) {
+function placeIn(municipality: string, exact: GeoPoint, provinceCode?: string) {
   return {
+    ...(provinceCode === undefined ? {} : { provinceCode }),
     exact,
     areaName: `${municipality} Centro`,
     areaCenter: { lat: exact.lat + 0.001, lng: exact.lng + 0.001 },
@@ -335,6 +337,66 @@ describe('DrizzleDiscoveryRepository: lo que busco', () => {
     });
 
     expect(await found(query(null, { preferences }))).toEqual([homeId(2), homeId(1)]);
+  });
+});
+
+describe('DrizzleDiscoveryRepository: provincias', () => {
+  it('Scenario: Toda la comunidad - sin vivienda, las tres provincias valencianas y ninguna de Madrid', async () => {
+    const alicante = await published(homeId(1), OWNER_A, placeIn('Elche', POINTS.valencia, '03'));
+    const castellon = await published(
+      homeId(2),
+      OWNER_A,
+      placeIn('Vinaròs', POINTS.valencia, '12'),
+    );
+    const valencia = await published(homeId(3), OWNER_B, placeIn('Gandia', POINTS.valencia, '46'));
+    await published(homeId(4), OWNER_B, placeIn('Getafe', POINTS.getafe, '28'));
+
+    const ids = await found(
+      query(null, { preferences: newSearchPreferences({ provinces: ['03', '12', '46'] }) }),
+    );
+
+    expect(ids).toEqual([valencia.id, castellon.id, alicante.id]);
+  });
+
+  it.each([
+    ['Su dueño busca en mi provincia', ['28'], 1],
+    ['Su dueño busca en otra provincia', ['11'], 0],
+  ])('Scenario: %s', async (_scenario, provinces, count) => {
+    const mine = await myHome({ location: placeIn('Getafe', POINTS.getafe, '28') });
+    await published(homeId(1), OWNER_A, placeIn('Sevilla', POINTS.sevilla, '41'));
+    await prefer(OWNER_A, { provinces });
+
+    const ids = await found(
+      query(mine, { preferences: newSearchPreferences({ provinces: ['41'] }) }),
+    );
+
+    expect(ids).toHaveLength(count);
+  });
+
+  it('las provincias se suman a los municipios', async () => {
+    const leganes = await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes, '28'));
+    const sevilla = await published(homeId(2), OWNER_A, placeIn('Sevilla', POINTS.sevilla, '41'));
+    await published(homeId(3), OWNER_A, placeIn('Getafe', POINTS.getafe, '28'));
+
+    const ids = await found(
+      query(null, {
+        preferences: newSearchPreferences({ municipalities: ['Leganés'], provinces: ['41'] }),
+      }),
+    );
+
+    expect(ids).toEqual([sevilla.id, leganes.id]);
+  });
+
+  it('Scenario: Vivienda sin provincia - aparece por su municipio, pero no por su provincia', async () => {
+    const mine = await myHome();
+    const home = await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
+    await prefer(OWNER_A, { provinces: ['28'] });
+    const byProvince = newSearchPreferences({ provinces: ['28'] });
+
+    expect(await found(query(null, { preferences: byProvince }))).toEqual([]);
+    expect(await found(query(null))).toEqual([home.id]);
+    // Mi vivienda tampoco tiene provincia: su dueño busca en Madrid, pero no puede saberse que está
+    expect(await found(query(mine))).toEqual([]);
   });
 });
 

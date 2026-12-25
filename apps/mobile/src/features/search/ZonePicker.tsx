@@ -6,13 +6,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FieldError, Notice, Text, TextField } from '../../ui';
 import { useFocusRing } from '../../ui/useFocusRing';
-import {
-  addMunicipality,
-  type Preferences,
-  removeZone,
-  withCenter,
-  type ZoneRef,
-} from './preferences';
+import { type Preferences, withCenter, type ZoneRef } from './preferences';
+import { addProvince, addRegion, pickMunicipality, removeZone, zoneRefs } from './regions';
+import { regionName } from './summary';
 import { useZoneSearch } from './use-zone-search';
 import type { ZoneSuggestion } from './zone-suggestions';
 
@@ -66,17 +62,25 @@ function ZoneTag({ label, onRemove }: Readonly<ZoneTagProps>) {
   );
 }
 
+const SUGGESTION_ICONS = {
+  region: 'map-outline',
+  province: 'map-outline',
+  municipality: 'business-outline',
+  place: 'location-outline',
+} as const satisfies Record<ZoneSuggestion['kind'], keyof typeof Ionicons.glyphMap>;
+
 interface SuggestionRowProps {
   suggestion: ZoneSuggestion;
+  label: string;
   onPick: () => void;
 }
 
-function SuggestionRow({ suggestion, onPick }: Readonly<SuggestionRowProps>) {
+function SuggestionRow({ suggestion, label, onPick }: Readonly<SuggestionRowProps>) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={suggestion.label}
+      accessibilityLabel={label}
       onPress={onPick}
       style={[
         styles.suggestion,
@@ -93,12 +97,12 @@ function SuggestionRow({ suggestion, onPick }: Readonly<SuggestionRowProps>) {
     >
       <Ionicons
         accessible={false}
-        name={suggestion.kind === 'municipality' ? 'business-outline' : 'location-outline'}
+        name={SUGGESTION_ICONS[suggestion.kind]}
         size={theme.space[5]}
         color={theme.color.primary}
       />
       <Text accessible={false} style={styles.suggestionText}>
-        {suggestion.label}
+        {label}
       </Text>
     </Pressable>
   );
@@ -106,7 +110,7 @@ function SuggestionRow({ suggestion, onPick }: Readonly<SuggestionRowProps>) {
 
 /**
  * La barra «¿Dónde quieres vivir?»: se escribe un sitio, se elige una sugerencia y queda como zona
- * (un municipio entero o un barrio con su radio). Las zonas elegidas se quitan con un toque.
+ * (una comunidad, una provincia o un municipio enteros, o un barrio con su radio). Las zonas elegidas se quitan con un toque.
  */
 export function ZonePicker({ preferences, onChange, error }: Readonly<ZonePickerProps>) {
   const { t } = useTranslation();
@@ -117,8 +121,12 @@ export function ZonePicker({ preferences, onChange, error }: Readonly<ZonePicker
   const search = useZoneSearch(text);
 
   const pick = (suggestion: ZoneSuggestion) => {
-    if (suggestion.kind === 'municipality') {
-      onChange(addMunicipality(preferences, suggestion.label));
+    if (suggestion.kind === 'region') {
+      onChange(addRegion(preferences, suggestion.code));
+    } else if (suggestion.kind === 'province') {
+      onChange(addProvince(preferences, suggestion.code));
+    } else if (suggestion.kind === 'municipality') {
+      onChange(pickMunicipality(preferences, suggestion.label));
     } else {
       setPlaceNames((names) => ({ ...names, [centerKey(suggestion.center)]: suggestion.label }));
       onChange(withCenter(preferences, suggestion.center));
@@ -126,7 +134,13 @@ export function ZonePicker({ preferences, onChange, error }: Readonly<ZonePicker
     setText('');
   };
 
+  const suggestionLabel = (suggestion: ZoneSuggestion) =>
+    suggestion.kind === 'province'
+      ? t('search.zone.province', { name: suggestion.label })
+      : suggestion.label;
+
   const tags: { ref: ZoneRef; label: string }[] = [
+    ...zoneRefs(preferences).map((ref) => ({ ref, label: regionName(t, ref) })),
     ...(preferences.municipalities ?? []).map((name) => ({
       ref: { kind: 'municipality', name } satisfies ZoneRef,
       label: name,
@@ -167,6 +181,7 @@ export function ZonePicker({ preferences, onChange, error }: Readonly<ZonePicker
             <SuggestionRow
               key={suggestion.id}
               suggestion={suggestion}
+              label={suggestionLabel(suggestion)}
               onPick={() => {
                 pick(suggestion);
               }}
@@ -180,7 +195,7 @@ export function ZonePicker({ preferences, onChange, error }: Readonly<ZonePicker
         >
           {tags.map(({ ref, label }) => (
             <ZoneTag
-              key={ref.kind === 'center' ? 'center' : ref.name}
+              key={`${ref.kind}:${label}`}
               label={label}
               onRemove={() => {
                 onChange(removeZone(preferences, ref));

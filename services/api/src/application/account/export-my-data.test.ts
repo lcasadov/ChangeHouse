@@ -116,6 +116,7 @@ describe('exportMyData', () => {
       center: null,
       radiusKm: null,
       municipalities: ['Leganés'],
+      provinces: [],
       filters: {},
       minPriceCents: null,
       maxPriceCents: 100,

@@ -11,17 +11,17 @@ participante.
 
 Al registrar un «Me gusta» de la vivienda A a la vivienda B, el sistema SHALL
 crear un match directo si B ya tenía un «Me gusta» hacia A, ambas viviendas
-siguen publicadas y la compensación es aceptable para los dos propietarios con
-sus preferencias efectivas (RN-03); la creación SHALL ocurrir en la misma
+siguen publicadas y el valor de cada una entra en el rango de precio de las
+preferencias efectivas del otro propietario (RN-03); la creación SHALL ocurrir en la misma
 transacción que el «Me gusta» y la respuesta SHALL incluir el match.
 
 #### Scenario: Me gusta recíproco compatible
-- **GIVEN** la vivienda B ya dio «Me gusta» a la vivienda A y la diferencia de valor es aceptable para ambos
+- **GIVEN** la vivienda B ya dio «Me gusta» a la vivienda A y el valor de cada una entra en el rango de precio del otro
 - **WHEN** el dueño de A da «Me gusta» a B
 - **THEN** la respuesta incluye un match directo con A y B, en estado `open`
 
 #### Scenario: Me gusta recíproco incompatible
-- **GIVEN** la vivienda B ya dio «Me gusta» a A, pero el dueño de A no puede pagar la diferencia
+- **GIVEN** la vivienda B ya dio «Me gusta» a A, pero B vale más que el precio máximo del dueño de A
 - **WHEN** el dueño de A da «Me gusta» a B
 - **THEN** se registra el me gusta y no se crea ningún match
 
@@ -44,8 +44,8 @@ segunda creación SHALL tratarse como «ya existe» y no como un error.
 ### Requirement: Compensaciones del match
 
 Cada participante de un match SHALL tener guardada su compensación estimada
-(positiva si paga, negativa si recibe), calculada con el valor de referencia de
-cada vivienda; la suma de las compensaciones de un match MUST ser 0 (RN-04).
+(positiva si paga, negativa si recibe), calculada con el punto medio del
+rango de valor de cada vivienda; la suma de las compensaciones de un match MUST ser 0 (RN-04).
 
 #### Scenario: Suma cero
 - **GIVEN** cualquier match creado
@@ -90,18 +90,19 @@ pantalla.
 Al registrar un «Me gusta» de X a Y, si no se forma un match directo
 aceptable, el sistema SHALL crear un match en cadena con una vivienda Z
 distinta de X e Y tal que Y tiene «Me gusta» hacia Z y Z hacia X, las tres
-viviendas están publicadas, pertenecen a tres propietarios distintos y la
-compensación de cada participante es aceptable con sus preferencias efectivas;
+viviendas están publicadas, pertenecen a tres propietarios distintos y el valor de
+la vivienda que recibe cada uno entra en el rango de precio de sus preferencias
+efectivas;
 cada «Me gusta» SHALL crear como mucho un match, y MUST NOT formar ciclos de
 más de tres viviendas (RN-05) ni duplicar un ciclo ya existente.
 
 #### Scenario: Cadena compatible
-- **GIVEN** B tiene «Me gusta» a C, C tiene «Me gusta» a A y las compensaciones son aceptables para los tres
+- **GIVEN** B tiene «Me gusta» a C, C tiene «Me gusta» a A y cada uno recibe una vivienda dentro de su rango de precio
 - **WHEN** el dueño de A da «Me gusta» a B
 - **THEN** se crea un match en cadena con A, B y C, cuya suma de compensaciones es 0
 
 #### Scenario: Un eslabón incompatible
-- **GIVEN** la misma cadena, pero el dueño de C no acepta recibir tan poco
+- **GIVEN** la misma cadena, pero A vale menos que el precio mínimo del dueño de C
 - **WHEN** el dueño de A da «Me gusta» a B
 - **THEN** no se crea el match en cadena
 

@@ -21,6 +21,7 @@ export {
   sendMessageInputSchema,
   validateSendMessageInput,
 } from './chat.js';
+export { DEMO_PLACES } from './demo-places.js';
 export {
   DEVICE_PLATFORMS,
   type DeviceInput,
@@ -66,6 +67,16 @@ export {
   photoUploadInputSchema,
   validatePhotoUploadInput,
 } from './photo.js';
+export {
+  isProvinceCode,
+  MAX_PROVINCES,
+  type Province,
+  provinceOfAddress,
+  provinceOfPostalCode,
+  PROVINCES,
+  type Region,
+  REGIONS,
+} from './regions.js';
 export {
   type BlockUserInput,
   blockUserInputSchema,

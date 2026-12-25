@@ -1343,6 +1343,11 @@ export interface components {
       center?: components['schemas']['GeoPoint'];
       radiusKm?: number;
       municipalities?: string[];
+      /**
+       * @description Provincias enteras, con su código INE de dos cifras. Una comunidad autónoma son todas
+       *     sus provincias. Se suman a los municipios y al punto con radio; si se omite, ninguna
+       */
+      provinces?: string[];
       filters?: {
         types?: components['schemas']['HomeType'][];
         minUsefulM2?: number;

@@ -1,53 +1,73 @@
 // Catálogo de los datos de prueba (`pnpm seed:demo`): personas, viviendas, fotos y permutas.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import {
+  COMMUNITIES,
   compatible,
   EXCHANGES,
   FREE_PEOPLE,
   isDrawing,
   LIKES_PER_DAY,
   likesOf,
-  municipalitiesOf,
   PEOPLE,
   priceRangeOf,
-  PROVINCES,
+  provincesOf,
 } from './demo/catalog.mjs';
 import { photoUrl } from './media/pexels.mjs';
 
 const person = (key) => PEOPLE.find((candidate) => candidate.key === key);
 
-test('hay 36 personas, 9 en cada una de las 4 provincias, sin repetir cuenta ni dirección', () => {
-  assert.equal(PEOPLE.length, 36);
-  assert.deepEqual(Object.keys(PROVINCES), ['Madrid', 'Barcelona', 'Valencia', 'Málaga']);
-  for (const province of Object.keys(PROVINCES))
-    assert.equal(PEOPLE.filter((p) => p.province === province).length, 9, province);
-  assert.equal(new Set(PEOPLE.map((p) => p.key)).size, 36);
-  assert.equal(new Set(PEOPLE.map((p) => p.home.place)).size, 36);
+const inCommunity = (name) => PEOPLE.filter((p) => p.community === name);
+
+test('hay al menos 40 viviendas en cada una de las 4 comunidades, sin repetir cuenta ni dirección', () => {
+  assert.deepEqual(Object.keys(COMMUNITIES), [
+    'Comunidad de Madrid',
+    'Cataluña',
+    'Comunitat Valenciana',
+    'Andalucía',
+  ]);
+  for (const name of Object.keys(COMMUNITIES))
+    assert.ok(inCommunity(name).length >= 40, `${name}: ${inCommunity(name).length}`);
+  assert.equal(new Set(PEOPLE.map((p) => p.key)).size, PEOPLE.length);
+  assert.equal(new Set(PEOPLE.map((p) => p.home.place)).size, PEOPLE.length);
   assert.ok(PEOPLE.every((p) => /^[a-z]+$/.test(p.key)));
 });
 
-test('cada vivienda está en un lugar de prueba de un municipio de su provincia', async () => {
-  const source = await readFile(
-    new URL('../packages/shared/src/fixture-places.ts', import.meta.url),
-    'utf8',
-  );
-  const places = new Map(
-    [...source.matchAll(/placeId: '([^']+)'[\s\S]*?municipality: (?:'([^']+)'|"([^"]+)")/g)].map(
-      ([, id, plain, quoted]) => [id, plain ?? quoted],
-    ),
-  );
-  for (const p of PEOPLE)
-    assert.ok(PROVINCES[p.province].includes(places.get(p.home.place)), p.key);
+test('las viviendas de una comunidad se reparten entre sus provincias, con varias en cada una', () => {
+  const count = (code) => PEOPLE.filter((p) => p.provinceCode === code).length;
+  for (const code of ['28', '08', '17', '25', '43', '03', '12', '46', '29', '41', '18', '11', '14'])
+    assert.ok(count(code) >= 4, `${code}: ${count(code)}`);
 });
 
-test('cada vivienda tiene cuatro fotos y ninguna foto se repite', () => {
-  const ids = PEOPLE.flatMap((p) => p.photos);
-  assert.ok(PEOPLE.every((p) => p.photos.length === 4));
-  assert.equal(new Set(ids).size, 144);
-  assert.ok(ids.every((id) => Number.isInteger(id)));
+test('cada vivienda está en una provincia de su comunidad', () => {
+  for (const p of PEOPLE) assert.ok(COMMUNITIES[p.community].includes(p.provinceCode), p.key);
+});
+
+test('cada vivienda tiene cuatro fotos distintas y ninguna combinación se repite', () => {
+  assert.ok(PEOPLE.every((p) => p.photos.length === 4 && new Set(p.photos).size === 4));
+  assert.equal(new Set(PEOPLE.map((p) => p.photos.join())).size, PEOPLE.length);
+  const interiors = PEOPLE.map((p) => p.photos.slice(1).join());
+  assert.equal(new Set(interiors).size, PEOPLE.length);
+});
+
+test('solo se usan las 144 fotos ya elegidas, cada una en su sitio: exterior, salón, cocina o dormitorio', () => {
+  const ids = [0, 1, 2, 3].map((index) => new Set(PEOPLE.map((p) => p.photos[index])));
+  assert.deepEqual(
+    ids.map((set) => set.size),
+    [36, 36, 36, 36],
+  );
+  assert.equal(new Set(ids.flatMap((set) => [...set])).size, 144);
+});
+
+test('los exteriores se reparten por igual entre las viviendas del mismo tipo', () => {
+  for (const type of new Set(PEOPLE.map((p) => p.home.type))) {
+    const uses = new Map();
+    for (const p of PEOPLE.filter((candidate) => candidate.home.type === type))
+      uses.set(p.photos[0], (uses.get(p.photos[0]) ?? 0) + 1);
+    const counts = [...uses.values()];
+    assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `${type}: ${counts.join()}`);
+  }
 });
 
 test('las fotos se piden a Pexels al tamaño que se sube', () => {
@@ -57,20 +77,23 @@ test('las fotos se piden a Pexels al tamaño que se sube', () => {
   );
 });
 
-test('todas buscan en su provincia y en al menos otra', () => {
+test('todas buscan en su comunidad entera y en al menos otra', () => {
   for (const p of PEOPLE) {
-    assert.ok(p.wants.includes(p.province), p.key);
+    assert.ok(p.wants.includes(p.community), p.key);
     assert.ok(p.wants.length >= 2, p.key);
-    assert.ok(municipalitiesOf(p).length > 0, p.key);
+    assert.ok(
+      COMMUNITIES[p.community].every((code) => provincesOf(p).includes(code)),
+      p.key,
+    );
   }
 });
 
-test('todas tienen viviendas compatibles, también de otra provincia', () => {
+test('todas tienen viviendas compatibles, también de otra comunidad', () => {
   for (const p of PEOPLE) {
     const options = PEOPLE.filter((other) => other !== p && compatible(p, other));
     assert.ok(options.length >= 5, `${p.key}: ${options.length}`);
     assert.ok(
-      options.some((other) => other.province !== p.province),
+      options.some((other) => other.community !== p.community),
       p.key,
     );
   }
@@ -81,16 +104,16 @@ test('cada persona busca a un precio de 150.000 € más o menos que el de su ca
   assert.deepEqual(priceRangeOf({ home: { euros: 100_000 } }), { min: 0, max: 250_000 });
 });
 
-test('las permutas preparadas son compatibles y cruzan provincias', () => {
+test('las permutas preparadas son compatibles y cruzan comunidades', () => {
   for (const { people } of EXCHANGES)
     people.forEach((key, index) => {
       const next = people[(index + 1) % people.length];
       assert.ok(compatible(person(key), person(next)), `${key} → ${next}`);
     });
-  const provinces = EXCHANGES.map(
-    ({ people }) => new Set(people.map((key) => person(key).province)).size,
+  const communities = EXCHANGES.map(
+    ({ people }) => new Set(people.map((key) => person(key).community)).size,
   );
-  assert.ok(provinces.filter((count) => count > 1).length >= 4);
+  assert.ok(communities.filter((count) => count > 1).length >= 4);
   assert.ok(EXCHANGES.some(({ people }) => people.length === 3));
   assert.ok(EXCHANGES.some(({ people }) => people.includes('yo')));
 });
@@ -112,12 +135,11 @@ test('la cadena de tres no se adelanta con un match directo entre dos de sus per
     });
 });
 
-test('en cada provincia quedan personas sin ningún me gusta, dado o recibido, para probar a mano', () => {
+test('en cada comunidad quedan al menos 30 personas sin ningún me gusta, dado o recibido, para probar a mano', () => {
   const used = new Set(likesOf().flatMap(({ from, to }) => [from, to]));
-  assert.ok(FREE_PEOPLE.length >= 12);
   assert.ok(FREE_PEOPLE.every(({ key }) => !used.has(key)));
-  for (const province of Object.keys(PROVINCES))
-    assert.ok(FREE_PEOPLE.filter((p) => p.province === province).length >= 3, province);
+  for (const name of Object.keys(COMMUNITIES))
+    assert.ok(FREE_PEOPLE.filter((p) => p.community === name).length >= 30, name);
 });
 
 test('reconoce por su fecha las fotos de las versiones con dibujos', () => {

@@ -91,6 +91,14 @@ describe('DrizzleSearchPreferencesRepository', () => {
     });
   });
 
+  it('Scenario: Una provincia - guarda y recupera provincias sin ningún municipio', async () => {
+    const preferences = newSearchPreferences({ provinces: ['29', '46'] });
+
+    await repository.upsert({ userId: OWNER, homeId: null }, id(1), preferences);
+
+    await expect(repository.find({ userId: OWNER, homeId: null })).resolves.toEqual(preferences);
+  });
+
   it('guarda y recupera un punto con radio, sin límites de precio y sin perder precisión', async () => {
     await repository.upsert({ userId: OWNER, homeId: null }, id(1), RADIUS);
 

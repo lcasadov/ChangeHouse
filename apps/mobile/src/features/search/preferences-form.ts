@@ -45,6 +45,7 @@ export function formFromPreferences(
 
 const API_FIELDS: Record<string, FormField> = {
   municipalities: 'zone',
+  provinces: 'zone',
   center: 'zone',
   radiusKm: 'radius',
   minPriceCents: 'minPrice',

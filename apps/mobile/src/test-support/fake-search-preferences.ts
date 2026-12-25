@@ -87,6 +87,7 @@ export class FakeSearchPreferences {
     const saved = result.data;
     const hasZone =
       (saved.municipalities?.length ?? 0) > 0 ||
+      (saved.provinces?.length ?? 0) > 0 ||
       (saved.center !== undefined && saved.radiusKm !== undefined);
     if (!hasZone) {
       return problem(422, {

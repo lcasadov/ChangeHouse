@@ -232,6 +232,7 @@ describe('migraciones', () => {
       { column_name: 'min_price_cents', udt_name: 'int8', is_nullable: 'YES' },
       { column_name: 'municipalities', udt_name: '_text', is_nullable: 'NO' },
       { column_name: 'municipalities_normalized', udt_name: '_text', is_nullable: 'NO' },
+      { column_name: 'provinces', udt_name: '_text', is_nullable: 'NO' },
       { column_name: 'radius_km', udt_name: 'numeric', is_nullable: 'YES' },
       { column_name: 'user_id', udt_name: 'uuid', is_nullable: 'NO' },
     ]);

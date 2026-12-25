@@ -1,11 +1,21 @@
 import type { TFunction } from 'i18next';
 
 import { formatEuros } from '../homes/home-form';
-import type { Preferences } from './preferences';
+import type { Preferences, ZoneRef } from './preferences';
+import { provinceOf, regionOf, zoneRefs } from './regions';
 
-/** Las zonas de una búsqueda en una frase: municipios y, si hay, el punto con su radio. */
+/** El nombre visible de una comunidad o de una provincia, que se distingue de su capital. */
+export function regionName(t: TFunction, ref: Extract<ZoneRef, { code: string }>): string {
+  if (ref.kind === 'region') return regionOf(ref.code)?.name ?? '';
+  return t('search.zone.province', { name: provinceOf(ref.code)?.name ?? '' });
+}
+
+/** Las zonas de una búsqueda en una frase: comunidades, provincias, municipios y el punto con su radio. */
 export function zonesText(t: TFunction, preferences: Preferences): string {
-  const parts = [...(preferences.municipalities ?? [])];
+  const parts = [
+    ...zoneRefs(preferences).map((ref) => regionName(t, ref)),
+    ...(preferences.municipalities ?? []),
+  ];
   if (preferences.center && preferences.radiusKm) {
     parts.push(t('search.zone.point', { km: preferences.radiusKm }));
   }

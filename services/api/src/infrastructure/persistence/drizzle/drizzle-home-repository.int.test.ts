@@ -139,10 +139,10 @@ describe('DrizzleHomeRepository', () => {
     });
   });
 
-  it('guarda el municipio de la ubicación y la fecha de publicación, y los recupera tal cual', async () => {
+  it('guarda el municipio y la provincia de la ubicación y la fecha de publicación, y los recupera tal cual', async () => {
     const home: Home = {
       ...draft(1),
-      location: { ...LOCATION, municipality: 'Madrid' },
+      location: { ...LOCATION, municipality: 'Madrid', provinceCode: '28' },
       status: 'published',
       publishedAt: NOW,
     };
@@ -150,9 +150,10 @@ describe('DrizzleHomeRepository', () => {
     await repository.insert(home);
 
     expect(await repository.findById(home.id)).toEqual(home);
-    const [row] = await sql<{ municipality: string; normalized: string }[]>`
-      SELECT municipality, municipality_normalized AS normalized FROM homes`;
-    expect(row).toEqual({ municipality: 'Madrid', normalized: 'madrid' });
+    const [row] = await sql<{ municipality: string; normalized: string; province: string }[]>`
+      SELECT municipality, municipality_normalized AS normalized, province_code AS province
+      FROM homes`;
+    expect(row).toEqual({ municipality: 'Madrid', normalized: 'madrid', province: '28' });
   });
 
   it('el municipio se compara sin tildes ni mayúsculas: se guarda también normalizado', async () => {

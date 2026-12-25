@@ -39,6 +39,8 @@ export interface HomeLocation {
    * de búsqueda. Puede faltar si el servicio de direcciones no lo da; entonces solo cuenta el punto.
    */
   readonly municipality?: string;
+  /** Código INE de la provincia, del código postal. Sin él la vivienda no sale al buscar por provincia. */
+  readonly provinceCode?: string;
 }
 
 /** Datos de la ficha que el propietario rellena paso a paso; todos opcionales mientras es borrador. */

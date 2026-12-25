@@ -153,6 +153,8 @@ export const homes = pgTable(
     // Municipio tal como lo da el servicio de direcciones y su forma comparable con las preferencias
     municipality: text('municipality'),
     municipalityNormalized: text('municipality_normalized'),
+    // Código INE de la provincia, del código postal; nulo si la dirección no lo trae
+    provinceCode: text('province_code'),
     moderationNote: text('moderation_note'),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     relevantChangedAt: timestamp('relevant_changed_at', { withTimezone: true }),
@@ -178,6 +180,9 @@ export const homes = pgTable(
       .where(sql`${table.status} = 'published'`),
     index('homes_municipality_published_idx')
       .on(table.municipalityNormalized)
+      .where(sql`${table.status} = 'published'`),
+    index('homes_province_published_idx')
+      .on(table.provinceCode)
       .where(sql`${table.status} = 'published'`),
     // Red de seguridad de las reglas de régimen del dominio (RF-14, RN-06): el borrador admite
     // una protegida sin fecha de calificación mientras el asistente guarda el avance
@@ -257,6 +262,11 @@ export const searchPreferences = pgTable(
     radiusKm: numeric('radius_km', { precision: 6, scale: 2, mode: 'number' }),
     municipalities: text('municipalities').array().notNull(),
     municipalitiesNormalized: text('municipalities_normalized').array().notNull(),
+    /** Códigos INE de las provincias enteras en las que se busca. */
+    provinces: text('provinces')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     filters: jsonb('filters')
       .$type<SearchFilters>()
       .notNull()
@@ -274,7 +284,8 @@ export const searchPreferences = pgTable(
       .where(sql`${table.homeId} IS NOT NULL`),
     check(
       'search_preferences_has_zone',
-      sql`${table.center} IS NOT NULL OR cardinality(${table.municipalities}) > 0`,
+      sql`${table.center} IS NOT NULL OR cardinality(${table.municipalities}) > 0
+          OR cardinality(${table.provinces}) > 0`,
     ),
     check(
       'search_preferences_center_with_radius',

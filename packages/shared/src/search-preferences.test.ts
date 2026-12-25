@@ -42,6 +42,22 @@ describe('validateSearchPreferences', () => {
     expect(validateSearchPreferences(input)).toEqual({ success: true, data: input });
   });
 
+  it('Scenario: Una provincia - acepta provincias sin ningún municipio', () => {
+    const input = { provinces: ['29', '46'] };
+
+    expect(validateSearchPreferences(input)).toEqual({ success: true, data: input });
+  });
+
+  it.each([[['99']], [['1']], [['Madrid']], [Array.from({ length: 53 }, () => '28')]])(
+    'Scenario: Provincia desconocida - rechaza %j y señala las provincias',
+    (provinces) => {
+      const errors = fields({ provinces });
+
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors.every((field) => field.startsWith('provinces'))).toBe(true);
+    },
+  );
+
   it('acepta todos los filtros del contrato', () => {
     const filters = {
       types: ['piso', 'casa'],

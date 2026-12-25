@@ -984,14 +984,15 @@
   "search": {
     "bar": {
       "label": "¿Dónde quieres vivir?",
-      "hint": "Escribe un municipio o un barrio y elige una sugerencia.",
+      "hint": "Escribe una comunidad, una provincia, un municipio o un barrio.",
       "searching": "Buscando sitios",
-      "noResults": "No encontramos ese sitio. Prueba con el nombre de un municipio o de un barrio.",
+      "noResults": "No encontramos ese sitio. Prueba con una comunidad, una provincia, un municipio o un barrio.",
       "failed": "No hemos podido buscar sitios. Comprueba tu conexión y vuelve a intentarlo."
     },
     "zone": {
       "selected": "Zonas de búsqueda",
       "remove": "Quitar {{name}}",
+      "province": "Provincia de {{name}}",
       "around": "{{name}} (radio de {{km}} km)",
       "point": "Un punto elegido (radio de {{km}} km)",
       "radius": "Radio de búsqueda",
@@ -1000,6 +1001,7 @@
     },
     "chips": {
       "label": "Filtros rápidos",
+      "region": "Comunidad o provincia",
       "garage": "Garaje",
       "lift": "Ascensor",
       "exterior": "Exterior",
@@ -1008,6 +1010,15 @@
       "bedroomsHint": "Toca para cambiar el mínimo de dormitorios",
       "type": "Tipo",
       "more": "Más filtros"
+    },
+    "regions": {
+      "open": "Elegir por comunidad o provincia",
+      "chooseRegion": "Elige una comunidad autónoma",
+      "chooseProvince": "Toda la comunidad o una provincia",
+      "chooseMunicipality": "Toda la zona o varios municipios",
+      "wholeRegion": "Toda la comunidad",
+      "wholeProvince": "Toda la provincia",
+      "back": "Volver"
     },
     "status": {
       "saving": "Guardando tu búsqueda",

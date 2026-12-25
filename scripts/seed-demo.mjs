@@ -1,6 +1,6 @@
-// Juego de datos para probar la app a mano: 36 personas de Madrid, Barcelona, Valencia y Málaga con su
-// vivienda publicada y fotos reales, permutas ya formadas entre provincias y un administrador. Quién es
-// quién, en `demo/catalog.mjs`.
+// Juego de datos para probar la app a mano: al menos 40 personas en cada una
+// de cuatro comunidades (Madrid, Cataluña, Comunitat Valenciana y Andalucía) con su vivienda publicada y
+// fotos reales, permutas ya formadas y un administrador. Quién es quién, en `demo/catalog.mjs`.
 //
 // Requisitos: `pnpm infra:up`, `pnpm db:migrate`, `pnpm emulators` y `pnpm dev` (la API en 8080), y la
 // primera vez conexión a internet: las fotos se descargan de Pexels a `.demo-photos/`.
@@ -24,19 +24,20 @@ const fail = (text) =>
 import postgres from 'postgres';
 
 import {
+  COMMUNITIES,
   EXCHANGES,
   FREE_PEOPLE,
   isDrawing,
   likesOf,
-  municipalitiesOf,
   PEOPLE,
+  PLACES,
   priceRangeOf,
-  PROVINCES,
+  provincesOf,
 } from './demo/catalog.mjs';
 import { photoJpeg } from './media/pexels.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const { FIXTURE_PLACES, PRIVACY_VERSION, TERMS_VERSION } = await import(
+const { PRIVACY_VERSION, TERMS_VERSION } = await import(
   new URL('../packages/shared/dist/index.js', import.meta.url).href
 );
 
@@ -176,7 +177,7 @@ async function uploadPhotos(person, homeId, photos) {
 
 /** Los datos de la vivienda tal como los pide la API. */
 function homeInput({ euros, place, ...details }) {
-  const address = FIXTURE_PLACES.find(({ placeId }) => placeId === place);
+  const address = PLACES.get(place);
   if (!address) throw new Error(`Lugar de prueba desconocido: ${place}. Ejecuta antes pnpm build.`);
   return {
     ...details,
@@ -278,13 +279,13 @@ for (const config of PEOPLE) {
   const homeId = await publishedHome(person, admin, config);
   const price = priceRangeOf(config);
   await api(person, 'PUT', '/me/search-preferences', {
-    municipalities: municipalitiesOf(config),
+    provinces: provincesOf(config),
     filters: {},
     minPriceCents: price.min * 100,
     maxPriceCents: price.max * 100,
   });
   people[config.key] = { person, homeId };
-  log(`✓ ${config.name} (${config.province}): ${config.home.type} publicado`);
+  log(`✓ ${config.name} (${config.community}): ${config.home.type} publicado`);
 }
 
 let matches = 0;
@@ -297,14 +298,14 @@ for (const { from, to, exchange } of likesOf()) {
 }
 log(`✓ ${matches} permutas nuevas de ${EXCHANGES.length} preparadas`);
 
-const inProvince = (list, name) =>
+const inCommunity = (list, name) =>
   list
-    .filter(({ province }) => province === name)
+    .filter(({ community }) => community === name)
     .map(({ key }) => key)
     .join(', ');
-const byProvince = (list) =>
-  Object.keys(PROVINCES)
-    .map((name) => `    ${name}: ${inProvince(list, name)}`)
+const byCommunity = (list) =>
+  Object.keys(COMMUNITIES)
+    .map((name) => `    ${name}: ${inCommunity(list, name)}`)
     .join('\n');
 log(`
 Listo. Entra con <nombre>@${DOMAIN} y la contraseña ${PASSWORD}
@@ -312,9 +313,9 @@ Listo. Entra con <nombre>@${DOMAIN} y la contraseña ${PASSWORD}
   Administrador: admin  (pestaña «Administración»)
   Tu cuenta:     yo
   Ya te han dado «me gusta»:
-${byProvince(PEOPLE.filter(({ likesYou }) => likesYou))}
+${byCommunity(PEOPLE.filter(({ likesYou }) => likesYou))}
   Sin ningún «me gusta», para que los des tú:
-${byProvince(FREE_PEOPLE)}
+${byCommunity(FREE_PEOPLE)}
   Todas:
-${byProvince(PEOPLE)}
+${byCommunity(PEOPLE)}
 `);

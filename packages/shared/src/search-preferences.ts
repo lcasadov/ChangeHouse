@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { HOME_TYPES } from './home-type.js';
+import { isProvinceCode, MAX_PROVINCES } from './regions.js';
 import { validateWith } from './validation.js';
 
 export const MAX_RADIUS_KM = 200;
@@ -33,7 +34,7 @@ export type SearchFilters = z.infer<typeof searchFiltersSchema>;
 
 /**
  * `SearchPreferences` (RF-30 a RF-33, RN-03). Valida la forma: un centro sin radio, o un radio
- * sin centro, es un 400. Que exista al menos una zona (municipio o centro con radio) es una regla
+ * sin centro, es un 400. Que exista al menos una zona (provincia, municipio o centro con radio) es una regla
  * de negocio (422 `SEARCH_PREFERENCES_INCOMPLETE`) y la comprueba el caso de uso. El rango de precio
  * es opcional por los dos lados: un límite omitido no limita.
  */
@@ -45,6 +46,7 @@ export const searchPreferencesSchema = z
       .array(z.string().trim().min(1).max(MAX_MUNICIPALITY_LENGTH))
       .max(MAX_MUNICIPALITIES)
       .optional(),
+    provinces: z.array(z.string().refine(isProvinceCode)).max(MAX_PROVINCES).optional(),
     filters: searchFiltersSchema.optional(),
     minPriceCents: cents.optional(),
     maxPriceCents: cents.optional(),

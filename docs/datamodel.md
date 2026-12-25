@@ -110,6 +110,7 @@ erDiagram
         geography center "punto; con radius_km"
         text_array municipalities
         text_array municipalities_normalized
+        text_array provinces
         numeric radius_km
         jsonb filters
         bigint min_price_cents "nulo = sin mínimo"
@@ -298,6 +299,7 @@ confirmado. Identificadores: `uuid` v7 generado en la aplicación —
 | `relevant_changed_at` | timestamptz | sí | Se actualiza cuando cambian el rango de valor o las fotos; un descarte anterior a esta fecha vuelve a mostrarse (RF-44) |
 | `published_at` | timestamptz | no | Última aprobación en moderación; ordena las tarjetas de descubrimiento y forma su cursor. Nula si nunca se publicó (relleno en la migración 0007 con el último envío o el alta) |
 | `municipality`, `municipality_normalized` | text | no | Municipio de la dirección (localidad de Google Places) y su forma comparable (sin tildes, minúsculas), con la que se cruzan `search_preferences.municipalities_normalized`. Nulos en las viviendas anteriores a la migración 0007: solo cuentan por radio |
+| `province_code` | text | no | Código INE de la provincia (dos cifras), del código postal de la dirección. Nulo si la dirección no lo trae: entonces solo cuentan el municipio y el radio. No se devuelve en la API |
 
 ### `home_photos` — fotos de una vivienda (3–20, RF-11)
 
@@ -315,6 +317,7 @@ está `pending`) y `created_at`. Solo las fotos `ready` se devuelven y cuentan p
 | `center` | geography(Point) | Centro de la zona de interés, siempre junto a `radius_km` (polígonos, fuera del MVP) |
 | `municipalities` | text[] | Municipios de interés tal y como los eligió el usuario (para mostrarlos), sin repetidos. Ver R-2 |
 | `municipalities_normalized` | text[] | Los mismos municipios sin tildes, en minúsculas y con espacios colapsados, para compararlos con `homes.municipality`; hasta que haya catálogo con código INE |
+| `provinces` | text[] | Códigos INE de las provincias enteras en las que se busca; una comunidad autónoma se guarda como todas sus provincias. Vacío por defecto |
 | `radius_km` | numeric(6,2) | Radio alrededor del centro: 0 < r ≤ 200 |
 | `filters` | jsonb | Tipo, superficie mínima, dormitorios… (RF-31), con las claves cerradas de `SearchPreferences.filters` |
 | `min_price_cents` | bigint, nulo | Precio desde de la vivienda que busca, incluido; nulo = sin mínimo (RF-32) |

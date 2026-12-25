@@ -37,6 +37,34 @@ describe('sugerencias de zona de prueba', () => {
     ]);
   });
 
+  it.each(['c. valenciana', 'C Valenciana', 'comunidad valenciana', 'comunitat'])(
+    'Scenario: Escribir la comunidad - «%s» sugiere primero la Comunitat Valenciana entera',
+    async (query) => {
+      expect((await zones.suggest(query))[0]).toEqual({
+        kind: 'region',
+        id: 'region:10',
+        code: '10',
+        label: 'Comunitat Valenciana',
+      });
+    },
+  );
+
+  it('sugiere la provincia y el municipio que se llaman igual, por separado', async () => {
+    const result = await zones.suggest('sevilla');
+
+    expect(result.map((zone) => [zone.kind, zone.label])).toEqual([
+      ['province', 'Sevilla'],
+      ['municipality', 'Sevilla'],
+    ]);
+  });
+
+  it('una comunidad de una sola provincia se sugiere una vez', async () => {
+    const result = await zones.suggest('madrid');
+
+    expect(result.filter((zone) => zone.kind === 'province')).toEqual([]);
+    expect(result[0]).toMatchObject({ kind: 'region', label: 'Comunidad de Madrid' });
+  });
+
   it('limita el número de sugerencias', async () => {
     expect((await zones.suggest('a')).length).toBeLessThanOrEqual(6);
   });

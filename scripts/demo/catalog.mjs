@@ -2,29 +2,30 @@
 // direcciones son inventadas; las fotos son de Pexels, sin personas, y `photos` lleva sus
 // identificadores (https://www.pexels.com/photo/<id>/).
 
-/** Municipios con viviendas en cada provincia: con ellos se busca «en toda la provincia». */
-export const PROVINCES = Object.freeze({
-  Madrid: ['Madrid', 'Alcalá de Henares', 'Getafe', 'Alcobendas', 'Móstoles'],
-  Barcelona: [
-    'Barcelona',
-    "L'Hospitalet de Llobregat",
-    'Badalona',
-    'Sant Cugat del Vallès',
-    'Sitges',
-  ],
-  Valencia: ['Valencia', 'Paterna', 'Torrent', 'Gandia', 'Sagunto'],
-  Málaga: ['Málaga', 'Marbella', 'Fuengirola', 'Benalmádena', 'Nerja', 'Mijas'],
-});
+import {
+  DEMO_PLACES,
+  FIXTURE_PLACES,
+  provinceOfAddress,
+  REGIONS,
+} from '../../packages/shared/dist/index.js';
+
+const M = 'Comunidad de Madrid';
+const C = 'Cataluña';
+const V = 'Comunitat Valenciana';
+const A = 'Andalucía';
+
+const provinceCodes = (name) =>
+  REGIONS.find((region) => region.name === name).provinces.map(({ code }) => code);
+
+/** Las comunidades con viviendas de prueba y los códigos de sus provincias. */
+export const COMMUNITIES = Object.freeze(
+  Object.fromEntries([M, C, V, A].map((name) => [name, provinceCodes(name)])),
+);
 
 /** Límite diario de la API sin `LIKES_PER_DAY`. */
 export const LIKES_PER_DAY = 10;
 /** Cuánto se aparta del valor de su casa el precio que busca cada persona. */
 const PRICE_MARGIN_EUROS = 150_000;
-
-const M = 'Madrid';
-const B = 'Barcelona';
-const V = 'Valencia';
-const A = 'Málaga';
 
 const flat = {
   hasLift: true,
@@ -36,7 +37,12 @@ const house = {
   features: { garden: true, heating: 'individual', condition: 'good' },
 };
 
-/** `place` es el `placeId` de `FIXTURE_PLACES`; `[m² útiles, dormitorios, baños]` y precio en euros. */
+/** Los lugares de prueba por su `placeId`. */
+export const PLACES = new Map(
+  [...FIXTURE_PLACES, ...DEMO_PLACES].map((place) => [place.placeId, place]),
+);
+
+/** `place` es el `placeId` del lugar, sin el prefijo; `[m² útiles, dormitorios, baños]` y precio en euros. */
 const home = (
   type,
   place,
@@ -60,10 +66,11 @@ const home = (
 });
 
 /** Fotos en orden: exterior, salón, cocina y dormitorio. */
-const one = (key, name, province, wants, homeData, photos, extra = {}) => ({
+const one = (key, name, community, wants, homeData, photos, extra = {}) => ({
   key,
   name,
-  province,
+  community,
+  provinceCode: provinceOfAddress(PLACES.get(homeData.place).formatted),
   wants,
   home: homeData,
   photos,
@@ -74,14 +81,14 @@ const lift = (floor, features) => ({ floor, features });
 const walkUp = (floor, features) => ({ floor, hasLift: false, features });
 const likesYou = { likesYou: true };
 
-/** `likesYou`: ya ha dado «me gusta» a la vivienda de `yo`; al devolvérselo hay match. */
-export const PEOPLE = Object.freeze([
+/** Las escritas a mano. `likesYou`: ya ha dado «me gusta» a la vivienda de `yo`; al devolvérselo hay match. */
+const FIRST_PEOPLE = [
   // Madrid
   one(
     'yo',
     'Tú (cuenta de prueba)',
     M,
-    [M, B, V, A],
+    [M, C, V, A],
     home('piso', 'malasana', 240_000, [78, 2, 1], 1965, flat, lift('3', { balcony: true })),
     [28295552, 6980724, 7166645, 6903157],
   ),
@@ -106,7 +113,7 @@ export const PEOPLE = Object.freeze([
     'marcos',
     'Marcos',
     M,
-    [M, B],
+    [M, C],
     home('adosado', 'alcala', 230_000, [120, 4, 3], 2004, house, {
       features: { communalPool: true },
     }),
@@ -161,7 +168,7 @@ export const PEOPLE = Object.freeze([
     'pablo',
     'Pablo',
     M,
-    [M, B, A],
+    [M, C, A],
     home(
       'bajo',
       'chamartin',
@@ -177,7 +184,7 @@ export const PEOPLE = Object.freeze([
     'nuria',
     'Nuria',
     M,
-    [M, B],
+    [M, C],
     home('piso', 'alcobendas', 275_000, [92, 3, 2], 2019, flat, {
       floor: '2',
       garage: true,
@@ -189,7 +196,7 @@ export const PEOPLE = Object.freeze([
     'hugo',
     'Hugo',
     M,
-    [M, B, A],
+    [M, C, A],
     home('piso', 'mostoles', 195_000, [74, 3, 1], 1998, flat, lift('5', { balcony: true })),
     [19577805, 7546648, 6527057, 8135118],
   ),
@@ -197,24 +204,24 @@ export const PEOPLE = Object.freeze([
   one(
     'montse',
     'Montse',
-    B,
-    [B, M],
+    C,
+    [C, M],
     home('piso', 'eixample', 310_000, [88, 3, 2], 1930, flat, lift('3', { balcony: true })),
     [14569289, 11296142, 8089079, 15456211],
   ),
   one(
     'jordi',
     'Jordi',
-    B,
-    [B, V],
+    C,
+    [C, V],
     home('piso', 'gracia', 265_000, [68, 2, 1], 1925, flat, walkUp('2', { balcony: true })),
     [39584094, 7546557, 7546566, 6934170],
   ),
   one(
     'laia',
     'Laia',
-    B,
-    [B, M, A],
+    C,
+    [C, M, A],
     home('duplex', 'poblenou', 295_000, [90, 2, 2], 2015, flat, {
       floor: '4',
       garage: true,
@@ -225,8 +232,8 @@ export const PEOPLE = Object.freeze([
   one(
     'oriol',
     'Oriol',
-    B,
-    [B, M, V],
+    C,
+    [C, M, V],
     home(
       'atico',
       'sarria',
@@ -242,32 +249,32 @@ export const PEOPLE = Object.freeze([
   one(
     'neus',
     'Neus',
-    B,
-    [B, A, M],
+    C,
+    [C, A, M],
     home('estudio', 'barceloneta', 200_000, [36, 0, 1], 1900, flat, walkUp('3', { balcony: true })),
     [19866599, 7587828, 19966809, 13043955],
   ),
   one(
     'pere',
     'Pere',
-    B,
-    [B, M],
+    C,
+    [C, M],
     home('piso', 'hospitalet', 190_000, [72, 3, 1], 1974, flat, lift('8', { balcony: true })),
     [19190343, 8082227, 3926542, 15683265],
   ),
   one(
     'marta',
     'Marta',
-    B,
-    [B, V, M],
+    C,
+    [C, V, M],
     home('piso', 'badalona', 215_000, [80, 3, 1], 1950, flat, lift('4', { balcony: true })),
     [19866632, 6920439, 6283972, 15743369],
   ),
   one(
     'arnau',
     'Arnau',
-    B,
-    [B, A, V, M],
+    C,
+    [C, A, V, M],
     home('chalet', 'santcugat', 330_000, [170, 4, 3], 2018, house, {
       features: { privatePool: true, airConditioning: true, condition: 'new' },
     }),
@@ -276,8 +283,8 @@ export const PEOPLE = Object.freeze([
   one(
     'clara',
     'Clara',
-    B,
-    [B, V, A],
+    C,
+    [C, V, A],
     home('adosado', 'sitges', 300_000, [115, 3, 2], 2010, house, {
       features: { terrace: true, communalPool: true },
     }),
@@ -296,7 +303,7 @@ export const PEOPLE = Object.freeze([
     'amparo',
     'Amparo',
     V,
-    [V, B, M],
+    [V, C, M],
     home('estudio', 'elcarmen', 185_000, [40, 0, 1], 1890, flat, walkUp('3', { balcony: true })),
     [19866609, 6580396, 7214336, 7587293],
   ),
@@ -304,7 +311,7 @@ export const PEOPLE = Object.freeze([
     'ximo',
     'Ximo',
     V,
-    [V, M, B],
+    [V, M, C],
     home('piso', 'benimaclet', 198_000, [76, 3, 1], 1970, flat, lift('4', { balcony: true })),
     [35385482, 29252569, 41511196, 19966760],
     likesYou,
@@ -321,7 +328,7 @@ export const PEOPLE = Object.freeze([
     'sergi',
     'Sergi',
     V,
-    [V, B],
+    [V, C],
     home('atico', 'ciutatarts', 315_000, [88, 3, 2], 2009, flat, {
       floor: '9',
       garage: true,
@@ -343,7 +350,7 @@ export const PEOPLE = Object.freeze([
     'raul',
     'Raúl',
     V,
-    [V, B, M],
+    [V, C, M],
     home('adosado', 'torrent', 220_000, [110, 3, 2], 2002, house, {
       features: { terrace: true, communalPool: true },
     }),
@@ -353,7 +360,7 @@ export const PEOPLE = Object.freeze([
     'ines',
     'Inés',
     V,
-    [V, M, B],
+    [V, M, C],
     home(
       'piso',
       'gandia',
@@ -369,7 +376,7 @@ export const PEOPLE = Object.freeze([
     'andreu',
     'Andreu',
     V,
-    [V, B, A],
+    [V, C, A],
     home('duplex', 'sagunto', 245_000, [105, 3, 2], 2011, flat, {
       floor: '1',
       garage: true,
@@ -398,7 +405,7 @@ export const PEOPLE = Object.freeze([
     'antonio',
     'Antonio',
     A,
-    [A, M, B],
+    [A, M, C],
     home('piso', 'malagueta', 290_000, [86, 3, 2], 2007, flat, {
       floor: '6',
       garage: true,
@@ -410,7 +417,7 @@ export const PEOPLE = Object.freeze([
     'curro',
     'Curro',
     A,
-    [A, B, M],
+    [A, C, M],
     home(
       'bajo',
       'pedregalejo',
@@ -426,7 +433,7 @@ export const PEOPLE = Object.freeze([
     'lola',
     'Lola',
     A,
-    [A, M, B],
+    [A, M, C],
     home('piso', 'teatinos', 200_000, [78, 3, 2], 2005, flat, {
       floor: '4',
       garage: true,
@@ -457,7 +464,7 @@ export const PEOPLE = Object.freeze([
     'pilar',
     'Pilar',
     A,
-    [A, B, M],
+    [A, C, M],
     home('adosado', 'benalmadena', 285_000, [118, 3, 2], 2003, house, {
       features: { terrace: true, communalPool: true },
     }),
@@ -482,7 +489,152 @@ export const PEOPLE = Object.freeze([
     }),
     [34672284, 7027771, 12870135, 7546276],
   ),
-]);
+];
+
+/** Nombres de las personas en serie, por comunidad y en el orden de sus lugares de `DEMO_PLACES`. */
+const MORE_NAMES = {
+  [M]: 'Adrián Alba Alicia Álvaro Beatriz Blanca Bruno Carlos Celia César Clemente Daniela Diego Emma Esther Fabio Félix Gema Gonzalo Irene Iván Julia Leo Lidia Lorena Mario Marina Miriam Noelia Olga Óscar',
+  [C]: 'Aina Albert Agnès Anna Arlet Berta Biel Blai Carla Cesc Dídac Esteve Eudald Ferran Gemma Gerard Guillem Helena Iolanda Ivet Jana Joan Judit Joaquima Lluc Mireia Martí Maria Meritxell Miquel Mariona',
+  [V]: 'Adela Aitana Alfons Àngela Batiste Begoña Boro Carles Consuelo Desirée Eloi Enric Ernest Fani Ferrante Gabriel Isabel Jaume Joana Joaquim Josefa Lledó Llúcia Marc Mercedes Nela Nando Pasqual Pau Quim Remei',
+  [A]: 'Alejandra Ángeles Araceli Bartolomé Borja Candela Cayetana Cristóbal Dolores Encarna Estrella Fali Fátima Fernando Francisco Gloria Inmaculada Jacinto José Juana Macarena Manuel Manuela Maribel Milagros Paloma Perico Rafael Reyes Triana Yolanda',
+};
+
+/** Lo que cambia de un tipo de vivienda a otro: precio y metros de partida, distribución y extras. */
+const TEMPLATES = [
+  {
+    type: 'piso',
+    euros: 205_000,
+    size: [74, 3, 1],
+    base: flat,
+    extra: lift('3', { balcony: true }),
+  },
+  {
+    type: 'adosado',
+    euros: 255_000,
+    size: [112, 3, 2],
+    base: house,
+    extra: { features: { terrace: true, communalPool: true } },
+  },
+  {
+    type: 'atico',
+    euros: 250_000,
+    size: [72, 2, 1],
+    base: flat,
+    extra: lift('6', { terrace: true, airConditioning: true }),
+  },
+  {
+    type: 'bajo',
+    euros: 195_000,
+    size: [64, 2, 1],
+    base: flat,
+    extra: walkUp('Bajo', { accessible: true }),
+  },
+  {
+    type: 'duplex',
+    euros: 245_000,
+    size: [98, 3, 2],
+    base: flat,
+    extra: { floor: '1', garage: true, features: { terrace: true } },
+  },
+  {
+    type: 'chalet',
+    euros: 300_000,
+    size: [150, 4, 3],
+    base: house,
+    extra: { features: { privatePool: true, airConditioning: true } },
+  },
+  {
+    type: 'estudio',
+    euros: 180_000,
+    size: [38, 0, 1],
+    base: flat,
+    extra: lift('2', { balcony: true }),
+  },
+  {
+    type: 'piso',
+    euros: 230_000,
+    size: [86, 3, 2],
+    base: flat,
+    extra: { floor: '4', garage: true, features: { balcony: true } },
+  },
+];
+/** Variaciones de precio, de metros y de año, para que dos viviendas del mismo tipo no sean iguales. */
+const PRICE_STEPS = [0, 12_000, 24_000, 7_000, 31_000];
+const SIZE_STEPS = [0, 4, 9];
+const YEAR_STEPS = 11;
+const FIRST_YEAR = 1962;
+const YEAR_GAP = 5;
+
+/** Con quién más busca cada persona en serie: su comunidad y una, dos o las tres restantes. */
+const wantsOf = (community, index) => {
+  const others = Object.keys(COMMUNITIES).filter((name) => name !== community);
+  const first = index % others.length;
+  const count = 1 + (index % others.length);
+  return [community, ...[...others.slice(first), ...others.slice(0, first)].slice(0, count)];
+};
+
+/**
+ * Fotos ya elegidas en otra combinación: el exterior, por turnos entre las viviendas del mismo tipo; el interior, de
+ * tres distintas. Los pasos no comparten divisores con el número de viviendas, así no se repiten.
+ */
+const usedByType = new Map();
+const photosOf = (type, index) => {
+  const turn = usedByType.get(type) ?? 0;
+  usedByType.set(type, turn + 1);
+  const sameType = FIRST_PEOPLE.filter((person) => person.home.type === type);
+  const at = (step, offset) => FIRST_PEOPLE[(index * step + offset) % FIRST_PEOPLE.length];
+  const shift = Math.floor(index / FIRST_PEOPLE.length);
+  return [
+    sameType[turn % sameType.length].photos[0],
+    at(1, 5).photos[1],
+    at(5, 11 + shift).photos[2],
+    at(7, 17 + shift * 2).photos[3],
+  ];
+};
+
+const keyOf = (name) =>
+  name
+    .normalize('NFD')
+    .replaceAll(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+const communityOf = (place) => {
+  const code = provinceOfAddress(place.formatted);
+  return Object.keys(COMMUNITIES).find((name) => COMMUNITIES[name].includes(code));
+};
+
+/** Las personas en serie: una por lugar de `DEMO_PLACES`, sin ningún «me gusta». */
+const MORE_PEOPLE = Object.keys(COMMUNITIES)
+  .flatMap((community) => {
+    const names = MORE_NAMES[community].split(' ');
+    return DEMO_PLACES.filter((place) => communityOf(place) === community).map((place, order) => ({
+      place,
+      community,
+      name: names[order],
+    }));
+  })
+  .map(({ place, community, name }, index) => {
+    const { type, euros, size, base, extra } = TEMPLATES[index % TEMPLATES.length];
+    const [usefulM2, ...rooms] = size;
+    return one(
+      keyOf(name),
+      name,
+      community,
+      wantsOf(community, index),
+      home(
+        type,
+        place.placeId.replace('fixture-', ''),
+        euros + PRICE_STEPS[index % PRICE_STEPS.length],
+        [usefulM2 + SIZE_STEPS[index % SIZE_STEPS.length], ...rooms],
+        FIRST_YEAR + (index % YEAR_STEPS) * YEAR_GAP,
+        base,
+        extra,
+      ),
+      photosOf(type, index),
+    );
+  });
+
+export const PEOPLE = Object.freeze([...FIRST_PEOPLE, ...MORE_PEOPLE]);
 
 /**
  * Permutas ya formadas: cada persona da «me gusta» a la siguiente y la última, a la primera.
@@ -522,8 +674,8 @@ export const EXCHANGES = Object.freeze([
   { people: ['hugo', 'laia', 'antonio'], messages: [] },
 ]);
 
-/** Municipios donde busca una persona. */
-export const municipalitiesOf = (person) => person.wants.flatMap((province) => PROVINCES[province]);
+/** Provincias donde busca una persona: todas las de cada comunidad que quiere. */
+export const provincesOf = (person) => person.wants.flatMap((name) => COMMUNITIES[name]);
 
 /** Precio desde y hasta que busca una persona, en euros. */
 export const priceRangeOf = ({ home }) => ({
@@ -538,8 +690,8 @@ const accepts = (person, other) => {
 
 /** Dos viviendas encajan si cada persona busca donde está la otra y a su precio. */
 export const compatible = (person, other) =>
-  person.wants.includes(other.province) &&
-  other.wants.includes(person.province) &&
+  person.wants.includes(other.community) &&
+  other.wants.includes(person.community) &&
   accepts(person, other) &&
   accepts(other, person);
 

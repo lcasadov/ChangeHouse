@@ -12,6 +12,7 @@ import {
   toggleFlag,
   toggleType,
 } from './preferences';
+import { RegionBrowser } from './RegionBrowser';
 
 export interface FilterChipsProps {
   preferences: Preferences;
@@ -24,13 +25,15 @@ export interface FilterChipsProps {
 const FLAG_CHIPS: readonly FlagFilter[] = ['garage', 'lift', 'exterior'];
 
 /**
- * La fila de filtros de un toque: Garaje, Ascensor, Exterior, Dormitorios ≥ n y Tipo, más el acceso
- * a la hoja con el resto. Cada chip anuncia si está seleccionado; «Tipo» despliega sus opciones.
+ * La fila de filtros de un toque: Comunidad o provincia, Garaje, Ascensor, Exterior, Dormitorios ≥ n y Tipo, más el acceso
+ * a la hoja con el resto. Cada chip anuncia si está seleccionado; «Comunidad o provincia» y «Tipo»
+ * despliegan sus opciones.
  */
 export function FilterChips({ preferences, onChange, onMore }: Readonly<FilterChipsProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [typesOpen, setTypesOpen] = useState(false);
+  const [regionsOpen, setRegionsOpen] = useState(false);
   const filters = preferences.filters ?? {};
   const bedrooms = filters.minBedrooms;
   const types = filters.types ?? [];
@@ -43,6 +46,15 @@ export function FilterChips({ preferences, onChange, onMore }: Readonly<FilterCh
         accessibilityLabel={t('search.chips.label')}
         contentContainerStyle={{ gap: theme.space[2], paddingVertical: theme.space[1] }}
       >
+        <Chip
+          kind="toggle"
+          label={t('search.chips.region')}
+          selected={(preferences.provinces ?? []).length > 0}
+          expanded={regionsOpen}
+          onChange={() => {
+            setRegionsOpen((open) => !open);
+          }}
+        />
         {FLAG_CHIPS.map((flag) => (
           <Chip
             key={flag}
@@ -77,6 +89,15 @@ export function FilterChips({ preferences, onChange, onMore }: Readonly<FilterCh
         />
         <Button variant="ghost" label={t('search.chips.more')} onPress={onMore} />
       </ScrollView>
+      {regionsOpen ? (
+        <RegionBrowser
+          preferences={preferences}
+          onChange={onChange}
+          onDone={() => {
+            setRegionsOpen(false);
+          }}
+        />
+      ) : null}
       {typesOpen ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
           {HOME_TYPES.map((type) => (

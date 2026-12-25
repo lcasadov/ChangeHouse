@@ -143,6 +143,31 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       expect(await sql`SELECT 1 FROM search_preferences`).toHaveLength(0);
     });
 
+    it('Scenario: Una provincia - guarda la provincia de Málaga sin ningún municipio y la devuelve', async () => {
+      const user = await registered();
+
+      const saved = await call(user, 'PUT', '/v1/me/search-preferences', { provinces: ['29'] });
+      const read = await call(user, 'GET', '/v1/me/search-preferences');
+
+      expect(saved.statusCode).toBe(200);
+      expect(read.json()).toEqual({ provinces: ['29'], municipalities: [], filters: {} });
+    });
+
+    it('Scenario: Provincia desconocida - 400 que señala las provincias y no guarda nada', async () => {
+      const user = await registered();
+
+      const response = await call(user, 'PUT', '/v1/me/search-preferences', {
+        ...MADRID,
+        provinces: ['99'],
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json<{ errors: { field: string }[] }>().errors[0]?.field).toMatch(
+        /^provinces/,
+      );
+      expect(await sql`SELECT 1 FROM search_preferences`).toHaveLength(0);
+    });
+
     it('Scenario: Rango de precio al revés - 400 que señala el campo y no guarda nada', async () => {
       const user = await registered();
 
