@@ -21,3 +21,6 @@ expo-env.d.ts
 
 # Datos de los emuladores de Firebase entre arranques (pnpm emulators)
 .emulator-data/
+
+# Fotos de Pexels para los datos de prueba (pnpm seed:demo)
+.demo-photos/

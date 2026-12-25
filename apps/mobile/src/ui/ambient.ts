@@ -10,7 +10,7 @@ import emptyMatches from '../../assets/ambient/vacio-matches.jpg';
 export type AmbientSource = number;
 
 /**
- * Fotografía de ambiente de la app (generada con `pnpm media:generate`): la bienvenida, el acceso y
+ * Fotografía de ambiente de la app (preparada con `pnpm media:generate`): la bienvenida, el acceso y
  * los estados vacíos. Siempre decorativa.
  */
 export const AMBIENT = {

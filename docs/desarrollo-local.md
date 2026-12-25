@@ -27,8 +27,12 @@ pnpm dev             # en otra terminal: API (8080), app web (8081) y landing (4
 Abre la app en `http://localhost:8081`. Las direcciones del alta de viviendas son
 de prueba, sin Google. Escribe una de estas y elige la sugerencia:
 
-- en Madrid: «Malasaña», «Chamberí», «Retiro» o «Lavapiés»;
-- fuera de Madrid: «Alcalá» o «Getafe».
+- en Madrid: «Malasaña», «Chamberí», «Alcalá» o «Getafe»;
+- en Barcelona: «Eixample», «Gràcia» o «Sitges»;
+- en Valencia: «Ruzafa», «Paterna» o «Gandia»;
+- en Málaga: «Malagueta», «Marbella» o «Nerja».
+
+El catálogo completo está en `packages/shared/src/fixture-places.ts`.
 
 Los emuladores guardan sus datos en `.emulator-data/` al pararlos con **Ctrl+C** y
 los recuperan al arrancar. Si los cierras de otra forma, se pierden las cuentas de
@@ -44,29 +48,62 @@ Con todo arrancado, ejecuta:
 pnpm seed:demo
 ```
 
-Crea, a través de la API real, siete personas con su vivienda publicada. Cada
-vivienda lleva 4 fotos que pasan por la subida y el procesado reales: la fachada
-(según el tipo de vivienda), el salón, la cocina y el dormitorio, con la paleta y
-la hora del día propias de cada persona. Se puede repetir sin duplicar nada. La
-contraseña de todas las cuentas es `demo-1234`.
+La primera vez, ejecuta antes `pnpm build` (la semilla usa los lugares de prueba de
+`packages/shared`) y ten conexión a internet: descarga 144 fotos de Pexels (unos
+31 MB) a `.demo-photos/`, que no se versiona. Tarda unos minutos.
 
-Si tus casas de prueba se crearon antes del 1 de noviembre de 2026, tienen los
-dibujos antiguos. Para ver las fotos nuevas, vuelve al estado inicial (al final
-de «Pruebas manuales») y repite la semilla.
+Crea, a través de la API real, 36 personas inventadas de cuatro provincias y un
+administrador. Cada una tiene su vivienda publicada con cuatro fotos reales:
+exterior, salón, cocina y dormitorio. Se puede repetir sin duplicar nada. Las
+viviendas de prueba de una versión anterior, con dibujos, se actualizan solas.
 
-| Cuenta                         | Vivienda                     | Valor     | ¿Te ha dado «me gusta»? |
-| ------------------------------ | ---------------------------- | --------- | ----------------------- |
-| `yo@demo.changehouse.test`     | Piso en Malasaña             | 240.000 € | Es tu cuenta            |
-| `lucia@demo.changehouse.test`  | Ático en Chamberí            | 260.000 € | Sí                      |
-| `marcos@demo.changehouse.test` | Adosado en Alcalá de Henares | 230.000 € | Sí                      |
-| `carmen@demo.changehouse.test` | Dúplex en Retiro             | 250.000 € | Sí                      |
-| `javier@demo.changehouse.test` | Estudio en Lavapiés          | 180.000 € | No                      |
-| `elena@demo.changehouse.test`  | Chalet en Getafe             | 300.000 € | No                      |
-| `pablo@demo.changehouse.test`  | Bajo en Malasaña             | 210.000 € | No                      |
-| `admin@demo.changehouse.test`  | — (administrador)            | —         | —                       |
+Para entrar, el email es `<cuenta>@demo.changehouse.test` y la contraseña de
+todas, `demo-1234`. El administrador es `admin@demo.changehouse.test`.
 
-Todas buscan en Madrid, Alcalá de Henares y Getafe, y aceptan pagar hasta
-150.000 € de diferencia, así que todas se ven entre sí en Explorar.
+| Cuenta | Provincia | Vivienda | Valor | Estado |
+| --- | --- | --- | --- | --- |
+| `yo` | Madrid | Piso en Malasaña (Madrid) | 240.000 € | Tu cuenta |
+| `lucia` | Madrid | Ático en Chamberí (Madrid) | 260.000 € | Te ha dado «me gusta» |
+| `marcos` | Madrid | Adosado en Centro histórico (Alcalá de Henares) | 230.000 € | Te ha dado «me gusta» |
+| `carmen` | Madrid | Dúplex en Retiro (Madrid) | 250.000 € | Te ha dado «me gusta» |
+| `javier` | Madrid | Estudio en Lavapiés (Madrid) | 185.000 € | Sin «me gusta» |
+| `elena` | Madrid | Chalet en Getafe Centro | 320.000 € | Sin «me gusta» |
+| `pablo` | Madrid | Bajo en Chamartín (Madrid) | 225.000 € | Sin «me gusta» |
+| `nuria` | Madrid | Piso en Valdelasfuentes (Alcobendas) | 275.000 € | Match con otra persona |
+| `hugo` | Madrid | Piso en Móstoles Centro | 195.000 € | Match con otra persona |
+| `montse` | Barcelona | Piso en Eixample (Barcelona) | 310.000 € | Match contigo |
+| `jordi` | Barcelona | Piso en Gràcia (Barcelona) | 265.000 € | Match con otra persona |
+| `laia` | Barcelona | Dúplex en Poblenou (Barcelona) | 295.000 € | Match con otra persona |
+| `oriol` | Barcelona | Ático en Sarrià (Barcelona) | 325.000 € | Te ha dado «me gusta» |
+| `neus` | Barcelona | Estudio en La Barceloneta (Barcelona) | 200.000 € | Cadena de tres contigo |
+| `pere` | Barcelona | Piso en L'Hospitalet Centro (L'Hospitalet de Llobregat) | 190.000 € | Match con otra persona |
+| `marta` | Barcelona | Piso en Badalona Centro | 215.000 € | Sin «me gusta» |
+| `arnau` | Barcelona | Chalet en Sant Cugat Centro (Sant Cugat del Vallès) | 330.000 € | Sin «me gusta» |
+| `clara` | Barcelona | Adosado en Sitges Centro | 300.000 € | Sin «me gusta» |
+| `vicent` | Valencia | Piso en Ruzafa (Valencia) | 235.000 € | Match con otra persona |
+| `amparo` | Valencia | Estudio en El Carmen (Valencia) | 185.000 € | Match con otra persona |
+| `ximo` | Valencia | Piso en Benimaclet (Valencia) | 198.000 € | Te ha dado «me gusta» |
+| `empar` | Valencia | Bajo en El Cabanyal (Valencia) | 205.000 € | Sin «me gusta» |
+| `sergi` | Valencia | Ático en Penya-roja (Valencia) | 315.000 € | Sin «me gusta» |
+| `teresa` | Valencia | Chalet en Paterna Centro | 328.000 € | Sin «me gusta» |
+| `raul` | Valencia | Adosado en Torrent Centro | 220.000 € | Sin «me gusta» |
+| `ines` | Valencia | Piso en Playa de Gandia | 188.000 € | Sin «me gusta» |
+| `andreu` | Valencia | Dúplex en Sagunto Centro | 245.000 € | Sin «me gusta» |
+| `rocio` | Málaga | Piso en Centro de Málaga | 255.000 € | Match contigo |
+| `antonio` | Málaga | Piso en La Malagueta (Málaga) | 290.000 € | Match con otra persona |
+| `curro` | Málaga | Bajo en Pedregalejo (Málaga) | 210.000 € | Cadena de tres contigo |
+| `lola` | Málaga | Piso en Teatinos (Málaga) | 200.000 € | Match con otra persona |
+| `remedios` | Málaga | Chalet en Marbella Centro | 330.000 € | Te ha dado «me gusta» |
+| `paco` | Málaga | Ático en Fuengirola Centro | 240.000 € | Match con otra persona |
+| `pilar` | Málaga | Adosado en Benalmádena Pueblo | 285.000 € | Sin «me gusta» |
+| `dani` | Málaga | Dúplex en Nerja Centro | 230.000 € | Sin «me gusta» |
+| `salud` | Málaga | Casa en Mijas Pueblo | 205.000 € | Sin «me gusta» |
+
+Las que están «Sin «me gusta»» no lo han dado ni recibido: úsalas para probar a
+mano. Cada persona busca en todos los municipios de prueba de su provincia y de
+una a tres más, y acepta pagar hasta 150.000 € de diferencia. Dos personas solo se
+ven si cada una busca en la provincia de la otra: `yo` busca en las cuatro. Quién
+busca dónde está en `scripts/demo/catalog.mjs` (`wants`).
 
 ## Pruebas manuales
 
@@ -75,11 +112,11 @@ modo incógnito, o el PC y el móvil.
 
 ### 1. Match directo (una sola cuenta)
 
-1. Entra como `yo@…`. En **Explorar** verás seis casas con fotos y la compensación
+1. Entra como `yo@…`. En **Explorar** verás casas de las cuatro provincias con fotos y la compensación
    estimada («Tú recibes», «Tú pagas» o «Cambio justo»).
-2. En el filtro **Tipo**, elige «Ático» para que solo salga la casa de Lucía, y pulsa
-   **Me gusta**. Como Lucía ya te lo había dado, aparece «¡Tenéis un match!». Repite
-   con «Adosado» (Marcos) y «Dúplex» (Carmen).
+2. En el filtro **Tipo**, elige «Ático» y pulsa **Me gusta** en la casa de Lucía
+   (Chamberí) o de Oriol (Sarrià). Como ya te lo habían dado, aparece «¡Tenéis un
+   match!». Repite con el «Dúplex» de Carmen o el «Adosado» de Marcos.
 3. En **Matches**, abre el match. Comprueba que ves la otra vivienda y que tu
    vivienda aparece en el intercambio.
 4. Pulsa **Confirmar interés**. Para que el match quede confirmado tiene que
@@ -133,14 +170,34 @@ Para volver al estado inicial:
 3. Ejecuta `pnpm infra:up` y `pnpm db:migrate`.
 4. Arranca los emuladores y ejecuta `pnpm seed:demo`.
 
-### Imágenes de prueba
+### Fotografías de las secciones, la app y las casas de prueba
 
-Las fotos de las casas de prueba, las imágenes de ambiente de la app
-(`apps/mobile/assets/ambient/`) y las de las secciones de la landing
-(`apps/landing/public/media/`) salen de un mismo generador (`scripts/media/`).
-Son escenas dibujadas por código: deterministas y sin licencias de terceros.
+Son fotos reales de Pexels, sin personas. Su licencia
+(https://www.pexels.com/license/) permite el uso comercial sin atribución.
 
-Están versionadas; solo hace falta regenerarlas al cambiar una escena:
+Las de las casas de prueba no se versionan: sus identificadores están en
+`scripts/demo/catalog.mjs` (`photos`) y su página es
+`https://www.pexels.com/photo/<identificador>/`.
+
+Las de las secciones de la web (`apps/landing/public/media/`) y las de ambiente de
+la app (`apps/mobile/assets/ambient/`) sí:
+
+| Fichero | Dónde | Página de origen |
+| --- | --- | --- |
+| `paso-publicar.jpg` | Web | https://www.pexels.com/photo/19866628/ |
+| `paso-me-gusta.jpg` | Web | https://www.pexels.com/photo/4846097/ |
+| `paso-cambio.jpg` | Web | https://www.pexels.com/photo/14286287/ |
+| `cadenas.jpg` | Web | https://www.pexels.com/photo/26859066/ |
+| `lista-espera.jpg` | Web | https://www.pexels.com/photo/16934110/ |
+| `bienvenida-1.jpg` | App | https://www.pexels.com/photo/28586234/ |
+| `bienvenida-2.jpg` | App | https://www.pexels.com/photo/30268473/ |
+| `bienvenida-3.jpg` | App | https://www.pexels.com/photo/19075389/ |
+| `acceso.jpg` | App | https://www.pexels.com/photo/8082242/ |
+| `vacio-explorar.jpg` | App | https://www.pexels.com/photo/27397579/ |
+| `vacio-matches.jpg` | App | https://www.pexels.com/photo/5490356/ |
+| `vacio-casas.jpg` | App | https://www.pexels.com/photo/27935721/ |
+
+Para cambiar una, edita su identificador en `scripts/media/generate.mjs` y ejecuta:
 
 ```bash
 pnpm media:generate
