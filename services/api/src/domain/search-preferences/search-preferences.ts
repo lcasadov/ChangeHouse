@@ -10,6 +10,8 @@ export interface SearchPreferences {
   readonly radiusKm: number | null;
   /** Municipios tal y como los eligió el usuario (para mostrarlos), sin repetidos. */
   readonly municipalities: readonly string[];
+  /** Códigos INE de las provincias enteras; una comunidad autónoma son todas las suyas. */
+  readonly provinces: readonly string[];
   readonly filters: SearchFilters;
   /** Precio desde y hasta, incluidos; `null` = sin límite por ese lado. */
   readonly minPriceCents: number | null;
@@ -45,13 +47,15 @@ function distinctMunicipalities(municipalities: readonly string[]): string[] {
 /** Preferencias válidas a partir de la entrada ya validada en su forma; exige al menos una zona. */
 export function newSearchPreferences(input: SearchPreferencesInput): SearchPreferences {
   const municipalities = distinctMunicipalities(input.municipalities ?? []);
-  if (municipalities.length === 0 && input.center === undefined) {
+  const provinces = [...new Set(input.provinces)];
+  if (municipalities.length === 0 && provinces.length === 0 && input.center === undefined) {
     throw new SearchPreferencesIncompleteError();
   }
   return {
     center: input.center ?? null,
     radiusKm: input.radiusKm ?? null,
     municipalities,
+    provinces,
     filters: input.filters ?? {},
     minPriceCents: input.minPriceCents ?? null,
     maxPriceCents: input.maxPriceCents ?? null,

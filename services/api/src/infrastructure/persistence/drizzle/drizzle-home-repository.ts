@@ -118,6 +118,7 @@ export class DrizzleHomeRepository implements HomeRepository {
         home.location.municipality === undefined
           ? null
           : normalizeMunicipality(home.location.municipality),
+      provinceCode: home.location.provinceCode ?? null,
       moderationNote: home.moderationNote,
       submittedAt: home.submittedAt,
       relevantChangedAt: home.relevantChangedAt,
@@ -163,7 +164,7 @@ export class DrizzleHomeRepository implements HomeRepository {
   }
 }
 
-/** La ubicación de la fila; el municipio solo si lo hay, como lo devolvió el servicio de direcciones. */
+/** La ubicación de la fila; el municipio y la provincia solo si los hay, como los devolvió el servicio de direcciones. */
 function locationOf(row: HomeRow): HomeLocation {
   return {
     // Sin ubicación exacta (cuenta eliminada) rige la zona, que ya es pública
@@ -171,5 +172,6 @@ function locationOf(row: HomeRow): HomeLocation {
     areaName: row.areaName,
     areaCenter: row.approxLocation,
     ...(row.municipality === null ? {} : { municipality: row.municipality }),
+    ...(row.provinceCode === null ? {} : { provinceCode: row.provinceCode }),
   };
 }

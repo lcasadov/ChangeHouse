@@ -31,6 +31,7 @@ describe('newSearchPreferences', () => {
       center: null,
       radiusKm: null,
       municipalities: ['Getafe'],
+      provinces: [],
       filters: {},
       ...PRICES,
     });
@@ -57,6 +58,12 @@ describe('newSearchPreferences', () => {
       municipalities: [],
       filters: { garage: true },
     });
+  });
+
+  it('Scenario: Una provincia - basta como zona y no se guarda repetida', () => {
+    const preferences = newSearchPreferences({ provinces: ['29', '46', '29'] });
+
+    expect(preferences).toMatchObject({ provinces: ['29', '46'], municipalities: [] });
   });
 
   it('elimina los municipios repetidos una vez normalizados y se queda con la primera forma', () => {

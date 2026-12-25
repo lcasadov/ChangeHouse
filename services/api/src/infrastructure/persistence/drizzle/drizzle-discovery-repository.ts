@@ -74,7 +74,7 @@ const NO_OWNER_PRICES = sql`
 /** Preferencias efectivas del dueño de la candidata: las de la vivienda si las tiene; si no, las suyas. */
 const CANDIDATE_PREFERENCES = sql`
   CROSS JOIN LATERAL (
-    SELECT sp.center, sp.radius_km, sp.municipalities_normalized, sp.filters,
+    SELECT sp.center, sp.radius_km, sp.municipalities_normalized, sp.provinces, sp.filters,
            sp.min_price_cents, sp.max_price_cents
     FROM search_preferences sp
     WHERE sp.home_id = h.id OR (sp.user_id = h.owner_id AND sp.home_id IS NULL)
@@ -106,6 +106,8 @@ function inMyZone(preferences: SearchPreferences): SQL {
   const municipalities = normalizedMunicipalities(preferences);
   if (municipalities.length > 0)
     zones.push(sql`h.municipality_normalized IN (${list(municipalities)})`);
+  if (preferences.provinces.length > 0)
+    zones.push(sql`h.province_code IN (${list(preferences.provinces)})`);
   return zones.length === 0 ? sql`false` : sql`(${sql.join(zones, sql` OR `)})`;
 }
 
@@ -129,12 +131,13 @@ function meetsMyFilters(filters: SearchFilters): SQL[] {
 
 /** Mi vivienda está en la zona que busca el dueño de la candidata (`cp`). */
 function inTheirZone(origin: Home): SQL {
-  const { municipality } = origin.location;
+  const { municipality, provinceCode } = origin.location;
   const normalized = municipality === undefined ? null : normalizeMunicipality(municipality);
   const point = pointSql(origin.location.exact);
   return sql`((cp.center IS NOT NULL
                AND ST_DWithin(cp.center, ${point}, (cp.radius_km * ${METERS_PER_KM})::float8))
-              OR ${normalized}::text = ANY(cp.municipalities_normalized))`;
+              OR ${normalized}::text = ANY(cp.municipalities_normalized)
+              OR ${provinceCode ?? null}::text = ANY(cp.provinces))`;
 }
 
 /** Mi vivienda cumple los filtros del dueño de la candidata (`cp.filters`). */

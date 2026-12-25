@@ -1,4 +1,4 @@
-import { FIXTURE_PLACES } from '@changehouse/shared';
+import { FIXTURE_PLACES, provinceOfAddress } from '@changehouse/shared';
 
 import type { PlaceResolver } from '../../application/home/place-resolver.js';
 import type { HomeLocation } from '../../domain/home/home.js';
@@ -11,15 +11,14 @@ import type { HomeLocation } from '../../domain/home/home.js';
 export class FixturePlaceResolver implements PlaceResolver {
   resolve(placeId: string): Promise<HomeLocation | null> {
     const place = FIXTURE_PLACES.find((candidate) => candidate.placeId === placeId);
-    return Promise.resolve(
-      place
-        ? {
-            exact: place.exact,
-            areaName: place.areaName,
-            areaCenter: place.areaCenter,
-            municipality: place.municipality,
-          }
-        : null,
-    );
+    if (!place) return Promise.resolve(null);
+    const provinceCode = provinceOfAddress(place.formatted);
+    return Promise.resolve({
+      exact: place.exact,
+      areaName: place.areaName,
+      areaCenter: place.areaCenter,
+      municipality: place.municipality,
+      ...(provinceCode === undefined ? {} : { provinceCode }),
+    });
   }
 }

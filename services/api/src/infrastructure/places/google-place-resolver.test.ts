@@ -15,6 +15,7 @@ const DETAILS = {
     { longText: '12', types: ['street_number'] },
     { longText: 'Universidad', types: ['sublocality_level_1', 'sublocality', 'political'] },
     { longText: 'Madrid', types: ['locality', 'political'] },
+    { longText: '28004', types: ['postal_code'] },
   ],
 };
 const SEARCH = { places: [{ location: { latitude: 40.4265, longitude: -3.7038 } }] };
@@ -55,6 +56,7 @@ describe('GooglePlaceResolver', () => {
       areaName: 'Universidad',
       areaCenter: { lat: 40.4265, lng: -3.7038 },
       municipality: 'Madrid',
+      provinceCode: '28',
     });
     expect(calls[0]).toMatchObject({
       url: 'https://places.googleapis.com/v1/places/ChIJ-abc',
@@ -99,6 +101,21 @@ describe('GooglePlaceResolver', () => {
 
     expect(first?.areaName).toBe('Las Letras');
     expect(second?.areaName).toBe('Getafe');
+  });
+
+  it('Scenario: Vivienda sin provincia - sin código postal, o si no es español, no hay provincia', async () => {
+    const withPostalCode = (...components: { longText: string; types: string[] }[]) => ({
+      ...DETAILS,
+      addressComponents: [{ longText: 'Getafe', types: ['locality'] }, ...components],
+    });
+    const andorra = withPostalCode({ longText: 'AD500', types: ['postal_code'] });
+
+    const without = await fakeFetch(json(withPostalCode()), json(SEARCH)).resolver.resolve('a');
+    const foreign = await fakeFetch(json(andorra), json(SEARCH)).resolver.resolve('b');
+
+    expect(without).toMatchObject({ municipality: 'Getafe' });
+    expect(without).not.toHaveProperty('provinceCode');
+    expect(foreign).not.toHaveProperty('provinceCode');
   });
 
   it('el municipio es la localidad de la dirección; sin localidad no hay municipio', async () => {

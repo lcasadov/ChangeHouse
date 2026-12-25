@@ -2,16 +2,16 @@
 
 ## 1. API
 
-- [ ] T1 Escribir las pruebas del catálogo de provincias, la provincia de una dirección, las preferencias por provincia y el descubrimiento en los dos sentidos. ref: Viviendas de la provincia buscada · est: 3h · disc: qa
+- [x] T1 Escribir las pruebas del catálogo de provincias, la provincia de una dirección, las preferencias por provincia y el descubrimiento en los dos sentidos. ref: Viviendas de la provincia buscada · est: 3h · disc: qa
   - GIVEN la búsqueda por municipio y radio WHEN se ejecutan las pruebas de provincia THEN fallan
-- [ ] B1 Añadir el catálogo, la provincia de la vivienda y las provincias de las preferencias en el contrato, el dominio, la persistencia y la migración, y verificar que pasan las pruebas de T1. ref: Viviendas de la provincia buscada · est: 5h · disc: back
+- [x] B1 Añadir el catálogo, la provincia de la vivienda y las provincias de las preferencias en el contrato, el dominio, la persistencia y la migración, y verificar que pasan las pruebas de T1. ref: Viviendas de la provincia buscada · est: 5h · disc: back
   - GIVEN una vivienda en Sevilla WHEN busco en la provincia de Sevilla THEN aparece
 
 ## 2. App
 
-- [ ] T2 Escribir las pruebas del recorrido comunidad, provincia y municipio, de las sugerencias y de los resúmenes. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 2h · disc: qa
+- [x] T2 Escribir las pruebas del recorrido comunidad, provincia y municipio, de las sugerencias y de los resúmenes. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 2h · disc: qa
   - GIVEN la app sin el recorrido WHEN se ejecutan las pruebas THEN fallan
-- [ ] F1 Añadir el recorrido en el primer uso, la hoja y «Explorar», y las comunidades y provincias en la barra, y verificar que pasan las pruebas de T2. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 5h · disc: front
+- [x] F1 Añadir el recorrido en el primer uso, la hoja y «Explorar», y las comunidades y provincias en la barra, y verificar que pasan las pruebas de T2. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 5h · disc: front
   - GIVEN «Explorar» WHEN elijo «Cataluña» entera THEN veo viviendas de sus cuatro provincias
 
 ## 3. Datos de prueba

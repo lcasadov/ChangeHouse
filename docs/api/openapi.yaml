@@ -1911,6 +1911,13 @@ components:
           type: array
           maxItems: 50
           items: { type: string, maxLength: 120 }
+        provinces:
+          type: array
+          maxItems: 52
+          items: { type: string, pattern: '^(0[1-9]|[1-4][0-9]|5[0-2])$' }
+          description: |
+            Provincias enteras, con su código INE de dos cifras. Una comunidad autónoma son todas
+            sus provincias. Se suman a los municipios y al punto con radio; si se omite, ninguna
         filters:
           type: object
           additionalProperties: false

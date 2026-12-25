@@ -1,3 +1,5 @@
+import { provinceOfPostalCode } from '@changehouse/shared';
+
 import type { PlaceResolver } from '../../application/home/place-resolver.js';
 import type { GeoPoint, HomeLocation } from '../../domain/home/home.js';
 
@@ -80,7 +82,14 @@ export class GooglePlaceResolver implements PlaceResolver {
     const query = locality && locality !== areaName ? `${areaName}, ${locality}` : areaName;
     const areaCenter = await this.areaCenter(query, exact);
     if (areaCenter === null) return null;
-    return { exact, areaName, areaCenter, ...(locality ? { municipality: locality } : {}) };
+    const provinceCode = provinceOfPostalCode(componentText(components, 'postal_code') ?? '');
+    return {
+      exact,
+      areaName,
+      areaCenter,
+      ...(locality ? { municipality: locality } : {}),
+      ...(provinceCode === undefined ? {} : { provinceCode }),
+    };
   }
 
   private async details(placeId: string): Promise<PlaceDetails | null> {

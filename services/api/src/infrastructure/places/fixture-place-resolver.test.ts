@@ -1,11 +1,11 @@
-import { FIXTURE_PLACES } from '@changehouse/shared';
+import { FIXTURE_PLACES, provinceOfAddress } from '@changehouse/shared';
 import { describe, expect, it } from 'vitest';
 
 import { FixturePlaceResolver } from './fixture-place-resolver.js';
 
 describe('FixturePlaceResolver', () => {
   it.each(FIXTURE_PLACES.map((place) => [place.placeId, place] as const))(
-    'resuelve %s a su punto exacto, su barrio o zona, el centro de esta y su municipio',
+    'resuelve %s a su punto exacto, su barrio o zona, el centro de esta, su municipio y su provincia',
     async (placeId, place) => {
       const location = await new FixturePlaceResolver().resolve(placeId);
 
@@ -14,6 +14,7 @@ describe('FixturePlaceResolver', () => {
         areaName: place.areaName,
         areaCenter: place.areaCenter,
         municipality: place.municipality,
+        provinceCode: provinceOfAddress(place.formatted),
       });
     },
   );

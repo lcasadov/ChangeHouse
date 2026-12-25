@@ -67,6 +67,16 @@ export {
   validatePhotoUploadInput,
 } from './photo.js';
 export {
+  isProvinceCode,
+  MAX_PROVINCES,
+  type Province,
+  provinceOfAddress,
+  provinceOfPostalCode,
+  PROVINCES,
+  type Region,
+  REGIONS,
+} from './regions.js';
+export {
   type BlockUserInput,
   blockUserInputSchema,
   MAX_REPORT_REASON,
