@@ -1,16 +1,18 @@
-// Juego de datos para probar la app a mano: personas con viviendas publicadas, con fotos, que se ven
-// entre sí en Explorar. Algunas ya han dado «me gusta» a la vivienda de tu cuenta de prueba, así que
-// al devolverles el «me gusta» se forma el match al momento.
+// Juego de datos para probar la app a mano: 36 personas de Madrid, Barcelona, Valencia y Málaga con su
+// vivienda publicada y fotos reales, permutas ya formadas entre provincias y un administrador. Quién es
+// quién, en `demo/catalog.mjs`.
 //
-// Requisitos: `pnpm infra:up`, `pnpm db:migrate`, `pnpm emulators` y `pnpm dev` (la API en 8080).
+// Requisitos: `pnpm infra:up`, `pnpm db:migrate`, `pnpm emulators` y `pnpm dev` (la API en 8080), y la
+// primera vez conexión a internet: las fotos se descargan de Pexels a `.demo-photos/`.
 // Uso: pnpm seed:demo
 //
 // Pasa por la API real: alta en el emulador de Auth, perfil, vivienda, subida de fotos con URL firmada
-// (fake-gcs) y publicación, que es inmediata. Una vivienda que se quedó en revisión (de una versión
-// anterior o retirada por una denuncia) la aprueba el administrador. Se puede repetir: lo que ya
-// existe se conserva y solo se completa lo que falta.
+// (fake-gcs), publicación, «me gusta», chats y confirmaciones. Se puede repetir: lo que ya existe se
+// conserva y solo se completa lo que falta. A las viviendas de una versión anterior, con dibujos en vez
+// de fotos, les cambia los datos y las imágenes.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 
 const log = (text) =>
   process.stdout.write(`${text}
@@ -21,10 +23,20 @@ const fail = (text) =>
 
 import postgres from 'postgres';
 
-import { PALETTES, sceneJpeg, TIMES } from './media/scenes.mjs';
+import {
+  EXCHANGES,
+  FREE_PEOPLE,
+  isDrawing,
+  likesOf,
+  MAX_TO_PAY_EUROS,
+  municipalitiesOf,
+  PEOPLE,
+  PROVINCES,
+} from './demo/catalog.mjs';
+import { photoJpeg } from './media/pexels.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const { PRIVACY_VERSION, TERMS_VERSION } = await import(
+const { FIXTURE_PLACES, PRIVACY_VERSION, TERMS_VERSION } = await import(
   new URL('../packages/shared/dist/index.js', import.meta.url).href
 );
 
@@ -51,161 +63,9 @@ const DATABASE_URL =
 const PASSWORD = 'demo-1234';
 const DOMAIN = 'demo.changehouse.test';
 
-const PLACES = {
-  malasana: { placeId: 'fixture-malasana', formatted: 'Calle del Pez, 12, 28004 Madrid, España' },
-  chamberi: {
-    placeId: 'fixture-chamberi',
-    formatted: 'Calle de Santa Engracia, 45, 28010 Madrid, España',
-  },
-  retiro: { placeId: 'fixture-retiro', formatted: 'Calle de Ibiza, 30, 28009 Madrid, España' },
-  lavapies: {
-    placeId: 'fixture-lavapies',
-    formatted: 'Calle de Argumosa, 5, 28012 Madrid, España',
-  },
-  alcala: {
-    placeId: 'fixture-alcala',
-    formatted: 'Calle Mayor, 20, 28801 Alcalá de Henares, Madrid, España',
-  },
-  getafe: { placeId: 'fixture-getafe', formatted: 'Calle Madrid, 8, 28901 Getafe, Madrid, España' },
-};
-const MUNICIPALITIES = ['Madrid', 'Alcalá de Henares', 'Getafe'];
-
-/**
- * `likesYou`: ya ha dado «me gusta» a la vivienda de tu cuenta (`yo@…`); al devolvérselo hay match.
- * Las demás no: para el match tienes que entrar también con su cuenta (otro navegador o dispositivo).
- */
-const PEOPLE = [
-  {
-    key: 'yo',
-    name: 'Tú (cuenta de prueba)',
-    home: {
-      type: 'piso',
-      place: PLACES.malasana,
-      euros: 240_000,
-      usefulM2: 78,
-      builtM2: 90,
-      bedrooms: 2,
-      bathrooms: 1,
-      floor: '3',
-      hasLift: true,
-      features: { balcony: true, heating: 'individual', exterior: true, condition: 'good' },
-    },
-  },
-  {
-    key: 'lucia',
-    name: 'Lucía',
-    likesYou: true,
-    home: {
-      type: 'atico',
-      place: PLACES.chamberi,
-      euros: 260_000,
-      usefulM2: 70,
-      builtM2: 82,
-      bedrooms: 2,
-      bathrooms: 2,
-      floor: '6',
-      hasLift: true,
-      features: {
-        terrace: true,
-        airConditioning: true,
-        heating: 'central',
-        exterior: true,
-        condition: 'good',
-      },
-    },
-  },
-  {
-    key: 'marcos',
-    name: 'Marcos',
-    likesYou: true,
-    home: {
-      type: 'adosado',
-      place: PLACES.alcala,
-      euros: 230_000,
-      usefulM2: 120,
-      builtM2: 140,
-      bedrooms: 4,
-      bathrooms: 3,
-      hasLift: false,
-      garage: true,
-      features: { garden: true, communalPool: true, heating: 'individual', condition: 'good' },
-    },
-  },
-  {
-    key: 'carmen',
-    name: 'Carmen',
-    likesYou: true,
-    home: {
-      type: 'duplex',
-      place: PLACES.retiro,
-      euros: 250_000,
-      usefulM2: 95,
-      builtM2: 110,
-      bedrooms: 3,
-      bathrooms: 2,
-      floor: '4',
-      hasLift: true,
-      features: { terrace: true, heating: 'central', exterior: true, condition: 'new' },
-    },
-  },
-  {
-    key: 'javier',
-    name: 'Javier',
-    home: {
-      type: 'estudio',
-      place: PLACES.lavapies,
-      euros: 180_000,
-      usefulM2: 38,
-      builtM2: 45,
-      bedrooms: 0,
-      bathrooms: 1,
-      floor: '2',
-      hasLift: false,
-      features: { balcony: true, heating: 'none', condition: 'needs_renovation' },
-    },
-  },
-  {
-    key: 'elena',
-    name: 'Elena',
-    home: {
-      type: 'chalet',
-      place: PLACES.getafe,
-      euros: 300_000,
-      usefulM2: 160,
-      builtM2: 190,
-      bedrooms: 5,
-      bathrooms: 3,
-      hasLift: false,
-      garage: true,
-      storageRoom: true,
-      features: {
-        garden: true,
-        privatePool: true,
-        airConditioning: true,
-        heating: 'individual',
-        condition: 'good',
-      },
-    },
-  },
-  {
-    key: 'pablo',
-    name: 'Pablo',
-    home: {
-      type: 'bajo',
-      place: PLACES.malasana,
-      euros: 210_000,
-      usefulM2: 65,
-      builtM2: 75,
-      bedrooms: 2,
-      bathrooms: 1,
-      floor: 'Bajo',
-      hasLift: false,
-      features: { accessible: true, heating: 'individual', condition: 'good' },
-    },
-  },
-];
-
-const ROOMS = ['Fachada', 'Salón', 'Cocina', 'Dormitorio'];
+const PHOTO_WIDTH = 1600;
+const CHAT_ATTEMPTS = 20;
+const CHAT_WAIT_MS = 500;
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -294,68 +154,60 @@ async function register(key, displayName) {
   return person;
 }
 
-/** Escena exterior según el tipo de vivienda; dentro, siempre salón, cocina y dormitorio. */
-const EXTERIOR = {
-  piso: 'clasico',
-  estudio: 'clasico',
-  bajo: 'clasico',
-  atico: 'atico',
-  duplex: 'moderna',
-  adosado: 'mediterranea',
-  chalet: 'mediterranea',
-};
-const ROOM_SCENES = ['salon', 'cocina', 'dormitorio'];
-const PALETTE_NAMES = Object.keys(PALETTES);
-
-/** Foto de muestra: una escena generada con la paleta y la hora del día propias de cada persona. */
-function photo(config, index) {
-  const order = PEOPLE.indexOf(config);
-  const scene = index === 0 ? (EXTERIOR[config.home.type] ?? 'clasico') : ROOM_SCENES[index - 1];
-  return sceneJpeg(scene, {
-    seed: order * 10 + index + 1,
-    palette: PALETTE_NAMES[order % PALETTE_NAMES.length],
-    time: index === 0 ? TIMES[order % TIMES.length] : TIMES[(order + index) % 2],
-    width: 1600,
-    height: 1200,
-    quality: 82,
+async function uploadPhoto(person, homeId, photoId) {
+  const upload = await api(person, 'POST', `/homes/${homeId}/photos`, {
+    contentType: 'image/jpeg',
   });
+  const response = await fetch(upload.uploadUrl, {
+    method: 'PUT',
+    // El rango de tamaño va firmado en la URL: sin esta cabecera Cloud Storage rechaza la subida
+    headers: { 'content-type': 'image/jpeg', 'x-goog-content-length-range': '0,26214400' },
+    body: await photoJpeg(photoId, PHOTO_WIDTH),
+  });
+  if (!response.ok)
+    throw new Error(`La subida de la foto falló: ${response.status} ${await response.text()}`);
+  await api(person, 'POST', `/homes/${homeId}/photos/${upload.photoId}/complete`);
 }
 
-async function uploadPhotos(person, homeId, config) {
-  for (const index of ROOMS.keys()) {
-    const upload = await api(person, 'POST', `/homes/${homeId}/photos`, {
-      contentType: 'image/jpeg',
-    });
-    const response = await fetch(upload.uploadUrl, {
-      method: 'PUT',
-      // El rango de tamaño va firmado en la URL: sin esta cabecera Cloud Storage rechaza la subida
-      headers: { 'content-type': 'image/jpeg', 'x-goog-content-length-range': '0,26214400' },
-      body: await photo(config, index),
-    });
-    if (!response.ok)
-      throw new Error(`La subida de la foto falló: ${response.status} ${await response.text()}`);
-    await api(person, 'POST', `/homes/${homeId}/photos/${upload.photoId}/complete`);
-  }
+/** Sube las fotos en orden, a partir de las que ya tiene la vivienda. */
+async function uploadPhotos(person, homeId, photos) {
+  for (const photoId of photos) await uploadPhoto(person, homeId, photoId);
+}
+
+/** Los datos de la vivienda tal como los pide la API. */
+function homeInput({ euros, place, ...details }) {
+  const address = FIXTURE_PLACES.find(({ placeId }) => placeId === place);
+  if (!address) throw new Error(`Lugar de prueba desconocido: ${place}. Ejecuta antes pnpm build.`);
+  return {
+    ...details,
+    address: { placeId: place, formatted: address.formatted },
+    garage: details.garage ?? false,
+    storageRoom: details.storageRoom ?? false,
+    isPrimaryResidence: true,
+    valueMinCents: euros * 100,
+    valueMaxCents: euros * 100,
+  };
+}
+
+/** Lleva dibujos de una versión anterior. Si está en una operación, ya no se puede cambiar. */
+const isOutdated = (home) =>
+  (home.photos ?? []).some(isDrawing) && ['published', 'paused'].includes(home.status);
+
+/** Primero suben las fotos nuevas: una vivienda publicada no puede quedarse con menos de tres. */
+async function renewHome(person, home, config) {
+  const old = home.photos.filter(isDrawing);
+  await uploadPhotos(person, home.id, config.photos);
+  for (const { id } of old) await api(person, 'DELETE', `/homes/${home.id}/photos/${id}`);
+  return api(person, 'PATCH', `/homes/${home.id}`, homeInput(config.home));
 }
 
 /** La vivienda de la persona, publicada. Si ya tiene una, la reutiliza y solo completa lo que falta. */
 async function publishedHome(person, admin, config) {
-  const { euros, place, ...details } = config.home;
   const [existing] = await api(person, 'GET', '/me/homes');
-  let home = existing;
-  if (!home) {
-    home = await api(person, 'POST', '/homes', {
-      ...details,
-      address: place,
-      garage: details.garage ?? false,
-      storageRoom: details.storageRoom ?? false,
-      isPrimaryResidence: true,
-      valueMinCents: euros * 100,
-      valueMaxCents: euros * 100,
-    });
-  }
+  let home = existing ?? (await api(person, 'POST', '/homes', homeInput(config.home)));
+  if (isOutdated(home)) home = await renewHome(person, home, config);
   if (home.status === 'draft') {
-    if ((home.photos ?? []).length < 3) await uploadPhotos(person, home.id, config);
+    await uploadPhotos(person, home.id, config.photos.slice((home.photos ?? []).length));
     home = await api(person, 'POST', `/homes/${home.id}/submit`);
   }
   if (home.status === 'in_review') {
@@ -375,14 +227,36 @@ async function grantAdmin(email) {
   }
 }
 
+/** El match que forma el «me gusta», si lo hay. */
 async function like(person, fromHomeId, targetHomeId) {
   try {
-    return await api(person, 'POST', '/me/likes', { fromHomeId, targetHomeId });
+    const { match } = await api(person, 'POST', '/me/likes', { fromHomeId, targetHomeId });
+    return match ?? undefined;
   } catch (error) {
-    // Ya dado en una ejecución anterior
-    if (error instanceof HttpError && error.status === 409) return undefined;
+    // Ya dado en una ejecución anterior, o una de las dos viviendas ya no está publicada
+    if (error instanceof HttpError && [404, 409].includes(error.status)) return undefined;
     throw error;
   }
+}
+
+/** El chat se crea poco después del match: se reintenta mientras no esté listo. */
+async function sendMessage(person, matchId, text) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await api(person, 'POST', `/matches/${matchId}/messages`, { text });
+    } catch (error) {
+      const waiting = error instanceof HttpError && error.message.includes('CHAT_NOT_READY');
+      if (!waiting || attempt === CHAT_ATTEMPTS) throw error;
+      await setTimeout(CHAT_WAIT_MS);
+    }
+  }
+}
+
+/** Mensajes y confirmaciones de una permuta recién formada. */
+async function startExchange(people, matchId, { messages, confirmedBy = [] }) {
+  for (const [key, text] of messages) await sendMessage(people[key].person, matchId, text);
+  for (const key of confirmedBy)
+    await api(people[key].person, 'POST', `/matches/${matchId}/confirm`);
 }
 
 try {
@@ -403,28 +277,43 @@ for (const config of PEOPLE) {
   const person = await register(config.key, config.name);
   const homeId = await publishedHome(person, admin, config);
   await api(person, 'PUT', '/me/search-preferences', {
-    municipalities: MUNICIPALITIES,
+    municipalities: municipalitiesOf(config),
     filters: {},
-    maxToPayCents: 150_000 * 100,
+    maxToPayCents: MAX_TO_PAY_EUROS * 100,
     minToReceiveCents: 0,
   });
-  people[config.key] = { person, homeId, config };
-  log(`✓ ${config.name}: ${config.home.type} publicado`);
+  people[config.key] = { person, homeId };
+  log(`✓ ${config.name} (${config.province}): ${config.home.type} publicado`);
 }
 
-for (const { person, homeId, config } of Object.values(people)) {
-  if (config.likesYou) await like(person, homeId, people.yo.homeId);
+let matches = 0;
+for (const { from, to, exchange } of likesOf()) {
+  const match = await like(people[from].person, people[from].homeId, people[to].homeId);
+  if (match && exchange) {
+    await startExchange(people, match.id, exchange);
+    matches += 1;
+  }
 }
+log(`✓ ${matches} permutas nuevas de ${EXCHANGES.length} preparadas`);
 
+const inProvince = (list, name) =>
+  list
+    .filter(({ province }) => province === name)
+    .map(({ key }) => key)
+    .join(', ');
+const byProvince = (list) =>
+  Object.keys(PROVINCES)
+    .map((name) => `    ${name}: ${inProvince(list, name)}`)
+    .join('\n');
 log(`
-Listo. Contraseña de todas las cuentas: ${PASSWORD}
+Listo. Entra con <nombre>@${DOMAIN} y la contraseña ${PASSWORD}
 
-  Tu cuenta:  yo@${DOMAIN}
-  Admin:      ${adminEmail}  (pestaña «Administración»)
-  Ya te han dado «me gusta»: ${PEOPLE.filter((p) => p.likesYou)
-    .map((p) => `${p.key}@${DOMAIN}`)
-    .join(', ')}
-  Sin «me gusta» todavía:    ${PEOPLE.filter((p) => p.key !== 'yo' && !p.likesYou)
-    .map((p) => `${p.key}@${DOMAIN}`)
-    .join(', ')}
+  Administrador: admin  (pestaña «Administración»)
+  Tu cuenta:     yo
+  Ya te han dado «me gusta»:
+${byProvince(PEOPLE.filter(({ likesYou }) => likesYou))}
+  Sin ningún «me gusta», para que los des tú:
+${byProvince(FREE_PEOPLE)}
+  Todas:
+${byProvince(PEOPLE)}
 `);

@@ -2,7 +2,7 @@ import { FIXTURE_PLACES } from '@changehouse/shared';
 
 import type { ZoneSuggestion, ZoneSuggestions } from './zone-suggestions';
 
-/** Municipios de prueba (nombres, no datos de nadie): la Comunidad de Madrid y varias capitales. */
+/** Municipios de prueba (nombres, no datos de nadie): la Comunidad de Madrid, las provincias de los datos de prueba y varias capitales. */
 const FIXTURE_MUNICIPALITIES = [
   'Madrid',
   'Alcobendas',
@@ -14,9 +14,22 @@ const FIXTURE_MUNICIPALITIES = [
   'Pozuelo de Alarcón',
   'Las Rozas de Madrid',
   'Valencia',
+  'Paterna',
+  'Torrent',
+  'Gandia',
+  'Sagunto',
   'Barcelona',
+  "L'Hospitalet de Llobregat",
+  'Badalona',
+  'Sant Cugat del Vallès',
+  'Sitges',
   'Sevilla',
   'Málaga',
+  'Marbella',
+  'Fuengirola',
+  'Benalmádena',
+  'Nerja',
+  'Mijas',
   'Alicante',
   'Bilbao',
   'Zaragoza',
