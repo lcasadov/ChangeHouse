@@ -16,7 +16,7 @@
 
 ## 3. Datos de prueba
 
-- [ ] T3 Escribir las pruebas del catálogo: al menos 40 viviendas en cada una de las cuatro comunidades, repartidas entre sus provincias, con dirección, fotos y personas compatibles. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 1h · disc: qa
+- [x] T3 Escribir las pruebas del catálogo: al menos 40 viviendas en cada una de las cuatro comunidades, repartidas entre sus provincias, con dirección, fotos y personas compatibles. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 1h · disc: qa
   - GIVEN 36 personas de prueba WHEN se ejecutan las pruebas del catálogo THEN fallan
-- [ ] D1 Ampliar el catálogo y la carga de datos de prueba, actualizar la documentación y verificar que pasan las pruebas de T3. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 4h · disc: qa
+- [x] D1 Ampliar el catálogo y la carga de datos de prueba, actualizar la documentación y verificar que pasan las pruebas de T3. ref: Búsqueda por comunidad autónoma, provincia y municipio · est: 4h · disc: qa
   - GIVEN una base de datos vacía WHEN se ejecuta la carga THEN hay al menos 40 viviendas publicadas por comunidad

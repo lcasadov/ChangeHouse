@@ -21,6 +21,7 @@ export {
   sendMessageInputSchema,
   validateSendMessageInput,
 } from './chat.js';
+export { DEMO_PLACES } from './demo-places.js';
 export {
   DEVICE_PLATFORMS,
   type DeviceInput,

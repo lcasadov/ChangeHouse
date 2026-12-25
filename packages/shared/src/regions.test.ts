@@ -4,9 +4,9 @@ import { FIXTURE_PLACES } from './fixture-places.js';
 import {
   isProvinceCode,
   MAX_PROVINCES,
-  PROVINCES,
   provinceOfAddress,
   provinceOfPostalCode,
+  PROVINCES,
   REGIONS,
 } from './regions.js';
 
