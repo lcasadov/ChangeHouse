@@ -7,6 +7,7 @@ import {
   type DiscoveryPage,
   type DiscoveryQuery,
   type PublicHome,
+  type PublicHomeDetail,
 } from './discovery-api';
 
 type Problem = components['schemas']['Problem'];
@@ -107,6 +108,8 @@ function publicOf(home: PublicHome): PublicHome {
       visibility: home.location.visibility,
       point: home.location.point,
       areaName: home.location.areaName,
+      municipality: home.location.municipality,
+      provinceCode: home.location.provinceCode,
     },
     photos: home.photos,
   };
@@ -124,12 +127,12 @@ export function createHttpDiscoveryApi(client: ApiClient): DiscoveryApi {
       return { items: data.items, nextCursor: data.nextCursor ?? null };
     },
 
-    async getPublicHome(homeId: string): Promise<PublicHome> {
+    async getPublicHome(homeId: string): Promise<PublicHomeDetail> {
       const { data, error, response } = await request(() =>
         client.GET('/homes/{homeId}', { params: { path: { homeId } } }),
       );
       if (!data) throw failureOf(response.status, error);
-      return publicOf(data);
+      return { ...publicOf(data), ...('ownerName' in data ? { ownerName: data.ownerName } : {}) };
     },
 
     async like(input) {

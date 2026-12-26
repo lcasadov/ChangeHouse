@@ -1,4 +1,3 @@
-import { themes } from '@changehouse/ui';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 
@@ -10,7 +9,7 @@ import { FakeBackend, me } from '../test-support/fake-backend';
 import { type DiscoveryCard as Card, discoveryCard } from '../test-support/fake-discovery';
 import { completeHome } from '../test-support/fake-homes';
 import { renderSessionApp } from '../test-support/render-session-app';
-import { styleOf } from '../test-utils';
+import { containing } from '../test-utils';
 
 // Flujos completos de la app (rutas, consultas y API simulada): el primero carga todos los módulos
 jest.setTimeout(30_000);
@@ -23,7 +22,13 @@ const OWNER = me({ roles: ['owner'], hasPublishedHome: true });
 const published = (overrides: Partial<Home> = {}) =>
   completeHome({ status: 'published', ...overrides });
 const withArea = (areaName: string): Partial<Card> => ({
-  location: { visibility: 'area', point: { lat: 40.4, lng: -3.7 }, areaName },
+  location: {
+    visibility: 'area',
+    point: { lat: 40.4, lng: -3.7 },
+    areaName,
+    municipality: 'Alcalá de Henares',
+    provinceCode: '28',
+  },
 });
 const zoneCards = (count: number) =>
   Array.from({ length: count }, (_, index) => discoveryCard(withArea(`Zona ${String(index + 1)}`)));
@@ -99,7 +104,7 @@ describe('Precio y lugar en cada tarjeta', () => {
 
     expect(await screen.findByText(formatEuros(23_000_000))).toBeTruthy();
     expect(screen.getByText('Alcalá de Henares, Madrid')).toBeTruthy();
-    expect(screen.queryByText(new RegExp(formatEuros(67_000_000)))).toBeNull();
+    expect(screen.queryByText(containing(formatEuros(67_000_000)))).toBeNull();
     expect(discoverRequests(backend)[0]?.search).toBe(`?homeId=${home.id}`);
   });
 });
@@ -286,7 +291,7 @@ describe('Ver el detalle', () => {
     ).toBeTruthy();
     expect(screen.getByText('Alcalá de Henares, Madrid')).toBeTruthy();
     expect(screen.getByRole('link', { name: d.detail.location.openMap })).toBeTruthy();
-    expect(screen.queryByText(new RegExp(formatEuros(700_000)))).toBeNull();
+    expect(screen.queryByText(containing(formatEuros(700_000)))).toBeNull();
     expect(backend.requestsTo('GET', `/homes/${card.id}`)).toHaveLength(1);
   });
 

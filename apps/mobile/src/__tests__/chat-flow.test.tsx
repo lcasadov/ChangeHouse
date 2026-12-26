@@ -79,7 +79,13 @@ async function openChat({
 }: ChatOptions = {}) {
   const home = completeHome({ status: 'published' });
   const card = discoveryCard({
-    location: { visibility: 'area', point: { lat: 40.4, lng: -3.7 }, areaName: 'Zona 1' },
+    location: {
+      visibility: 'area',
+      point: { lat: 40.4, lng: -3.7 },
+      areaName: 'Zona 1',
+      municipality: 'Alcalá de Henares',
+      provinceCode: '28',
+    },
   });
   const match = fakeMatch({
     mineHomeId: home.id,

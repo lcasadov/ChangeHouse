@@ -18,7 +18,13 @@ export const published = (overrides: Partial<Home> = {}) =>
   completeHome({ status: 'published', ...overrides });
 
 const withArea = (areaName: string): Partial<DiscoveryCard> => ({
-  location: { visibility: 'area', point: { lat: 40.4, lng: -3.7 }, areaName },
+  location: {
+    visibility: 'area',
+    point: { lat: 40.4, lng: -3.7 },
+    areaName,
+    municipality: 'Alcalá de Henares',
+    provinceCode: '28',
+  },
 });
 
 /** Tarjetas «Zona 1», «Zona 2»… en ese orden. */

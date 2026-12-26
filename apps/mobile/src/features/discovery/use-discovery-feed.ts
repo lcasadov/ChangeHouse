@@ -61,7 +61,10 @@ export function useCachedCard(homeId: string): DiscoveryCard | undefined {
   return find('active') ?? find('all');
 }
 
-/** El detalle público de una vivienda ajena: la tarjeta ya cargada o, si no, lo que diga la API. */
+/**
+ * La ficha de una vivienda ajena: se pinta con la tarjeta ya cargada mientras la API responde con lo
+ * que la tarjeta no trae (el nombre del propietario).
+ */
 export function usePublicHome(homeId: string) {
   const { discoveryApi } = useServices();
   const { status, user } = useAuth();
@@ -69,7 +72,7 @@ export function usePublicHome(homeId: string) {
   const query = useQuery({
     queryKey: ['public-home', user?.uid, homeId],
     queryFn: () => discoveryApi.getPublicHome(homeId),
-    enabled: status === 'signedIn' && cached === undefined,
+    enabled: status === 'signedIn',
     retry: false,
   });
   return { cached, query };

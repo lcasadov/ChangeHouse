@@ -92,8 +92,9 @@ modo incógnito, o el PC y el móvil.
 
 ### 1. Match directo (una sola cuenta)
 
-1. Entra como `yo@…`. En **Explorar** verás casas de las cuatro comunidades con fotos y la compensación
-   estimada («Tú recibes», «Tú pagas» o «Cambio justo»).
+1. Entra como `yo@…`. En **Explorar** verás casas de las cuatro comunidades con fotos, su
+   precio, su municipio y su provincia. **Ver ficha completa** abre el mapa, el propietario y todas las
+   características.
 2. Quita las zonas y deja solo «Comunidad de Madrid» y «Cataluña» (mira la prueba 3). En el
    filtro **Tipo**, elige «Ático» y pulsa **Me gusta** en la casa de Lucía
    (Chamberí) o de Oriol (Sarrià). Como ya te lo habían dado, aparece «¡Tenéis un

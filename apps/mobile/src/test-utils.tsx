@@ -36,3 +36,9 @@ type AnimatedStyleReader = (element: Rendered) => Record<string, unknown>;
  * sustituto de la web (`() => void`), aunque en Jest la función lee el estilo vigente.
  */
 export const animatedStyleOf = getAnimatedStyle as unknown as AnimatedStyleReader;
+
+/**
+ * Busca un importe dentro de un texto. Los importes llevan un espacio de no separación que las
+ * consultas por texto convierten en uno normal: sin esto, la búsqueda nunca encontraría nada.
+ */
+export const containing = (amount: string) => new RegExp(amount.replaceAll(/\s/g, String.raw`\s`));

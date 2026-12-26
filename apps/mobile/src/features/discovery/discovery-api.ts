@@ -5,6 +5,12 @@ export type DiscoveryCard = components['schemas']['DiscoveryCard'];
 
 /** Forma pública de una vivienda ajena (`HomePublic`): sin dirección postal ni datos del propietario. */
 export type PublicHome = components['schemas']['HomePublic'];
+/**
+ * La ficha de una vivienda publicada: su forma pública y el nombre visible de su propietario, que no
+ * viene si es de quien la consulta.
+ */
+export type PublicHomeDetail = PublicHome &
+  Partial<Pick<components['schemas']['HomePublicDetail'], 'ownerName'>>;
 
 /** Compensación estimada de quien mira; `null` en modo `seeker` (`DiscoveryCard.compensation`). */
 export type Compensation = NonNullable<DiscoveryCard['compensation']>;
@@ -103,7 +109,7 @@ export interface DiscoveryApi {
   /** Una página de tarjetas (`discoverHomes`). */
   list: (query: DiscoveryQuery) => Promise<DiscoveryPage>;
   /** La forma pública de una vivienda ajena publicada (`getHome`). */
-  getPublicHome: (homeId: string) => Promise<PublicHome>;
+  getPublicHome: (homeId: string) => Promise<PublicHomeDetail>;
   /** Me gusta desde una vivienda propia (`likeHome`). */
   like: (input: LikeInput) => Promise<LikeResult>;
   /** Descarta una vivienda (`dismissHome`); idempotente. */

@@ -16,9 +16,8 @@ describe('MapPreview en la web', () => {
   it('incrusta el mapa de Google aislado, con título y sin decir desde qué página se carga', async () => {
     await renderThemed(<MapPreview location={LOCATION} />);
 
-    const frame = screen.getByTestId('google-map');
-    expect(frame.type).toBe('iframe');
-    expect(frame.props).toMatchObject({
+    const [frame] = screen.container.queryAll((node) => node.type === 'iframe');
+    expect(frame?.props).toMatchObject({
       src: googleMapsPreview(LOCATION, 'es-ES'),
       title: 'Mapa de Centro histórico',
       loading: 'lazy',

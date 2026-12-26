@@ -111,7 +111,7 @@ journey
       Recorre tarjetas y marca las que le gustan: 5: Propietario
     section Match
       Recibe aviso de match directo o en cadena: 5: Propietario
-      Ve dirección, fotos y compensación estimada: 4: Propietario
+      Ve dirección, fotos y precio de cada vivienda: 4: Propietario
       Chatea y visita las viviendas: 4: Propietario
       Confirma interés: 4: Propietario
     section Operación (fase 2)
@@ -157,7 +157,7 @@ flowchart TB
     end
     subgraph Solucion["Solución"]
       L1[Descubrimiento y matches de 2 y 3]
-      L2[Compensación económica visible]
+      L2[Precio de cada vivienda visible]
       L3[Gestoría hasta la notaría]
     end
     subgraph Canales

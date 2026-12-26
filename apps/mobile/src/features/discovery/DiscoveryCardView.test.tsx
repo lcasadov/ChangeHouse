@@ -4,7 +4,7 @@ import { processColor } from 'react-native';
 
 import es from '../../i18n/locales/es-ES.json';
 import { discoveryCard } from '../../test-support/fake-discovery';
-import { renderThemed, styleOf, THEME_NAMES } from '../../test-utils';
+import { containing, renderThemed, styleOf, THEME_NAMES } from '../../test-utils';
 import { formatEuros } from '../homes/home-form';
 import { DiscoveryCardView } from './DiscoveryCardView';
 
@@ -32,7 +32,7 @@ describe('precio y lugar', () => {
       const price = screen.getByText(formatEuros(23_000_000));
       expect(styleOf(price).color).toBe(themes[theme].color.textOnPhoto);
       expect(screen.queryByText(/recibes|pagas|justo|orientativa/i)).toBeNull();
-      expect(screen.queryByText(new RegExp(formatEuros(67_000_000)))).toBeNull();
+      expect(screen.queryByText(containing(formatEuros(67_000_000)))).toBeNull();
     },
   );
 
