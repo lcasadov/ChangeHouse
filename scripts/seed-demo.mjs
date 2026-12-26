@@ -10,6 +10,8 @@
 // (fake-gcs), publicación, «me gusta», chats y confirmaciones. Se puede repetir: lo que ya existe se
 // conserva y solo se completa lo que falta. A las viviendas de una versión anterior, con dibujos en vez
 // de fotos, les cambia los datos y las imágenes.
+//
+// Al final completa cada ciudad hasta 40 viviendas (`demo/cities.mjs`), en bloque y sin pasar por la API.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -34,6 +36,8 @@ import {
   priceRangeOf,
   provincesOf,
 } from './demo/catalog.mjs';
+import { CITY_PEOPLE, HOMES_PER_CITY } from './demo/cities.mjs';
+import { loadCities } from './demo/load-cities.mjs';
 import { photoJpeg } from './media/pexels.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -305,6 +309,45 @@ for (const { from, to, exchange } of likesOf()) {
 }
 log(`✓ ${matches} permutas nuevas de ${EXCHANGES.length} preparadas`);
 
+/**
+ * Cuenta con el uid pedido, por la API administrativa del emulador. Devuelve el uid que tiene: si el
+ * email ya tenía cuenta, el de esa.
+ */
+async function accountWithUid(localId, email) {
+  const accounts = `${AUTH}/projects/demo-changehouse/accounts`;
+  try {
+    await send(accounts, 'POST', 'owner', {
+      localId,
+      email,
+      password: PASSWORD,
+      emailVerified: true,
+    });
+    return localId;
+  } catch (error) {
+    if (!(error instanceof HttpError && /DUPLICATE_LOCAL_ID|EMAIL_EXISTS/.test(error.message)))
+      throw error;
+  }
+  const { users = [] } = await send(`${accounts}:lookup`, 'POST', 'owner', { email: [email] });
+  if (users.length !== 1) throw new Error(`La cuenta ${email} no tiene el uid esperado`);
+  return users[0].localId;
+}
+
+const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => undefined });
+try {
+  await loadCities({
+    sql,
+    people: CITY_PEOPLE,
+    domain: DOMAIN,
+    addressKey: apiEnv.ADDRESS_ENCRYPTION_KEY,
+    versions: { terms: TERMS_VERSION, privacy: PRIVACY_VERSION },
+    account: accountWithUid,
+    progress: (done) => log(`  ${done} de ${CITY_PEOPLE.length} viviendas por ciudad`),
+  });
+} finally {
+  await sql.end();
+}
+log(`✓ ${HOMES_PER_CITY} viviendas en cada ciudad`);
+
 const inCommunity = (list, name) =>
   list
     .filter(({ community }) => community === name)
@@ -323,6 +366,7 @@ Listo. Entra con <nombre>@${DOMAIN} y la contraseña ${PASSWORD}
 ${byCommunity(PEOPLE.filter(({ likesYou }) => likesYou))}
   Sin ningún «me gusta», para que los des tú:
 ${byCommunity(FREE_PEOPLE)}
-  Todas:
+  Por ciudad: el municipio sin espacios ni tildes y un número (gandia1, gandia2…)
+  Escritas a mano y en serie:
 ${byCommunity(PEOPLE)}
 `);
