@@ -1,22 +1,5 @@
 import { fakeChainMatch, fakeMatch } from '../../test-support/fake-matches';
-import {
-  chainThirdHomeIdOf,
-  compensationOf,
-  cycleOf,
-  kindOf,
-  linksOf,
-  matchViewOf,
-} from './match-model';
-
-describe('compensationOf', () => {
-  it.each([
-    [1_200_000, { kind: 'pay', amountCents: 1_200_000 }],
-    [-800_000, { kind: 'receive', amountCents: 800_000 }],
-    [0, { kind: 'fair', amountCents: 0 }],
-  ] as const)('%d céntimos de compensación son %j', (cents, expected) => {
-    expect(compensationOf(cents)).toEqual(expected);
-  });
-});
+import { chainThirdHomeIdOf, cycleOf, kindOf, linksOf, otherHomeIdOf } from './match-model';
 
 describe('kindOf', () => {
   it('un match de dos casas es directo y uno de tres es en cadena', () => {
@@ -25,32 +8,22 @@ describe('kindOf', () => {
   });
 });
 
-describe('matchViewOf', () => {
+describe('otherHomeIdOf', () => {
   const MINE = 'home-mine';
   const THEIRS = 'home-theirs';
 
-  it('la casa del otro es la que recibo y la compensación es la mía', () => {
-    const match = fakeMatch({ mineHomeId: MINE, theirHomeId: THEIRS, compensationCents: 500_000 });
+  it('la casa del otro es la que recibo, aunque mi participación aparezca la segunda', () => {
+    const first = fakeMatch({ mineHomeId: MINE, theirHomeId: THEIRS });
+    const second = fakeMatch({ mineHomeId: THEIRS, theirHomeId: MINE });
 
-    expect(matchViewOf(match, new Set([MINE]))).toEqual({
-      otherHomeId: THEIRS,
-      compensation: { kind: 'pay', amountCents: 500_000 },
-    });
+    expect(otherHomeIdOf(first, new Set([MINE]))).toBe(THEIRS);
+    expect(otherHomeIdOf(second, new Set([MINE]))).toBe(THEIRS);
   });
 
-  it('reconoce mi participación aunque aparezca la segunda', () => {
-    const match = fakeMatch({ mineHomeId: THEIRS, theirHomeId: MINE, compensationCents: 500_000 });
-
-    expect(matchViewOf(match, new Set([MINE]))).toEqual({
-      otherHomeId: THEIRS,
-      compensation: { kind: 'receive', amountCents: 500_000 },
-    });
-  });
-
-  it('si ninguna casa es mía no hay compensación que mostrar y se enseña la primera', () => {
+  it('si ninguna casa es mía se enseña la primera', () => {
     const match = fakeMatch({ mineHomeId: MINE, theirHomeId: THEIRS });
 
-    expect(matchViewOf(match, new Set())).toEqual({ otherHomeId: MINE, compensation: null });
+    expect(otherHomeIdOf(match, new Set())).toBe(MINE);
   });
 });
 
@@ -104,15 +77,8 @@ describe('match en cadena', () => {
   });
 
   it('en la lista la otra casa es la que recibo y la tercera la de quien recibe la mía', () => {
-    expect(matchViewOf(chain, new Set([A])).otherHomeId).toBe(B);
+    expect(otherHomeIdOf(chain, new Set([A]))).toBe(B);
     expect(chainThirdHomeIdOf(chain, new Set([A]))).toBe(C);
-  });
-
-  it('la compensación de la lista es la mía', () => {
-    expect(matchViewOf(chain, new Set([A])).compensation).toEqual({
-      kind: 'pay',
-      amountCents: 600_000,
-    });
   });
 
   it('un match directo o sin saber cuál es mi casa no tiene tercera casa', () => {

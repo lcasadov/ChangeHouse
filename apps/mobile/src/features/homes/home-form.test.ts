@@ -257,6 +257,30 @@ describe('paso 2: características', () => {
     });
   });
 
+  it('envía la energía de la calefacción, y la descarta si no hay calefacción', async () => {
+    const chosen = { ...blank, heatingEnergy: 'gas' as const };
+
+    const heated = await run(characteristicsResolver, { ...chosen, heating: 'individual' });
+    const unheated = await run(characteristicsResolver, { ...chosen, heating: 'none' });
+
+    expect(heated.values).toMatchObject({
+      features: { heating: 'individual', heatingEnergy: 'gas' },
+    });
+    expect(unheated.values).toMatchObject({ features: { heating: 'none' } });
+    expect(unheated.values).not.toHaveProperty('features.heatingEnergy');
+  });
+
+  it('recupera la chimenea, los armarios y la energía guardados', () => {
+    const { features, heatingEnergy } = characteristicsDefaults(
+      completeHome({
+        features: { fireplace: true, builtInWardrobes: true, heatingEnergy: 'heat_pump' },
+      }),
+    );
+
+    expect(features).toMatchObject({ fireplace: true, builtInWardrobes: true });
+    expect(heatingEnergy).toBe('heat_pump');
+  });
+
   it.each([
     ['usefulM2', 'abc'],
     ['usefulM2', '0'],

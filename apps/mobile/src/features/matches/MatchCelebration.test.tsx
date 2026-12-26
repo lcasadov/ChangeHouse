@@ -4,21 +4,25 @@ import { AccessibilityInfo, processColor } from 'react-native';
 
 import es from '../../i18n/locales/es-ES.json';
 import { animatedStyleOf, renderThemed, THEME_NAMES } from '../../test-utils';
-import { formatEuros } from '../homes/home-form';
 import { MatchCelebration, type MatchCelebrationProps } from './MatchCelebration';
 
 const c = es.matches.celebration;
 const STAGE_WIDTH = 320;
 
 const MINE = { title: 'Piso en Chamberí', coverUrl: 'https://cdn.changehouse.test/mine.webp' };
-const THEIRS = { title: 'Ático en Lavapiés', coverUrl: 'https://cdn.changehouse.test/theirs.webp' };
+const PRICE = '230.000 €';
+const THEIRS = {
+  title: 'Ático en Lavapiés',
+  coverUrl: 'https://cdn.changehouse.test/theirs.webp',
+  price: PRICE,
+};
+const PRICE_LINE = c.price.replace('{{price}}', PRICE);
 
 function props(overrides: Partial<MatchCelebrationProps> = {}): MatchCelebrationProps {
   return {
     visible: true,
     mine: MINE,
     theirs: THEIRS,
-    compensation: { kind: 'pay', amountCents: 1_200_000 },
     onView: jest.fn(),
     onContinue: jest.fn(),
     ...overrides,
@@ -50,7 +54,7 @@ afterEach(() => {
 });
 
 describe('MatchCelebration', () => {
-  it('Scenario: Match al dar me gusta - muestra el título, las dos casas, la compensación y los botones', async () => {
+  it('Scenario: Match al dar me gusta - muestra el título, las dos casas, el precio y los botones', async () => {
     await show();
 
     expect(screen.getByRole('header', { name: c.title })).toBeTruthy();
@@ -60,19 +64,10 @@ describe('MatchCelebration', () => {
     expect(screen.getByTestId('match-cover-theirs').props.source).toEqual([
       { uri: THEIRS.coverUrl },
     ]);
-    expect(screen.getByText(`Tú pagas ${formatEuros(1_200_000)}`)).toBeTruthy();
-    expect(screen.getByText(es.discovery.compensation.disclaimer)).toBeTruthy();
+    expect(screen.getByText(PRICE_LINE)).toBeTruthy();
+    expect(screen.getByText(es.matches.agreement)).toBeTruthy();
     expect(screen.getByRole('button', { name: c.view })).toBeTruthy();
     expect(screen.getByRole('button', { name: c.continue })).toBeTruthy();
-  });
-
-  it.each([
-    [{ kind: 'receive', amountCents: 800_000 }, `Tú recibes ${formatEuros(800_000)}`],
-    [{ kind: 'fair', amountCents: 0 }, es.discovery.compensation.fair],
-  ] as const)('con la compensación %j dice «%s»', async (compensation, text) => {
-    await show({ compensation });
-
-    expect(screen.getByText(text)).toBeTruthy();
   });
 
   it('«Ver match» y «Seguir explorando» avisan a quien la muestra', async () => {
@@ -106,14 +101,6 @@ describe('MatchCelebration', () => {
     expect(screen.queryByTestId('match-cover-theirs')).toBeNull();
     expect(screen.getByTestId('match-cover-theirs-placeholder')).toBeTruthy();
     expect(screen.getByTestId('match-cover-mine')).toBeTruthy();
-  });
-
-  it('sin saber cuál es su casa no inventa una compensación', async () => {
-    await show({ compensation: null });
-
-    expect(screen.queryByTestId('compensation-pill')).toBeNull();
-    expect(screen.queryByText(es.discovery.compensation.disclaimer)).toBeNull();
-    expect(screen.getByRole('button', { name: c.view })).toBeTruthy();
   });
 
   it('el modal se declara como tal a los lectores de pantalla y las fotos son decorativas', async () => {
@@ -198,7 +185,7 @@ describe('celebración en triángulo (match en cadena)', () => {
       { uri: THEIRS.coverUrl },
     ]);
     expect(screen.getByTestId('match-cover-third').props.source).toEqual([{ uri: THIRD.coverUrl }]);
-    expect(screen.getByText(`Tú pagas ${formatEuros(1_200_000)}`)).toBeTruthy();
+    expect(screen.getByText(PRICE_LINE)).toBeTruthy();
     expect(screen.getByRole('button', { name: c.view })).toBeTruthy();
     expect(screen.getByRole('button', { name: c.continue })).toBeTruthy();
   });

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { HEATING_ENERGIES, validateHomeInput } from '../packages/shared/dist/index.js';
 import {
   COMMUNITIES,
   compatible,
@@ -17,6 +18,12 @@ import {
 import { photoUrl } from './media/pexels.mjs';
 
 const person = (key) => PEOPLE.find((candidate) => candidate.key === key);
+
+const inputOf = ({ home: { type, features } }) => ({
+  type,
+  address: { placeId: 'x', formatted: 'x' },
+  features,
+});
 
 const inCommunity = (name) => PEOPLE.filter((p) => p.community === name);
 
@@ -49,6 +56,20 @@ test('cada vivienda tiene cuatro fotos distintas y ninguna combinación se repit
   assert.equal(new Set(PEOPLE.map((p) => p.photos.join())).size, PEOPLE.length);
   const interiors = PEOPLE.map((p) => p.photos.slice(1).join());
   assert.equal(new Set(interiors).size, PEOPLE.length);
+});
+
+test('en cada comunidad hay casas con chimenea, con armarios empotrados y con cada energía de calefacción', () => {
+  for (const name of Object.keys(COMMUNITIES)) {
+    const features = inCommunity(name).map((p) => p.home.features);
+    assert.ok(features.filter((f) => f.fireplace).length >= 3, `${name}: chimenea`);
+    assert.ok(features.filter((f) => f.builtInWardrobes).length >= 3, `${name}: armarios`);
+    assert.deepEqual(
+      new Set(features.map((f) => f.heatingEnergy)),
+      new Set(HEATING_ENERGIES),
+      name,
+    );
+  }
+  assert.ok(PEOPLE.every((p) => validateHomeInput(inputOf(p)).success));
 });
 
 test('solo se usan las 144 fotos ya elegidas, cada una en su sitio: exterior, salón, cocina o dormitorio', () => {

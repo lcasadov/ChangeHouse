@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isProtectedRegime, validateHomeInput, validateHomePatch } from './home.js';
+import {
+  HEATING_ENERGIES,
+  isProtectedRegime,
+  validateHomeInput,
+  validateHomePatch,
+} from './home.js';
 import type { Validation } from './validation.js';
 
 const address = { placeId: 'fixture-malasana', formatted: 'Calle del Pez, 12, 28004 Madrid' };
@@ -30,7 +35,14 @@ describe('validateHomeInput', () => {
       hasLift: true,
       garage: false,
       storageRoom: true,
-      features: { terrace: true, heating: 'central', condition: 'good' },
+      features: {
+        terrace: true,
+        fireplace: true,
+        builtInWardrobes: true,
+        heating: 'central',
+        heatingEnergy: 'gas',
+        condition: 'good',
+      },
       locationVisibility: 'exact',
       energyRating: 'C',
       yearBuilt: 1998,
@@ -44,6 +56,26 @@ describe('validateHomeInput', () => {
     };
 
     expect(validateHomeInput(input)).toEqual({ success: true, data: input });
+  });
+
+  it.each(HEATING_ENERGIES)(
+    'acepta la energía de calefacción %s, también sin decir el tipo',
+    (heatingEnergy) => {
+      for (const features of [{ heating: 'individual', heatingEnergy }, { heatingEnergy }]) {
+        expect(validateHomeInput({ type: 'piso', address, features }).success).toBe(true);
+      }
+    },
+  );
+
+  it('Scenario: Energía sin calefacción - rechaza una energía si la vivienda no tiene calefacción o si no es de la lista', () => {
+    for (const features of [
+      { heating: 'none', heatingEnergy: 'gas' },
+      { heating: 'central', heatingEnergy: 'nuclear' },
+    ]) {
+      expect(errorsOf(validateHomeInput({ type: 'piso', address, features }))).toEqual([
+        { field: 'features.heatingEnergy', code: 'invalid' },
+      ]);
+    }
   });
 
   it('exige el tipo y la dirección', () => {

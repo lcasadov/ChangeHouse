@@ -42,8 +42,8 @@ type Row = Parameters<typeof within>[0];
 
 const listRequests = (backend: FakeBackend) => backend.requestsTo('GET', '/matches');
 const rows = () => screen.getAllByTestId('match-row');
-const pay = (cents: number) => `Tú pagas ${formatEuros(cents)}`;
-const receive = (cents: number) => `Tú recibes ${formatEuros(cents)}`;
+/** El precio de las casas de «Zona n». */
+const PRICE = `${formatEuros(21_000_000)} – ${formatEuros(23_000_000)}`;
 const isDisabled = (name: string) => button(name).props.accessibilityState as { disabled: boolean };
 
 /** Un match por cada casa, del primero al último, con fechas crecientes. */
@@ -84,7 +84,7 @@ describe('Celebración del match', () => {
     );
   });
 
-  it('muestra las dos casas, la compensación del usuario y la estimación orientativa', async () => {
+  it('muestra las dos casas, el precio de la que recibiría y que la diferencia se acuerda', async () => {
     const { backend, home, cards } = await setup();
     backend.matches.closeOnLike(home.id, cards[0]?.id ?? '', -800_000);
     await cardWith('Zona 1');
@@ -98,10 +98,11 @@ describe('Celebración del match', () => {
     expect(screen.getByTestId('match-cover-theirs').props.source).toEqual([
       { uri: cards[0]?.photos[0]?.url },
     ]);
-    expect(screen.getByText(receive(800_000))).toBeTruthy();
-    // La tarjeta que queda detrás también lleva la estimación: se mira solo dentro de la celebración
+    // La tarjeta que queda detrás también lleva su precio: se mira solo dentro de la celebración
     const celebration = within(screen.getByTestId('match-celebration'));
-    expect(celebration.getByText(es.discovery.compensation.disclaimer)).toBeTruthy();
+    expect(celebration.getByText(new RegExp(PRICE))).toBeTruthy();
+    expect(celebration.getByText(mt.agreement)).toBeTruthy();
+    expect(celebration.queryByText(new RegExp(formatEuros(800_000)))).toBeNull();
     expect(celebration.getByText(/ por Piso en Zona 1/)).toBeTruthy();
   });
 
@@ -173,7 +174,7 @@ describe('Celebración del match', () => {
     });
     const [first, second] = rows() as [Row, Row];
     expect(await within(first).findByText(/Piso en Zona 1/)).toBeTruthy();
-    expect(within(first).getByText(pay(1_200_000))).toBeTruthy();
+    expect(within(first).getByText(PRICE)).toBeTruthy();
     expect(await within(second).findByText(/Piso en Zona 3/)).toBeTruthy();
   });
 
@@ -193,7 +194,7 @@ describe('Celebración del match', () => {
 });
 
 describe('Pestaña «Matches»', () => {
-  it('Scenario: Ver mis matches - ve los dos, el más reciente primero, cada uno con su compensación', async () => {
+  it('Scenario: Ver mis matches - ve los dos, el más reciente primero, cada uno con el precio de la otra vivienda', async () => {
     const home = published();
     const cards = zoneCards(2);
     const older = fakeMatch({
@@ -216,9 +217,9 @@ describe('Pestaña «Matches»', () => {
     });
     const [first, second] = rows() as [Row, Row];
     expect(within(first).getByText(/Piso en Zona 2/)).toBeTruthy();
-    expect(within(first).getByText(receive(800_000))).toBeTruthy();
+    expect(within(first).getByText(PRICE)).toBeTruthy();
     expect(within(second).getByText(/Piso en Zona 1/)).toBeTruthy();
-    expect(within(second).getByText(pay(1_200_000))).toBeTruthy();
+    expect(within(second).getByText(PRICE)).toBeTruthy();
     expect(within(first).getByText(mt.kind.direct)).toBeTruthy();
     expect(within(first).getByText(mt.status.open)).toBeTruthy();
   });
@@ -240,7 +241,7 @@ describe('Pestaña «Matches»', () => {
         { uri: cards[0]?.photos[0]?.url },
       ]);
     });
-    const summary = `Piso en Zona 1. ${mt.kind.direct}. ${pay(1_200_000)}. ${mt.status.open}.`;
+    const summary = `Piso en Zona 1. ${mt.kind.direct}. ${PRICE}. ${mt.status.open}.`;
     expect(screen.getByLabelText(summary)).toBeTruthy();
   });
 
@@ -259,7 +260,7 @@ describe('Pestaña «Matches»', () => {
     expect(await screen.findByText(label)).toBeTruthy();
   });
 
-  it('un match de tres casas se rotula como match en cadena y un cambio justo no lleva importe', async () => {
+  it('un match de tres casas se rotula como match en cadena', async () => {
     const home = published();
     const cards = zoneCards(1);
     const match = fakeMatch({
@@ -271,10 +272,9 @@ describe('Pestaña «Matches»', () => {
     await openExplore({ homes: [home], cards, matches: [match], url: '/matches' });
 
     expect(await screen.findByText(mt.kind.chain)).toBeTruthy();
-    expect(screen.getByText(es.discovery.compensation.fair)).toBeTruthy();
   });
 
-  it('si la otra casa ya no se puede consultar, la fila lo dice y conserva compensación y estado', async () => {
+  it('si la otra casa ya no se puede consultar, la fila lo dice, sin precio, y conserva el estado', async () => {
     const home = published();
     const match = fakeMatch({
       mineHomeId: home.id,
@@ -284,7 +284,7 @@ describe('Pestaña «Matches»', () => {
     await openExplore({ homes: [home], cards: [], matches: [match], url: '/matches' });
 
     expect(await screen.findByText(mt.row.unavailable)).toBeTruthy();
-    expect(screen.getByText(pay(500_000))).toBeTruthy();
+    expect(screen.queryByText(/€/)).toBeNull();
     expect(screen.getByText(mt.status.open)).toBeTruthy();
   });
 
@@ -445,7 +445,9 @@ describe('Match en cadena', () => {
         { uri: cards[1]?.photos[0]?.url },
       ]);
     });
-    expect(screen.getByText(pay(600_000))).toBeTruthy();
+    expect(
+      within(screen.getByTestId('match-celebration')).getByText(new RegExp(PRICE)),
+    ).toBeTruthy();
     await waitFor(() => {
       expect(announce).toHaveBeenCalledWith(c.title);
     });
@@ -476,8 +478,8 @@ describe('Match en cadena', () => {
     });
     expect(within(row).getByText('Piso en Zona 1 y Piso en Zona 2')).toBeTruthy();
     expect(within(row).getByText(mt.kind.chain)).toBeTruthy();
-    expect(within(row).getByText(pay(600_000))).toBeTruthy();
-    const summary = `Piso en Zona 1 y Piso en Zona 2. ${mt.kind.chain}. ${pay(600_000)}. ${mt.status.open}.`;
+    expect(within(row).getByText(PRICE)).toBeTruthy();
+    const summary = `Piso en Zona 1 y Piso en Zona 2. ${mt.kind.chain}. ${PRICE}. ${mt.status.open}.`;
     expect(screen.getByLabelText(summary)).toBeTruthy();
   });
 

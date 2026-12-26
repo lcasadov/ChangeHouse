@@ -36,7 +36,8 @@ afterEach(() => {
 type Row = Parameters<typeof within>[0];
 type MatchOptions = Parameters<typeof fakeMatch>[0];
 
-const pay = (cents: number) => `Tú pagas ${formatEuros(cents)}`;
+/** El precio de las casas de «Zona n». */
+const PRICE = `${formatEuros(21_000_000)} – ${formatEuros(23_000_000)}`;
 const isDisabled = (name: string) => button(name).props.accessibilityState as { disabled: boolean };
 const participants = () => screen.getAllByTestId('match-participant') as [Row, Row];
 const theirPhoneLabel = d.phone.call.replace('{{name}}', 'Beto').replace('{{phone}}', THEIR_PHONE);
@@ -87,7 +88,7 @@ async function pullToRefresh() {
 }
 
 describe('Detalle del match', () => {
-  it('Scenario: Participante ve el detalle - ve la dirección exacta de la otra casa, su galería completa, el nombre del otro y su compensación', async () => {
+  it('Scenario: Participante ve el detalle - ve la dirección exacta de la otra casa, su galería completa, su precio y el nombre del otro', async () => {
     const { card } = await openDetail({ match: { compensationCents: 1_200_000 } });
 
     await title();
@@ -101,22 +102,10 @@ describe('Detalle del match', () => {
     expect(within(theirs).getAllByRole('image')).toHaveLength(card.photos.length);
     expect(within(theirs).getByText(/Piso en Zona 1/)).toBeTruthy();
     expect(within(mine).getByRole('header', { name: d.home.yours })).toBeTruthy();
-    expect(within(mine).getByText(pay(1_200_000))).toBeTruthy();
-    expect(within(mine).getByText(es.discovery.compensation.disclaimer)).toBeTruthy();
-    const theirCompensation = d.compensation.receive
-      .replace('{{name}}', 'Beto')
-      .replace('{{amount}}', formatEuros(1_200_000));
-    expect(within(theirs).getByText(theirCompensation)).toBeTruthy();
-    expect(within(theirs).getByText(es.discovery.compensation.disclaimer)).toBeTruthy();
-  });
-
-  it('un cambio justo no lleva importe en ninguno de los dos', async () => {
-    await openDetail({ match: { compensationCents: 0 } });
-
-    await title();
-    const [theirs, mine] = participants();
-    expect(within(mine).getByText(es.discovery.compensation.fair)).toBeTruthy();
-    expect(within(theirs).getByText(d.compensation.fair.replace('{{name}}', 'Beto'))).toBeTruthy();
+    expect(within(theirs).getByText(PRICE)).toBeTruthy();
+    expect(within(mine).getByText(/€/)).toBeTruthy();
+    expect(screen.getByText(mt.agreement)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(formatEuros(1_200_000)))).toBeNull();
   });
 
   it('dice el estado con texto, cuántos han confirmado y qué falta', async () => {
@@ -511,7 +500,7 @@ describe('Detalle de un match en cadena', () => {
     return { ...opened, home, match };
   }
 
-  it('Scenario: Presentación de la cadena - ve tres viviendas en el orden del ciclo, empezando por la suya, con quién entrega a quién y la compensación de cada una', async () => {
+  it('Scenario: Presentación de la cadena - ve tres viviendas en el orden del ciclo, empezando por la suya, con quién entrega a quién y el precio de cada una', async () => {
     await openChain();
 
     expect(
@@ -525,33 +514,21 @@ describe('Detalle de un match en cadena', () => {
     expect(within(mine).getByRole('header', { name: d.home.yours })).toBeTruthy();
     expect(within(mine).getByText('Tu casa va a Carla')).toBeTruthy();
     expect(within(mine).getByText('Recibes la casa de Beto')).toBeTruthy();
-    expect(within(mine).getByText(pay(600_000))).toBeTruthy();
+    expect(within(mine).getByText(/€/)).toBeTruthy();
 
     expect(
       within(beto).getByRole('header', { name: d.home.theirs.replace('{{name}}', 'Beto') }),
     ).toBeTruthy();
     expect(within(beto).getByText('Su casa te llega a ti')).toBeTruthy();
     expect(within(beto).getByText('Recibe la casa de Carla')).toBeTruthy();
-    expect(
-      within(beto).getByText(
-        d.compensation.receive
-          .replace('{{name}}', 'Beto')
-          .replace('{{amount}}', formatEuros(200_000)),
-      ),
-    ).toBeTruthy();
+    expect(within(beto).getByText(PRICE)).toBeTruthy();
 
     expect(
       within(carla).getByRole('header', { name: d.home.theirs.replace('{{name}}', 'Carla') }),
     ).toBeTruthy();
     expect(within(carla).getByText('Su casa va a Beto')).toBeTruthy();
     expect(within(carla).getByText('Recibe tu casa')).toBeTruthy();
-    expect(
-      within(carla).getByText(
-        d.compensation.receive
-          .replace('{{name}}', 'Carla')
-          .replace('{{amount}}', formatEuros(400_000)),
-      ),
-    ).toBeTruthy();
+    expect(within(carla).getByText(PRICE)).toBeTruthy();
   });
 
   it('cuenta las confirmaciones sobre tres participantes', async () => {
