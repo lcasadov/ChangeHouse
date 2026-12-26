@@ -2,10 +2,11 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import type { DiscoveryCard } from '../discovery/discovery-api';
+import { priceOf } from '../homes/home-facts';
 import { photosOf } from '../homes/home-photos';
 import { homeTitleOf } from '../homes/home-title';
 import { useMyHomes } from '../homes/use-homes';
-import { chainThirdHomeIdOf, cycleOf, matchViewOf } from './match-model';
+import { chainThirdHomeIdOf, cycleOf } from './match-model';
 import { matchRoutes } from './match-routes';
 import { type CelebrationChain, MatchCelebration } from './MatchCelebration';
 import type { Match } from './matches-api';
@@ -57,9 +58,12 @@ function OpenCelebration({
         title: own ? homeTitleOf(t, own) : t('matches.celebration.myHome'),
         coverUrl: photosOf(own)[0]?.url,
       }}
-      theirs={{ title: homeTitleOf(t, card), coverUrl: photosOf(card)[0]?.url }}
+      theirs={{
+        title: homeTitleOf(t, card),
+        coverUrl: photosOf(card)[0]?.url,
+        price: priceOf(t, card),
+      }}
       {...(chain ? { chain } : {})}
-      compensation={matchViewOf(match, ownHomeIds).compensation}
       onView={() => {
         onClose();
         // «Matches» queda debajo del detalle: al volver, la persona ve el match nuevo en su lista
@@ -71,7 +75,7 @@ function OpenCelebration({
   );
 }
 
-/** Une la celebración con los datos de la app: las portadas de las dos casas, la compensación y la navegación. */
+/** Une la celebración con los datos de la app: las portadas de las dos casas, el precio y la navegación. */
 export function MatchCelebrationHost({
   celebration,
   onClose,

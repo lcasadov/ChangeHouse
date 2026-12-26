@@ -63,7 +63,13 @@ async function sendReport(reason: string = m.report.reasons.fake) {
 
 const areaCard = () =>
   discoveryCard({
-    location: { visibility: 'area', point: { lat: 40.4, lng: -3.7 }, areaName: 'Zona 1' },
+    location: {
+      visibility: 'area',
+      point: { lat: 40.4, lng: -3.7 },
+      areaName: 'Zona 1',
+      municipality: 'Alcalá de Henares',
+      provinceCode: '28',
+    },
   });
 
 // ---------------------------------------------------------------------------------------------

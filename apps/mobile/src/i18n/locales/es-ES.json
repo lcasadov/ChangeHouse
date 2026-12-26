@@ -53,19 +53,14 @@
       "bedrooms_one": "{{count}} dormitorio",
       "bedrooms_other": "{{count}} dormitorios",
       "bathrooms_one": "{{count}} baño",
-      "bathrooms_other": "{{count}} baños"
+      "bathrooms_other": "{{count}} baños",
+      "open": "Ver ficha completa"
     },
     "photos": {
       "previous": "Foto anterior",
       "next": "Foto siguiente",
       "position": "Foto {{position}} de {{total}}",
       "alt": "Foto {{position}} de {{total}} de {{title}}"
-    },
-    "compensation": {
-      "receive": "Tú recibes {{amount}}",
-      "pay": "Tú pagas {{amount}}",
-      "fair": "Cambio justo",
-      "disclaimer": "Estimación orientativa"
     },
     "fit": {
       "notice": "Tu casa no encaja con lo que busca su dueño",
@@ -101,18 +96,24 @@
       "loadFailed": "No hemos podido cargar la vivienda. Comprueba tu conexión y vuelve a intentarlo.",
       "retry": "Reintentar",
       "sections": {
-        "features": "Características",
-        "location": "Ubicación"
+        "building": "Edificio",
+        "interior": "Interior",
+        "climate": "Climatización",
+        "exterior": "Exterior y garaje"
       },
-      "surfaces": "{{useful}} m² útiles · {{built}} m² construidos",
-      "floor": "Planta {{floor}}",
-      "energyRating": "Certificado energético {{rating}}",
-      "yearBuilt": "Construida en {{year}}",
       "location": {
         "title": "Ubicación",
         "areaLabel": "Zona: {{area}}",
-        "note": "Te mostramos la zona de la casa. La dirección exacta solo se comparte cuando hay match."
-      }
+        "note": "El mapa muestra la zona, no el punto exacto de la casa. La dirección exacta solo se comparte cuando hay match.",
+        "exactNote": "El mapa señala el punto que ha elegido mostrar su propietario. La dirección postal solo se comparte cuando hay match.",
+        "mapTitle": "Mapa de {{area}}",
+        "openMap": "Abrir en Google Maps"
+      },
+      "owner": {
+        "title": "Propietario",
+        "note": "Su teléfono y la dirección exacta solo se comparten cuando hay match."
+      },
+      "value": "{{label}}: {{value}}"
     }
   },
   "matches": {
@@ -141,25 +142,26 @@
     },
     "row": {
       "chainTitle": "{{first}} y {{second}}",
-      "summary": "{{title}}. {{kind}}. {{compensation}}. {{status}}.",
-      "summaryNoCompensation": "{{title}}. {{kind}}. {{status}}.",
+      "summary": "{{title}}. {{kind}}. {{price}}. {{status}}.",
       "unavailable": "Casa no disponible",
       "unavailableHint": "Su propietario la ha retirado de la búsqueda.",
       "loadingHome": "Cargando la casa",
-      "open": "Abre el detalle del match"
+      "open": "Abre el detalle del match",
+      "summaryNoPrice": "{{title}}. {{kind}}. {{status}}."
     },
     "celebration": {
       "title": "¡Tenéis un match!",
-      "subtitle": "A los dos os gusta la casa del otro. Esta es la diferencia estimada.",
+      "subtitle": "A los dos os gusta la casa del otro.",
       "myHome": "Tu casa",
       "swap": "{{mine}} por {{theirs}}",
       "chain": {
-        "subtitle": "A las tres personas os gusta la casa que recibiríais. Esta es la diferencia estimada.",
+        "subtitle": "A las tres personas os gusta la casa que recibiríais.",
         "swap": "A tu casa le llega la de {{from}}, la tuya va a {{to}}",
         "thirdHome": "Otra casa"
       },
       "view": "Ver match",
-      "continue": "Seguir explorando"
+      "continue": "Seguir explorando",
+      "price": "Precio de la casa que recibirías: {{price}}"
     },
     "detail": {
       "title": "Match con {{names}}",
@@ -215,11 +217,6 @@
           "other": "Recibe la casa de {{name}}"
         }
       },
-      "compensation": {
-        "pay": "{{name}} paga {{amount}}",
-        "receive": "{{name}} recibe {{amount}}",
-        "fair": "{{name}}: cambio justo"
-      },
       "phone": {
         "call": "Llamar a {{name}}: {{phone}}",
         "notShared": "{{name}} no ha compartido su teléfono."
@@ -259,7 +256,8 @@
       "chat": {
         "open": "Abrir chat"
       }
-    }
+    },
+    "agreement": "Lo que pague o reciba cada uno depende del acuerdo al que lleguéis."
   },
   "homes": {
     "title": "Mis casas",
@@ -362,7 +360,8 @@
       "valueMaxLegalHint": "Máximo legal: {{amount}}",
       "mortgage": "Hipoteca pendiente (€)",
       "mortgageHint": "Opcional. Lo que te queda por pagar.",
-      "isPrimaryResidence": "Es mi vivienda habitual"
+      "isPrimaryResidence": "Es mi vivienda habitual",
+      "heatingEnergy": "Energía de la calefacción"
     },
     "features": {
       "terrace": "Terraza",
@@ -372,7 +371,9 @@
       "privatePool": "Piscina privada",
       "airConditioning": "Aire acondicionado",
       "exterior": "Exterior",
-      "accessible": "Accesible sin escalones"
+      "accessible": "Accesible sin escalones",
+      "fireplace": "Chimenea",
+      "builtInWardrobes": "Armarios empotrados"
     },
     "heating": {
       "none": "Sin calefacción",
@@ -566,6 +567,24 @@
       "notice": "No hemos podido publicar tu casa. Motivo: {{reason}}",
       "action": "Corregir y reenviar",
       "actionLabel": "Corregir y reenviar: {{title}}"
+    },
+    "price": {
+      "range": "{{min}} – {{max}}",
+      "unknown": "Precio sin indicar"
+    },
+    "heatingEnergy": {
+      "gas": "Gas natural",
+      "electricity": "Electricidad",
+      "heat_pump": "Aerotermia",
+      "oil": "Gasóleo",
+      "biomass": "Pellets o leña"
+    },
+    "heatingWithEnergy": {
+      "gas": "{{heating}}, gas natural",
+      "electricity": "{{heating}}, electricidad",
+      "heat_pump": "{{heating}}, aerotermia",
+      "oil": "{{heating}}, gasóleo",
+      "biomass": "{{heating}}, pellets o leña"
     }
   },
   "profile": {

@@ -1,11 +1,12 @@
 import {
   ENERGY_RATINGS,
+  HEATING_ENERGIES,
   HEATING_TYPES,
   HOME_CONDITIONS,
   type HomePatch,
 } from '@changehouse/shared';
 import { useTheme } from '@changehouse/ui';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -37,6 +38,7 @@ export function CharacteristicsStep({ home, onSaved, onBack, onExit }: Readonly<
     onSaved(await update.mutateAsync(patch));
   });
   const control = form.control;
+  const heating = useWatch({ control, name: 'heating' });
 
   return (
     <View style={{ gap: theme.space[4] }}>
@@ -95,6 +97,18 @@ export function CharacteristicsStep({ home, onSaved, onBack, onExit }: Readonly<
         options={HEATING_TYPES.map((value) => ({ value, label: t(`homes.heating.${value}`) }))}
         optional
       />
+      {heating === 'none' ? null : (
+        <ChoiceControl
+          control={control}
+          name="heatingEnergy"
+          label={t('homes.form.heatingEnergy')}
+          options={HEATING_ENERGIES.map((value) => ({
+            value,
+            label: t(`homes.heatingEnergy.${value}`),
+          }))}
+          optional
+        />
+      )}
       <ChoiceControl
         control={control}
         name="condition"

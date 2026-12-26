@@ -157,7 +157,8 @@ export interface paths {
     /**
      * Detalle de una vivienda
      * @description El propietario ve la ficha completa. Otros usuarios solo ven viviendas
-     *     `published` y en su forma pública (`HomePublic`): la ubicación exacta
+     *     `published` y en su forma pública (`HomePublicDetail`), con el nombre
+     *     visible del propietario y ningún otro dato suyo: la ubicación exacta
      *     solo si el propietario eligió `locationVisibility: exact`; si no, el
      *     barrio o zona. La dirección postal exacta solo se incluye para
      *     participantes de un match (RN-08).
@@ -1087,8 +1088,17 @@ export interface components {
       communalPool?: boolean;
       privatePool?: boolean;
       airConditioning?: boolean;
+      /** @description Chimenea */
+      fireplace?: boolean;
+      /** @description Armarios empotrados */
+      builtInWardrobes?: boolean;
       /** @enum {string} */
       heating?: 'none' | 'individual' | 'central';
+      /**
+       * @description Energía de la calefacción (`heat_pump` es aerotermia). No se admite si `heating` es `none` (400).
+       * @enum {string}
+       */
+      heatingEnergy?: 'gas' | 'electricity' | 'heat_pump' | 'oil' | 'biomass';
       exterior?: boolean;
       /** @description Accesible sin escalones desde la calle */
       accessible?: boolean;
@@ -1263,8 +1273,17 @@ export interface components {
         point: components['schemas']['GeoPoint'];
         /** @description Barrio o zona */
         areaName: string;
+        /** @description Municipio. `null` si el servicio de direcciones no lo dio. */
+        municipality: string | null;
+        /** @description Código INE de la provincia, de `01` a `52`. `null` si no se conoce. */
+        provinceCode: string | null;
       };
       photos: components['schemas']['Photo'][];
+    };
+    /** @description Ficha de una vivienda ajena (`getHome`) = forma pública más el nombre visible de su propietario. */
+    HomePublicDetail: components['schemas']['HomePublic'] & {
+      /** @description Nombre visible del propietario. Es su único dato que se ve sin match: ni email, ni teléfono, ni identificador (RN-08). */
+      ownerName: string;
     };
     /** @description Tarjeta de descubrimiento (`discoverHomes`) = forma pública de la vivienda más la compensación estimada y si encaja con lo que busca su dueño. */
     DiscoveryCard: components['schemas']['HomePublic'] & {
@@ -1856,7 +1875,8 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Home'] | components['schemas']['HomePublic'];
+          'application/json':
+            components['schemas']['Home'] | components['schemas']['HomePublicDetail'];
         };
       };
       401: components['responses']['Unauthorized'];

@@ -25,7 +25,7 @@ cuesta el cambio?* Todo lo demás se esconde hasta que hace falta.
 | Principio | Cómo se aplica |
 |---|---|
 | **Foto primero** | Tarjetas a sangre (4:5) con la foto ocupando el 80 % de la pantalla; datos sobre un degradado inferior, nunca en tablas |
-| **El dinero, visible y claro** | Píldora de compensación en cada tarjeta: «Tú recibes 12.000 €» (verde), «Tú pagas 8.000 €» (coral) o «Cambio justo» (azul). Es el diferencial del producto |
+| **El dinero, visible y claro** | El precio de la vivienda encabeza cada tarjeta y cada ficha. No se dice lo que pagaría o recibiría cada uno: depende del acuerdo entre las partes |
 | **Un gesto, una decisión** | Deslizar o pulsar ♥ / ✕ grandes al alcance del pulgar; deshacer siempre visible durante 5 s; háptica en cada acción |
 | **Buscar es escribir un sitio** | Una sola barra «¿Dónde quieres vivir?» con autocompletado y chips de filtro de un toque (dormitorios, m², garaje, ascensor, terraza). El resto, en una hoja inferior |
 | **El match se celebra** | Animación de pantalla completa: las casas se deslizan una hacia la otra y se intercambian (en cadena, tres casas en triángulo). Botón directo al chat |
@@ -91,9 +91,9 @@ ilustraciones y elementos no textuales grandes.
 | `color.success` | Confirmación | `#1E7D4F` | `#4ADE80` | 5,1:1 · 10,2:1 |
 | `color.warning` | Aviso | `#B54708` | `#FBBF24` | 5,4:1 · 10,6:1 |
 | `color.danger` | Error, acción destructiva | `#B42A35` | `#FF7A84` | 6,3:1 · 7,1:1 |
-| `color.compensationReceive` | Píldora «Tú recibes» | `#1E7D4F` | `#4ADE80` | 5,1:1 · 10,2:1 |
-| `color.compensationPay` | Píldora «Tú pagas» | `#C8323E` | `#FF7A84` | 5,3:1 · 7,1:1 |
-| `color.compensationEven` | Píldora «Cambio justo» | `#1D4ED8` | `#3B82F6` | 6,7:1 · 4,8:1 |
+| `color.compensationReceive` | Sin uso desde diciembre de 2026 (era la píldora «Tú recibes») | `#1E7D4F` | `#4ADE80` | 5,1:1 · 10,2:1 |
+| `color.compensationPay` | Sin uso desde diciembre de 2026 (era la píldora «Tú pagas») | `#C8323E` | `#FF7A84` | 5,3:1 · 7,1:1 |
+| `color.compensationEven` | Sin uso desde diciembre de 2026 (era la píldora «Cambio justo») | `#1D4ED8` | `#3B82F6` | 6,7:1 · 4,8:1 |
 | `color.matchGradientStart` / `matchGradientEnd` | Degradado de los momentos de match (no textual) | `#E8505B` → `#F472B6` | `#E8505B` → `#F472B6` | no textual |
 | `color.photoScrimStart` / `photoScrimEnd` | Degradado inferior sobre fotos para texto blanco | `rgba(0,0,0,0)` → `rgba(0,0,0,0.72)` | ídem | texto blanco ≥ 4,5:1 sobre el tramo final |
 | `color.photoVeil` | Velo uniforme sobre fotografía de fondo (secciones de la landing y bienvenida de la app) y zona bajo cada texto de la portada | `rgba(12,16,28,0.58)` | ídem | texto blanco ≥ 4,5:1 aun sobre un píxel blanco (4,6:1) |

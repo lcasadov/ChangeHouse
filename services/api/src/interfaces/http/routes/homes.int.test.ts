@@ -340,8 +340,16 @@ describe.skipIf(!emulatorAvailable())('viviendas con tokens reales', () => {
       expect(response.statusCode).toBe(200);
       const home = response.json<Json>();
       expect(home).toMatchObject({
-        location: { visibility: 'area', point: MALASANA.areaCenter, areaName: 'Malasaña' },
+        location: {
+          visibility: 'area',
+          point: MALASANA.areaCenter,
+          areaName: 'Malasaña',
+          municipality: 'Madrid',
+          provinceCode: '28',
+        },
       });
+      expect(home.ownerName).toEqual(expect.any(String));
+      expect(home).not.toHaveProperty('ownerId');
       expect(home).not.toHaveProperty('address');
       expect(home).not.toHaveProperty('status');
       expect(response.body).not.toContain(String(MALASANA.exact.lat));

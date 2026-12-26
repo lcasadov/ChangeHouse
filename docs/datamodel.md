@@ -283,7 +283,7 @@ confirmado. Identificadores: `uuid` v7 generado en la aplicación —
 | `bedrooms`, `bathrooms` | smallint | sí | Dormitorios y baños |
 | `floor` | text | no | Planta (admite «bajo», «ático»…) |
 | `has_lift`, `garage`, `storage_room` | boolean | sí | Ascensor, garaje, trastero |
-| `features` | jsonb | no | Características con claves cerradas (ver `HomeFeatures` en `docs/api/openapi.yaml`): terraza, balcón, jardín, piscina comunitaria o privada, aire acondicionado, calefacción, exterior, accesible, estado de conservación |
+| `features` | jsonb | no | Características con claves cerradas (ver `HomeFeatures` en `docs/api/openapi.yaml`): terraza, balcón, jardín, piscina comunitaria o privada, aire acondicionado, chimenea, armarios empotrados, calefacción y su energía, exterior, accesible, estado de conservación |
 | `energy_rating` | text | no | Letra del certificado energético. ⚠️ SUPUESTO: A–G |
 | `year_built` | smallint | no | Año de construcción |
 | `value_min_cents`, `value_max_cents` | bigint | sí | Rango de valor declarado por el propietario (RF-12) |

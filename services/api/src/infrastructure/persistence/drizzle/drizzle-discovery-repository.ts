@@ -45,6 +45,8 @@ interface CandidateRow extends Record<string, unknown> {
   vpp_max_legal_price_cents: number | null;
   location_visibility: LocationVisibility;
   area_name: string;
+  municipality: string | null;
+  province_code: string | null;
   exact_lat: number;
   exact_lng: number;
   approx_lat: number;
@@ -59,6 +61,7 @@ const HOME_COLUMNS = sql`
   h.energy_rating, h.year_built, h.value_min_cents::float8 AS value_min_cents,
   h.value_max_cents::float8 AS value_max_cents,
   h.vpp_max_legal_price_cents::float8 AS vpp_max_legal_price_cents, h.location_visibility, h.area_name,
+  h.municipality, h.province_code,
   ST_Y(h.exact_location::geometry) AS exact_lat, ST_X(h.exact_location::geometry) AS exact_lng,
   ST_Y(h.approx_location::geometry) AS approx_lat, ST_X(h.approx_location::geometry) AS approx_lng,
   (extract(epoch FROM h.published_at) * 1000)::float8 AS published_ms`;
@@ -290,6 +293,8 @@ function toCandidate(row: CandidateRow): DiscoveryCandidate {
         exact: { lat: row.exact_lat, lng: row.exact_lng },
         areaName: row.area_name,
         areaCenter: { lat: row.approx_lat, lng: row.approx_lng },
+        ...(row.municipality === null ? {} : { municipality: row.municipality }),
+        ...(row.province_code === null ? {} : { provinceCode: row.province_code }),
       },
     },
     // Truncado al milisegundo: el cursor nunca queda por delante de la fila de la que sale

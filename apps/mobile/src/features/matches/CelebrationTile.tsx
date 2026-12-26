@@ -9,6 +9,8 @@ export interface CelebrationHome {
   title: string;
   /** La portada; sin ella se pinta un marcador. */
   coverUrl: string | undefined;
+  /** Su precio, para la casa que recibiría quien mira. */
+  price?: string;
 }
 
 type AnimatedStyle = ReturnType<typeof useAnimatedStyle>;

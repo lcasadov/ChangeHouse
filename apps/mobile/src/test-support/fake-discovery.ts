@@ -41,6 +41,8 @@ export function discoveryCard(
       visibility: 'area',
       point: { lat: 40.4168, lng: -3.7038 },
       areaName: 'Lavapiés',
+      municipality: 'Alcalá de Henares',
+      provinceCode: '28',
     },
     photos: Array.from({ length: photoCount }, (_, index) => ({
       id: `0198f3a0-bbbb-7000-8000-${String(sequence * 100 + index).padStart(12, '0')}`,
@@ -71,6 +73,8 @@ export class FakeDiscovery {
   readonly byHome = new Map<string, readonly DiscoveryCard[]>();
   /** Tamaño de página del servidor cuando la petición no indica `limit`. */
   pageSize = DEFAULT_PAGE_SIZE;
+  /** El nombre visible del propietario de cualquier vivienda ofrecida (solo sale en la ficha). */
+  ownerName = 'Marcos';
   private rejection: Rejection | null = null;
   private pageRejection: Rejection | null = null;
   private detailAddress: string | null = null;
@@ -126,7 +130,8 @@ export class FakeDiscovery {
     const home: Partial<DiscoveryCard> = { ...card };
     delete home.compensation;
     delete home.fitsOwnerSearch;
-    return json(200, this.detailAddress ? { ...home, address: this.detailAddress } : home);
+    const detail = { ...home, ownerName: this.ownerName };
+    return json(200, this.detailAddress ? { ...detail, address: this.detailAddress } : detail);
   }
 
   respond(search: URLSearchParams): Response {

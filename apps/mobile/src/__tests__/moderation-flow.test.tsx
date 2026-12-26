@@ -45,6 +45,8 @@ const inChamberi = (day: number) =>
       visibility: 'area',
       point: CHAMBERI?.areaCenter ?? { lat: 0, lng: 0 },
       areaName: CHAMBERI?.areaName ?? '',
+      municipality: 'Alcalá de Henares',
+      provinceCode: '28',
     },
   });
 

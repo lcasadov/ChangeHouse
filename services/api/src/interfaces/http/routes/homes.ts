@@ -7,14 +7,14 @@ import {
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
 
 import { HomeNotFoundError } from '../../../application/home/errors.js';
-import type { HomePublicView, HomeView } from '../../../application/home/home-views.js';
+import type { HomePublicDetailView, HomeView } from '../../../application/home/home-views.js';
 import { accountId, uuidOr404, validated } from './request-helpers.js';
 
 export interface HomeRouteOptions {
   createHome: (userId: string, input: HomeInput) => Promise<HomeView>;
   updateHome: (userId: string, homeId: string, patch: HomePatch) => Promise<HomeView>;
   listMyHomes: (userId: string) => Promise<HomeView[]>;
-  getHome: (userId: string, homeId: string) => Promise<HomeView | HomePublicView>;
+  getHome: (userId: string, homeId: string) => Promise<HomeView | HomePublicDetailView>;
   submitHome: (userId: string, homeId: string) => Promise<HomeView>;
   pauseHome: (userId: string, homeId: string) => Promise<HomeView>;
   resumeHome: (userId: string, homeId: string) => Promise<HomeView>;

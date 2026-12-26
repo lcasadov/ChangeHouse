@@ -43,6 +43,7 @@ export function HomeSummary({ home }: Readonly<{ home: Home }>) {
       t(`homes.features.${flag}`),
     ),
     ...(features.heating ? [t(`homes.heating.${features.heating}`)] : []),
+    ...(features.heatingEnergy ? [t(`homes.heatingEnergy.${features.heatingEnergy}`)] : []),
     ...(features.condition ? [t(`homes.condition.${features.condition}`)] : []),
   ];
 

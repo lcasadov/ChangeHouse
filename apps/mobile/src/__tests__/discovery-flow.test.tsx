@@ -1,4 +1,3 @@
-import { themes } from '@changehouse/ui';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 
@@ -10,7 +9,7 @@ import { FakeBackend, me } from '../test-support/fake-backend';
 import { type DiscoveryCard as Card, discoveryCard } from '../test-support/fake-discovery';
 import { completeHome } from '../test-support/fake-homes';
 import { renderSessionApp } from '../test-support/render-session-app';
-import { styleOf } from '../test-utils';
+import { containing } from '../test-utils';
 
 // Flujos completos de la app (rutas, consultas y API simulada): el primero carga todos los módulos
 jest.setTimeout(30_000);
@@ -23,7 +22,13 @@ const OWNER = me({ roles: ['owner'], hasPublishedHome: true });
 const published = (overrides: Partial<Home> = {}) =>
   completeHome({ status: 'published', ...overrides });
 const withArea = (areaName: string): Partial<Card> => ({
-  location: { visibility: 'area', point: { lat: 40.4, lng: -3.7 }, areaName },
+  location: {
+    visibility: 'area',
+    point: { lat: 40.4, lng: -3.7 },
+    areaName,
+    municipality: 'Alcalá de Henares',
+    provinceCode: '28',
+  },
 });
 const zoneCards = (count: number) =>
   Array.from({ length: count }, (_, index) => discoveryCard(withArea(`Zona ${String(index + 1)}`)));
@@ -87,52 +92,34 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('Compensación visible en cada tarjeta', () => {
-  it('Scenario: El usuario paga - la píldora dice «Tú pagas 12.000 €» con el token compensationPay', async () => {
+describe('Precio y lugar en cada tarjeta', () => {
+  it('Scenario: Precio en lugar de compensación - la tarjeta dice el precio de la casa, no lo que yo recibiría', async () => {
     const home = published();
-    const card = discoveryCard({ compensation: { kind: 'pay', amountCents: 1_200_000 } });
+    const card = discoveryCard({
+      valueMinCents: 23_000_000,
+      valueMaxCents: 23_000_000,
+      compensation: { kind: 'receive', amountCents: 67_000_000 },
+    });
     const backend = await open({ homes: [home], cards: [card] });
 
-    const pill = await screen.findByTestId('compensation-pill');
-
-    expect(screen.getByText(`Tú pagas ${formatEuros(1_200_000)}`)).toBeTruthy();
-    expect(styleOf(pill).backgroundColor).toBe(themes.light.color.compensationPay);
-    expect(screen.getByText(d.compensation.disclaimer)).toBeTruthy();
+    expect(await screen.findByText(formatEuros(23_000_000))).toBeTruthy();
+    expect(screen.getByText('Alcalá de Henares, Madrid')).toBeTruthy();
+    expect(screen.queryByText(containing(formatEuros(67_000_000)))).toBeNull();
     expect(discoverRequests(backend)[0]?.search).toBe(`?homeId=${home.id}`);
-  });
-
-  it('Scenario: El usuario paga - en el tema oscuro usa los tokens del tema oscuro', async () => {
-    await open({
-      cards: [discoveryCard({ compensation: { kind: 'receive', amountCents: 500_000 } })],
-      theme: 'dark',
-    });
-
-    const pill = await screen.findByTestId('compensation-pill');
-
-    expect(styleOf(pill).backgroundColor).toBe(themes.dark.color.compensationReceive);
-  });
-
-  it('Scenario: Cambio justo - la píldora dice «Cambio justo»', async () => {
-    await open({ cards: [discoveryCard({ compensation: { kind: 'fair', amountCents: 90_000 } })] });
-
-    await screen.findByTestId('compensation-pill');
-
-    expect(screen.getByText(d.compensation.fair)).toBeTruthy();
-    expect(styleOf(screen.getByTestId('compensation-pill')).backgroundColor).toBe(
-      themes.light.color.compensationEven,
-    );
   });
 });
 
 describe('Descubrimiento sin vivienda publicada', () => {
   const seeker = { profile: me(), homes: [] };
 
-  it('Scenario: Buscador mirando - ve viviendas sin píldora y el aviso para publicar la suya', async () => {
+  it('Scenario: Buscador mirando - ve viviendas con su precio y el aviso para publicar la suya', async () => {
     const backend = await open({ ...seeker, cards: zoneCards(2) });
 
     expect(await cardWith('Zona 1')).toBeTruthy();
 
-    expect(screen.queryByTestId('compensation-pill')).toBeNull();
+    expect(
+      screen.getByText(`${formatEuros(21_000_000)} – ${formatEuros(23_000_000)}`),
+    ).toBeTruthy();
     expect(screen.getByText(d.seekerNotice.message)).toBeTruthy();
     expect(discoverRequests(backend)[0]?.search).toBeUndefined();
   });
@@ -232,7 +219,8 @@ describe('Ver el detalle', () => {
     ).toHaveLength(4);
     expect(screen.getByText('3 dormitorios')).toBeTruthy();
     expect(screen.getByText('2 baños')).toBeTruthy();
-    expect(screen.getByText(es.homes.fields.hasLift)).toBeTruthy();
+    expect(screen.getByLabelText('Ascensor: Sí')).toBeTruthy();
+    expect(screen.getByLabelText('Garaje: No')).toBeTruthy();
     expect(screen.getByText(d.detail.location.title)).toBeTruthy();
     expect(
       screen.getByLabelText(
@@ -289,15 +277,52 @@ describe('Ver el detalle', () => {
     expect(screen.queryByText(es.homes.vpp.authorization)).toBeNull();
   });
 
-  it('el detalle repite la compensación estimada de la tarjeta', async () => {
-    await open({
-      cards: [discoveryCard({ compensation: { kind: 'receive', amountCents: 700_000 } })],
-    });
+  it('Scenario: Entrar en la ficha - «Ver ficha completa» abre el precio, el lugar, el propietario y el mapa', async () => {
+    const card = discoveryCard({ compensation: { kind: 'receive', amountCents: 700_000 } });
+    const backend = await open({ cards: [card] });
 
-    await fireEvent.press(await screen.findByRole('button', { name: /Piso en Lavapiés/ }));
+    await fireEvent.press(await screen.findByText(d.card.open));
+
     await screen.findByRole('header', { name: 'Piso en Lavapiés' });
+    expect(await screen.findByText('Marcos')).toBeTruthy();
+    expect(screen.getByText(d.detail.owner.note)).toBeTruthy();
+    expect(
+      screen.getByText(`${formatEuros(21_000_000)} – ${formatEuros(23_000_000)}`),
+    ).toBeTruthy();
+    expect(screen.getByText('Alcalá de Henares, Madrid')).toBeTruthy();
+    expect(screen.getByRole('link', { name: d.detail.location.openMap })).toBeTruthy();
+    expect(screen.queryByText(containing(formatEuros(700_000)))).toBeNull();
+    expect(backend.requestsTo('GET', `/homes/${card.id}`)).toHaveLength(1);
+  });
 
-    expect(screen.getByText(`Tú recibes ${formatEuros(700_000)}`)).toBeTruthy();
+  it('Scenario: Ubicación por zona - avisa de que el mapa no señala la casa', async () => {
+    await open({ cards: [discoveryCard()] });
+    await fireEvent.press(await cardWith('Lavapiés'));
+
+    expect(await screen.findByLabelText(new RegExp(d.detail.location.note))).toBeTruthy();
+  });
+
+  it('con la ubicación exacta dice que el punto es el de la casa, sin su dirección', async () => {
+    const { location } = discoveryCard();
+    await open({ cards: [discoveryCard({ location: { ...location, visibility: 'exact' } })] });
+    await fireEvent.press(await cardWith('Lavapiés'));
+
+    expect(await screen.findByLabelText(new RegExp(d.detail.location.exactNote))).toBeTruthy();
+  });
+
+  it('si no se puede cargar el nombre del propietario, la ficha se ve igual sin él', async () => {
+    const card = discoveryCard();
+    const backend = await open({ cards: [card] });
+    await cardWith('Lavapiés');
+    backend.discovery.cards = [];
+
+    await fireEvent.press(await screen.findByText(d.card.open));
+
+    expect(await screen.findByRole('header', { name: 'Piso en Lavapiés' })).toBeTruthy();
+    await waitFor(() => {
+      expect(backend.requestsTo('GET', `/homes/${card.id}`)).toHaveLength(1);
+    });
+    expect(screen.queryByText(d.detail.owner.title)).toBeNull();
   });
 
   it('abrirlo por su dirección web lo pide a la API y nunca enseña una dirección postal', async () => {
@@ -355,34 +380,22 @@ describe('Elegir la vivienda desde la que se busca', () => {
 
   async function openWithTwo() {
     const backend = await open({ homes: [malasana, chamberi], cards: zoneCards(2) });
-    backend.discovery.byHome.set(malasana.id, [
-      discoveryCard({
-        ...withArea('Zona A'),
-        compensation: { kind: 'pay', amountCents: 1_200_000 },
-      }),
-    ]);
-    backend.discovery.byHome.set(chamberi.id, [
-      discoveryCard({
-        ...withArea('Zona B'),
-        compensation: { kind: 'receive', amountCents: 400_000 },
-      }),
-    ]);
+    backend.discovery.byHome.set(malasana.id, [discoveryCard(withArea('Zona A'))]);
+    backend.discovery.byHome.set(chamberi.id, [discoveryCard(withArea('Zona B'))]);
     return backend;
   }
 
-  it('Scenario: Elegir la vivienda desde la que se busca - al cambiarla las tarjetas y su compensación se recalculan', async () => {
+  it('Scenario: Elegir la vivienda desde la que se busca - al cambiarla las tarjetas se recalculan', async () => {
     const backend = await openWithTwo();
     const selector = await screen.findByLabelText(d.homeSelector.label);
     expect(
       within(selector).getByRole('radio', { name: 'Piso en Malasaña' }).props.accessibilityState,
     ).toMatchObject({ checked: true });
     expect(await cardWith('Zona A')).toBeTruthy();
-    expect(screen.getByText(`Tú pagas ${formatEuros(1_200_000)}`)).toBeTruthy();
 
     await fireEvent.press(within(selector).getByRole('radio', { name: 'Piso en Chamberí' }));
 
     expect(await cardWith('Zona B')).toBeTruthy();
-    expect(screen.getByText(`Tú recibes ${formatEuros(400_000)}`)).toBeTruthy();
     expect(discoverRequests(backend).map((request) => request.search)).toEqual([
       `?homeId=${malasana.id}`,
       `?homeId=${chamberi.id}`,

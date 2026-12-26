@@ -4,73 +4,64 @@ import { processColor } from 'react-native';
 
 import es from '../../i18n/locales/es-ES.json';
 import { discoveryCard } from '../../test-support/fake-discovery';
-import { renderThemed, styleOf, THEME_NAMES } from '../../test-utils';
+import { containing, renderThemed, styleOf, THEME_NAMES } from '../../test-utils';
 import { formatEuros } from '../homes/home-form';
-import type { Compensation } from './discovery-api';
 import { DiscoveryCardView } from './DiscoveryCardView';
 
 const d = es.discovery;
 
-const PAY: Compensation = { kind: 'pay', amountCents: 1_200_000 };
-const RECEIVE: Compensation = { kind: 'receive', amountCents: 800_000 };
-const FAIR: Compensation = { kind: 'fair', amountCents: 150_000 };
-
-const pillLabel = (compensation: Compensation) =>
-  compensation.kind === 'fair'
-    ? d.compensation.fair
-    : d.compensation[compensation.kind].replace(
-        '{{amount}}',
-        formatEuros(compensation.amountCents),
-      );
-
 const photoUri = () =>
   (screen.getByTestId('discovery-photo').props.source as { uri: string }[])[0]?.uri;
 
-describe('píldora de compensación', () => {
-  describe.each(THEME_NAMES)('tema %s', (theme) => {
-    it.each([
-      [PAY, 'compensationPay'],
-      [RECEIVE, 'compensationReceive'],
-      [FAIR, 'compensationEven'],
-    ] as const)('muestra %j con el token %s', async (compensation, token) => {
+describe('precio y lugar', () => {
+  it.each(THEME_NAMES)(
+    'Scenario: Precio en lugar de compensación - dice el precio y no lo que yo pagaría o recibiría, en el tema %s',
+    async (theme) => {
       await renderThemed(
-        <DiscoveryCardView card={discoveryCard({ compensation })} onOpen={jest.fn()} />,
+        <DiscoveryCardView
+          card={discoveryCard({
+            valueMinCents: 23_000_000,
+            valueMaxCents: 23_000_000,
+            compensation: { kind: 'receive', amountCents: 67_000_000 },
+          })}
+          onOpen={jest.fn()}
+        />,
         theme,
       );
 
-      const pill = screen.getByTestId('compensation-pill');
-      const label = screen.getByText(pillLabel(compensation));
+      const price = screen.getByText(formatEuros(23_000_000));
+      expect(styleOf(price).color).toBe(themes[theme].color.textOnPhoto);
+      expect(screen.queryByText(/recibes|pagas|justo|orientativa/i)).toBeNull();
+      expect(screen.queryByText(containing(formatEuros(67_000_000)))).toBeNull();
+    },
+  );
 
-      expect(styleOf(pill).backgroundColor).toBe(themes[theme].color[token]);
-      expect(styleOf(label).color).toBe(themes[theme].color.textOnPrimary);
-    });
-  });
-
-  it('«Tú pagas 12.000 €»: dice el importe exacto y que es una estimación orientativa', async () => {
+  it('Scenario: Rango de precio - muestra los dos importes', async () => {
     await renderThemed(
-      <DiscoveryCardView card={discoveryCard({ compensation: PAY })} onOpen={jest.fn()} />,
+      <DiscoveryCardView
+        card={discoveryCard({ valueMinCents: 85_000_000, valueMaxCents: 95_000_000 })}
+        onOpen={jest.fn()}
+      />,
     );
 
-    expect(screen.getByText(`Tú pagas ${formatEuros(1_200_000)}`)).toBeTruthy();
-    expect(screen.getByText(d.compensation.disclaimer)).toBeTruthy();
+    expect(
+      screen.getByText(`${formatEuros(85_000_000)} – ${formatEuros(95_000_000)}`),
+    ).toBeTruthy();
   });
 
-  it('«Cambio justo» no enseña el importe de la diferencia', async () => {
-    await renderThemed(
-      <DiscoveryCardView card={discoveryCard({ compensation: FAIR })} onOpen={jest.fn()} />,
-    );
+  it('Scenario: Municipio y provincia - dice «Alcalá de Henares, Madrid»', async () => {
+    await renderThemed(<DiscoveryCardView card={discoveryCard()} onOpen={jest.fn()} />);
 
-    expect(screen.getByText(d.compensation.fair)).toBeTruthy();
-    expect(screen.queryByText(new RegExp(formatEuros(150_000)))).toBeNull();
+    expect(screen.getByText('Alcalá de Henares, Madrid')).toBeTruthy();
   });
 
-  it('en modo buscador (sin compensación) no hay píldora ni aviso de estimación', async () => {
-    await renderThemed(
-      <DiscoveryCardView card={discoveryCard({ compensation: null })} onOpen={jest.fn()} />,
-    );
+  it('Scenario: Entrar en la ficha - hay un acceso visible que la abre', async () => {
+    const onOpen = jest.fn();
+    await renderThemed(<DiscoveryCardView card={discoveryCard()} onOpen={onOpen} />);
 
-    expect(screen.queryByTestId('compensation-pill')).toBeNull();
-    expect(screen.queryByText(d.compensation.disclaimer)).toBeNull();
+    await fireEvent.press(screen.getByText(d.card.open));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -136,9 +127,7 @@ describe('datos de la vivienda', () => {
 describe('accesibilidad', () => {
   it('la tarjeta es un único elemento con el resumen completo y abre el detalle', async () => {
     const onOpen = jest.fn();
-    await renderThemed(
-      <DiscoveryCardView card={discoveryCard({ compensation: PAY })} onOpen={onOpen} />,
-    );
+    await renderThemed(<DiscoveryCardView card={discoveryCard()} onOpen={onOpen} />);
 
     const card = screen.getByRole('button', { name: /Piso en Lavapiés/ });
     const label = card.props.accessibilityLabel as string;
@@ -147,8 +136,8 @@ describe('accesibilidad', () => {
       '82 m²',
       '3 dormitorios',
       '2 baños',
-      pillLabel(PAY),
-      d.compensation.disclaimer,
+      `${formatEuros(21_000_000)} – ${formatEuros(23_000_000)}`,
+      'Alcalá de Henares, Madrid',
       'Foto 1 de 3',
     ]) {
       expect(label).toContain(part);

@@ -182,7 +182,13 @@ describe('Navegación al tocar un aviso', () => {
     const push = new FakePushNotifications();
     const home = published();
     const card = discoveryCard({
-      location: { visibility: 'area', point: { lat: 40.4, lng: -3.7 }, areaName: 'Zona 1' },
+      location: {
+        visibility: 'area',
+        point: { lat: 40.4, lng: -3.7 },
+        areaName: 'Zona 1',
+        municipality: 'Alcalá de Henares',
+        provinceCode: '28',
+      },
     });
     const match = fakeMatch({ mineHomeId: home.id, theirHomeId: card.id, chatId: 'chat-1' });
     const backend = new FakeBackend({

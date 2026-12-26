@@ -10,10 +10,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../ui';
 import { useFocusRing } from '../../ui/useFocusRing';
 import { useReduceMotion } from '../../ui/useReduceMotion';
+import { placeOf, priceOf } from '../homes/home-facts';
 import { photosOf } from '../homes/home-photos';
 import { useHomeTitle } from '../homes/HomeCard';
 import { cardSummary, factsOf } from './card-summary';
-import { CompensationPill } from './CompensationPill';
 import type { Decision } from './decision-model';
 import type { DiscoveryCard } from './discovery-api';
 import { prefetchImage } from './image-prefetch';
@@ -86,9 +86,8 @@ function NoPhoto() {
 
 /**
  * La tarjeta de descubrimiento (`docs/style-guide.md` §0): la foto a sangre, el carrusel con los
- * toques laterales, y sobre el degradado inferior la zona, los datos, la compensación y el
- * aviso de que mi casa no encaja con lo que busca su dueño. Para
- * un lector de pantalla es un único botón con el resumen; los botones de las fotos van aparte.
+ * toques laterales, y sobre el degradado inferior el precio, el lugar, los datos, el aviso de que mi
+ * casa no encaja con lo que busca su dueño y el acceso a la ficha. Para un lector de pantalla es un único botón con el resumen; los botones de las fotos van aparte.
  */
 export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<DiscoveryCardViewProps>) {
   const { t } = useTranslation();
@@ -96,6 +95,7 @@ export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<Discovery
   const reduceMotion = useReduceMotion();
   const focusPanel = useFocusRing();
   const title = useHomeTitle(card);
+  const place = placeOf(card);
   const photos = useMemo(() => photosOf(card), [card]);
   const [position, setPosition] = useState(0);
   const current = photos[position];
@@ -190,14 +190,9 @@ export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<Discovery
           onBlur={focusPanel.onBlur}
           style={[{ gap: theme.space[2], padding: theme.space[4] }, focusPanel.style]}
         >
-          {card.compensation ? (
-            <View style={[styles.pillRow, { gap: theme.space[2] }]}>
-              <CompensationPill compensation={card.compensation} />
-              <Text variant="caption" tone="textOnPhoto" accessible={false}>
-                {t('discovery.compensation.disclaimer')}
-              </Text>
-            </View>
-          ) : null}
+          <Text variant="title" tone="textOnPhoto" accessible={false}>
+            {priceOf(t, card)}
+          </Text>
           {card.fitsOwnerSearch === false ? (
             <View style={[styles.fact, { gap: theme.space[1] }]}>
               <Ionicons
@@ -211,9 +206,16 @@ export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<Discovery
               </Text>
             </View>
           ) : null}
-          <Text variant="title" tone="textOnPhoto" accessible={false}>
-            {title}
-          </Text>
+          <View>
+            <Text variant="heading" tone="textOnPhoto" accessible={false}>
+              {title}
+            </Text>
+            {place ? (
+              <Text tone="textOnPhoto" accessible={false}>
+                {place}
+              </Text>
+            ) : null}
+          </View>
           <View style={[styles.facts, { columnGap: theme.space[4], rowGap: theme.space[1] }]}>
             {factsOf(t, card).map((fact) => (
               <View key={fact.key} style={[styles.fact, { gap: theme.space[1] }]}>
@@ -229,6 +231,28 @@ export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<Discovery
               </View>
             ))}
           </View>
+          <View
+            style={[
+              styles.open,
+              {
+                backgroundColor: theme.color.primary,
+                borderRadius: theme.radius.full,
+                gap: theme.space[2],
+                minHeight: touchTarget,
+                paddingHorizontal: theme.space[4],
+              },
+            ]}
+          >
+            <Text variant="bodyStrong" tone="textOnPrimary" accessible={false}>
+              {t('discovery.card.open')}
+            </Text>
+            <Ionicons
+              accessible={false}
+              name="arrow-forward"
+              size={theme.font.label.lineHeight}
+              color={theme.color.textOnPrimary}
+            />
+          </View>
         </Pressable>
       </View>
     </View>
@@ -242,7 +266,7 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap' },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   notice: { flexShrink: 1 },
-  pillRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap' },
+  open: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row' },
   scrim: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   zone: { flex: 1 },
   zones: { flex: 1, flexDirection: 'row' },

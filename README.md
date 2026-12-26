@@ -189,10 +189,10 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 | RF-50 | **Match directo** (ciclo de 2): A↔B se gustan mutuamente | M |
 | RF-51 | **Match en cadena** (ciclo de 3): A→B→C→A, cada uno da *like* a la siguiente | M |
 | RF-52 | Al crear un match se notifica a todos los participantes y se abre un **chat de grupo** | M |
-| RF-53 | Tras el match se revela: dirección exacta, fotos completas y nombre; el teléfono solo si el usuario lo autoriza | M |
+| RF-53 | Tras el match se revela la dirección exacta y las fotos completas (el nombre visible ya se ve en la ficha, RN-08); el teléfono solo si el usuario lo autoriza | M |
 | RF-54 | Cada participante puede **confirmar interés** o **retirarse**; si alguien se retira, el match se cierra para todos | M |
 | RF-55 | Una vivienda puede estar en varios matches abiertos; al entrar en **operación** se pausan los demás | M |
-| RF-56 | El match muestra la **compensación económica estimada** de cada participante (quién paga y cuánto) | M |
+| RF-56 | El match muestra el **precio de cada vivienda** y que la compensación depende del acuerdo entre las partes; no calcula importes en pantalla | M |
 | RF-57 | Caducidad de matches sin actividad (p. ej., 30 días) con aviso previo | S |
 
 ### 5.6 Comunicación
@@ -259,7 +259,7 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 | RN-05 | Longitud máxima de ciclo: **3**. |
 | RN-06 | Una vivienda **VPP** solo se muestra a usuarios que declaran cumplir los requisitos de acceso; su valor no puede superar el **precio máximo legal** declarado. |
 | RN-07 | La plataforma **nunca propone ni recomienda valores de escritura**. Muestra rangos orientativos y remite a tasación y gestoría. |
-| RN-08 | La dirección exacta y los datos de contacto solo se revelan a participantes de un match. |
+| RN-08 | La dirección exacta y los datos de contacto solo se revelan a participantes de un match. El nombre visible del propietario se ve en la ficha de su vivienda publicada. |
 | RN-09 | La comisión de éxito solo se devenga con la **firma** de la operación. |
 | RN-10 | Si un participante se retira de un match, el match se cierra para todos y se notifica. |
 | RN-11 | Una vivienda en estado **en operación** no aparece en el descubrimiento. |
@@ -340,7 +340,7 @@ Todo el proyecto en **TypeScript**, organizado como **monorepo**.
 | **App móvil y web** | **Expo (React Native) + Expo Router**, última SDK estable; Android, iOS y web desde un único código |
 | Estado y datos en la app | TanStack Query (estado de servidor) + Zustand (estado local) |
 | Formularios y validación | React Hook Form + **Zod** (esquemas compartidos con la API) |
-| Mapas | react-native-maps + Google Places (autocompletado) |
+| Mapas | Google Maps incrustado sin clave (web) y enlace a Google Maps (móvil) + Google Places (autocompletado) |
 | Notificaciones | Firebase Cloud Messaging vía `@react-native-firebase/messaging` |
 | Compilación y publicación móvil | **EAS Build / EAS Submit** (Expo) |
 | **Landing y blog** | **Astro** (sitio estático, SEO), desplegado en Firebase Hosting |
@@ -558,7 +558,7 @@ Requisitos del algoritmo:
 |---|---|
 | Arranque en frío: pocas viviendas por zona | Lanzar en una zona acotada (Madrid y área metropolitana), lista de espera previa, emparejamiento asistido manual al inicio |
 | Baja frecuencia de uso | Notificaciones de nuevas viviendas compatibles y alertas por zona |
-| Diferencias de valor difíciles de financiar | Derivación a broker hipotecario; mostrar compensación desde el primer momento |
+| Diferencias de valor difíciles de financiar | Derivación a broker hipotecario; mostrar el precio de cada vivienda desde el primer momento |
 | Cadenas que no se cierran | Máximo 3 participantes; confirmación explícita de cada uno; gestoría única por operación |
 | Uso fiscal indebido | RN-07; comunicación centrada en ahorro de agencia; tasación obligatoria en la operación |
 | Fraude o anuncios falsos | Moderación, verificación de titularidad y KYC antes de operar |

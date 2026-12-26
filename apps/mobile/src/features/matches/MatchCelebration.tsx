@@ -17,8 +17,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge, Button, Text } from '../../ui';
 import { useReduceMotion } from '../../ui/useReduceMotion';
-import { CompensationPill } from '../discovery/CompensationPill';
-import type { Compensation } from '../discovery/discovery-api';
 import { type CelebrationHome, Tile } from './CelebrationTile';
 import { ChainTiles } from './ChainStage';
 
@@ -73,8 +71,6 @@ export interface MatchCelebrationProps {
   theirs: CelebrationHome;
   /** Solo en un match en cadena de tres: la tercera casa y quién entrega a quién. */
   chain?: CelebrationChain;
-  /** Lo que paga o recibe quien mira (siempre una estimación orientativa); `null` si no se sabe cuál es su casa. */
-  compensation: Compensation | null;
   /** «Ver match». */
   onView: () => void;
   /** «Seguir explorando»; también el gesto o botón de volver. */
@@ -93,7 +89,6 @@ export function MatchCelebration({
   mine,
   theirs,
   chain,
-  compensation,
   onView,
   onContinue,
 }: Readonly<MatchCelebrationProps>) {
@@ -236,7 +231,7 @@ export function MatchCelebration({
               ]}
             >
               {chain ? (
-                <View style={styles.compensation}>
+                <View style={styles.label}>
                   <Badge tone="info" icon="triangle-outline" label={t('matches.chain.label')} />
                 </View>
               ) : null}
@@ -251,14 +246,14 @@ export function MatchCelebration({
                   ? t('matches.celebration.chain.swap', { from: chain.fromName, to: chain.toName })
                   : t('matches.celebration.swap', { mine: mine.title, theirs: theirs.title })}
               </Text>
-              {compensation ? (
-                <View style={[styles.compensation, { gap: theme.space[1] }]}>
-                  <CompensationPill compensation={compensation} />
-                  <Text variant="caption" tone="textMuted">
-                    {t('discovery.compensation.disclaimer')}
-                  </Text>
-                </View>
+              {theirs.price ? (
+                <Text style={styles.centered}>
+                  {t('matches.celebration.price', { price: theirs.price })}
+                </Text>
               ) : null}
+              <Text variant="caption" tone="textMuted" style={styles.centered}>
+                {t('matches.agreement')}
+              </Text>
               <View style={{ gap: theme.space[2], paddingTop: theme.space[2] }}>
                 <Button label={t('matches.celebration.view')} onPress={onView} />
                 <Button
@@ -277,7 +272,7 @@ export function MatchCelebration({
 
 const styles = StyleSheet.create({
   centered: { textAlign: 'center' },
-  compensation: { alignItems: 'center' },
+  label: { alignItems: 'center' },
   heart: { alignItems: 'center', justifyContent: 'center' },
   panel: { width: '100%' },
   root: { flex: 1 },

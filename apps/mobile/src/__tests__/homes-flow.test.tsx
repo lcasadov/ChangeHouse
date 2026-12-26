@@ -244,6 +244,24 @@ describe('Asistente de alta', () => {
     expect(radio('C').props.accessibilityState).toMatchObject({ checked: true });
   });
 
+  it('Scenario: Ficha con chimenea y calefacción de gas - se indican en el alta, y sin calefacción no se pregunta la energía', async () => {
+    const { backend } = await startWizard();
+
+    await fireEvent.press(radio(h.heating.none));
+    expect(screen.queryByText(h.form.heatingEnergy)).toBeNull();
+
+    await fireEvent.press(radio(h.heating.individual));
+    await fireEvent.press(radio(h.heatingEnergy.gas));
+    await fireEvent.press(checkbox(h.features.fireplace));
+    await fireEvent.press(button(h.wizard.next));
+    await stepBar(5);
+
+    const patch = backend.requests.find((request) => request.method === 'PATCH');
+    expect(patch?.body).toMatchObject({
+      features: { fireplace: true, heating: 'individual', heatingEnergy: 'gas' },
+    });
+  });
+
   it('un campo numérico no válido se señala junto al campo y el paso no se guarda', async () => {
     const { backend } = await startWizard();
 
@@ -897,7 +915,7 @@ describe('Detalle de la vivienda', () => {
     const home = completeHome({
       floor: '3',
       mortgageOutstandingCents: 5_000_000,
-      features: { terrace: true, heating: 'central' },
+      features: { terrace: true, heating: 'central', heatingEnergy: 'oil' },
     });
     await openHomes({ homes: [home] });
     await fireEvent.press(
@@ -919,7 +937,9 @@ describe('Detalle de la vivienda', () => {
         h.summary.roomsValue.replace('{{bedrooms}}', '3').replace('{{bathrooms}}', '2'),
       ),
     ).toBeTruthy();
-    expect(screen.getByText(`${h.features.terrace}, ${h.heating.central}`)).toBeTruthy();
+    expect(
+      screen.getByText(`${h.features.terrace}, ${h.heating.central}, ${h.heatingEnergy.oil}`),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         h.card.value.replace('{{min}}', '250.000 €').replace('{{max}}', '300.000 €'),

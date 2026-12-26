@@ -205,6 +205,7 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
           exact: POINTS.leganes,
           areaName: 'Leganés Centro',
           areaCenter: candidate.location.areaCenter,
+          municipality: 'Leganés',
         },
       },
       publishedAt: candidate.publishedAt,
@@ -401,6 +402,24 @@ describe('DrizzleDiscoveryRepository: provincias', () => {
     );
 
     expect(result).toEqual([[homeId(1), expected]]);
+  });
+
+  it('Scenario: Municipio y provincia - la candidata trae los suyos, y sin provincia conocida no la inventa', async () => {
+    await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes, '28'));
+    await published(homeId(2), OWNER_A, placeIn('Sevilla', POINTS.sevilla));
+
+    const candidates = await repository.findCandidates(
+      query(null, { preferences: newSearchPreferences({}) }),
+    );
+
+    const places = candidates.map(({ home }) => [
+      home.location.municipality,
+      home.location.provinceCode,
+    ]);
+    expect(places).toEqual([
+      ['Sevilla', undefined],
+      ['Leganés', '28'],
+    ]);
   });
 
   it('las provincias se suman a los municipios', async () => {

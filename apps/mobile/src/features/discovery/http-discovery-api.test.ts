@@ -84,7 +84,11 @@ describe('getPublicHome', () => {
 
     const home = await setup(backend).getPublicHome(card.id);
 
-    expect(home).toMatchObject({ id: card.id, location: { areaName: 'Lavapiés' } });
+    expect(home).toMatchObject({
+      id: card.id,
+      location: { areaName: 'Lavapiés', municipality: 'Alcalá de Henares', provinceCode: '28' },
+      ownerName: 'Marcos',
+    });
     expect(home).not.toHaveProperty('compensation');
   });
 

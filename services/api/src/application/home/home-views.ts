@@ -25,7 +25,7 @@ export interface PhotoUploadView {
 
 /**
  * Forma pública de una vivienda (`HomePublic` en `docs/api/openapi.yaml`): sin dirección postal,
- * sin estado y sin propietario. Los campos que aún no se han rellenado van a `null` (borrador).
+ * sin estado y sin datos del propietario. Los campos que aún no se han rellenado van a `null` (borrador).
  */
 export interface HomePublicView {
   id: string;
@@ -51,8 +51,18 @@ export interface HomePublicView {
     /** El punto exacto solo si el propietario lo eligió; si no, el centro del barrio o zona. */
     point: GeoPoint;
     areaName: string;
+    /** `null` si el servicio de direcciones no lo dio. */
+    municipality: string | null;
+    /** Código INE de la provincia, o `null` si no se conoce. */
+    provinceCode: string | null;
   };
   photos: PhotoView[];
+}
+
+/** La ficha de una vivienda ajena (`HomePublicDetail`): su forma pública y cómo se llama su dueño. */
+export interface HomePublicDetailView extends HomePublicView {
+  /** El nombre visible del propietario: el único dato suyo que sale antes de un match (RN-08). */
+  ownerName: string;
 }
 
 /** Ficha completa (`Home`): la ve su propietario. */
@@ -116,6 +126,8 @@ export function toHomePublicView(home: PublicHome, photos: readonly PhotoView[])
       visibility: home.locationVisibility,
       point: exact ? home.location.exact : home.location.areaCenter,
       areaName: home.location.areaName,
+      municipality: home.location.municipality ?? null,
+      provinceCode: home.location.provinceCode ?? null,
     },
     photos: [...photos],
   };
