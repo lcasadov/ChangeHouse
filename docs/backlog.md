@@ -237,7 +237,7 @@ está detrás **para** decidir si me interesa apuntarme
 **Como** usuario **quiero** indicar zonas, filtros y cuánto estoy dispuesto a pagar o quiero recibir **para** ver solo viviendas que encajan
 
 **Capacidad**: `search-preferences` — nueva
-**Alcance**: preferencias por defecto del usuario y, opcionalmente, propias de cada vivienda: zonas por municipio o radio, filtros y precio desde y hasta opcionales (RF-30 a RF-33, RN-03). Fecha de mudanza fuera (fase 2).
+**Alcance**: preferencias por defecto del usuario y, opcionalmente, propias de cada vivienda: zonas por provincia, municipio o radio (sin ninguna, toda España), filtros y precio desde y hasta opcionales (RF-30 a RF-33, RN-03). Fecha de mudanza fuera (fase 2).
 **Dependencias**: perfil
 **Prioridad**: alta — sin preferencias no hay compatibilidad
 **Riesgos o dudas**: ninguno adicional

@@ -325,10 +325,10 @@ está `pending`) y `created_at`. Solo las fotos `ready` se devuelven y cuentan p
 | `move_date` | date | Fecha deseada orientativa (fase 2). **Sin columna todavía**: no está en el contrato |
 
 Restricciones: un índice único parcial por ámbito (`user_id` donde `home_id IS NULL`, y `home_id` donde no es
-nulo), `home_id` con `ON DELETE CASCADE` (borrar la vivienda borra sus preferencias), `CHECK` de zona
-(`center` o algún municipio), de `center` y `radius_km` a la vez, de `radius_km` y del rango de precio.
+nulo), `home_id` con `ON DELETE CASCADE` (borrar la vivienda borra sus preferencias), `CHECK`
+de `center` y `radius_km` a la vez, de `radius_km` y del rango de precio.
 `PUT` reemplaza la fila entera. Las preferencias efectivas de una vivienda son las suyas si existen; si no,
-las de su propietario; si no hay ninguna, no hay búsqueda.
+las de su propietario; si no hay ninguna, o no tienen zona, se busca en toda España.
 
 ### `likes` — arista del grafo de interés
 
@@ -531,8 +531,8 @@ código):
 | `CHECK (blocker_id <> blocked_id)` en `user_blocks` | Sin auto-bloqueo |
 | `CHECK (assigned_role IS NULL OR NOT EXISTS viviendas)` — en el caso de uso, no en el esquema | `agency` y `admin` no publican viviendas (`docs/rbac-matrix.md` §1) |
 
-La suma cero de compensaciones (RN-04) y la compatibilidad económica (RN-03)
-afectan a varias filas: se garantizan en el **dominio**, dentro de la misma
+La suma cero de compensaciones (RN-04) y que todas las viviendas del ciclo estén
+publicadas y valoradas (RN-03) afectan a varias filas: se garantizan en el **dominio**, dentro de la misma
 transacción que crea el match, y se cubren con pruebas de propiedades.
 
 **Estrategia de borrado**: lógico en `users` (`deleted_at` + anonimización de

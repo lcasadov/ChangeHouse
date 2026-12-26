@@ -165,7 +165,7 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 
 | ID | Requisito | Prio |
 |---|---|---|
-| RF-30 | Zonas de interés: municipios y/o radio en km alrededor de un punto | M |
+| RF-30 | Zonas de interés: provincias, municipios y/o radio en km alrededor de un punto; sin ninguna, toda España | M |
 | RF-31 | Filtros: tipo, superficie mínima, dormitorios, baños, garaje, ascensor, exterior, etc. | M |
 | RF-32 | **Rango de precio** de la vivienda que busca: **desde** y **hasta**, los dos opcionales; vacío = todos los precios | M |
 | RF-33 | Indicador de si el usuario **cumple requisitos de acceso a VPP** (para mostrarle o no viviendas protegidas) | M |
@@ -175,7 +175,7 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 
 | ID | Requisito | Prio |
 |---|---|---|
-| RF-40 | Tarjetas de viviendas que cumplen las preferencias del usuario y cuyo propietario podría estar interesado (compatibilidad económica en ambos sentidos) | M |
+| RF-40 | Tarjetas de todas las viviendas que cumplen las preferencias del usuario, primero aquellas cuyo propietario busca algo como la suya; las demás, con el aviso de que no encaja | M |
 | RF-41 | Acciones: **Me gusta**, **Descartar**, **Ver detalle**; deshacer la última acción | M |
 | RF-42 | Vista alternativa en lista y en mapa | S |
 | RF-43 | Guardado de favoritos | S |
@@ -186,8 +186,8 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 
 | ID | Requisito | Prio |
 |---|---|---|
-| RF-50 | **Match directo** (ciclo de 2): A↔B se gustan mutuamente y son compatibles económicamente | M |
-| RF-51 | **Match en cadena** (ciclo de 3): A→B→C→A, compatibles económicamente | M |
+| RF-50 | **Match directo** (ciclo de 2): A↔B se gustan mutuamente | M |
+| RF-51 | **Match en cadena** (ciclo de 3): A→B→C→A, cada uno da *like* a la siguiente | M |
 | RF-52 | Al crear un match se notifica a todos los participantes y se abre un **chat de grupo** | M |
 | RF-53 | Tras el match se revela: dirección exacta, fotos completas y nombre; el teléfono solo si el usuario lo autoriza | M |
 | RF-54 | Cada participante puede **confirmar interés** o **retirarse**; si alguien se retira, el match se cierra para todos | M |
@@ -253,8 +253,8 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 | ID | Regla |
 |---|---|
 | RN-01 | Solo generan matches los usuarios con **al menos una vivienda publicada**. |
-| RN-02 | Existe arista A→B cuando el propietario de A da *like* a B **y** B cumple las preferencias de A. |
-| RN-03 | **Compatibilidad de precio**: en cada ciclo, el valor de la vivienda que recibe cada participante debe entrar en el rango de precio que busca (límites incluidos; sin límite por el lado que no indique). El valor de una vivienda es el punto medio del rango declarado. La compensación de cada uno = (valor de la vivienda que recibe − valor de la que entrega) se muestra, pero no limita. |
+| RN-02 | Existe arista A→B cuando el propietario de A da *like* a B. A cada usuario se le muestran todas las viviendas que cumplen **sus** preferencias; que la suya no encaje con lo que busca el otro propietario se avisa, pero no impide el *like*. |
+| RN-03 | **Se permuta por cualquiera**: el *like* recíproco basta para el match. Ni la zona, ni el tipo, ni el tamaño, ni el precio que buscaba cada uno lo impiden: el precio solo filtra lo que cada uno ve y ordena las tarjetas (límites incluidos; sin límite por el lado que no indique). El valor de una vivienda es el punto medio del rango declarado y hace falta en todas las del ciclo. La compensación de cada uno = (valor de la vivienda que recibe − valor de la que entrega) se muestra, pero no limita. |
 | RN-04 | En todo ciclo la suma de compensaciones es 0: el dinero solo circula entre participantes. |
 | RN-05 | Longitud máxima de ciclo: **3**. |
 | RN-06 | Una vivienda **VPP** solo se muestra a usuarios que declaran cumplir los requisitos de acceso; su valor no puede superar el **precio máximo legal** declarado. |
@@ -482,15 +482,15 @@ WHERE l1.from_home_id = :y
 ```
 
 Para cada ciclo candidato, el dominio calcula la **compensación** de cada participante
-(valor recibido − valor entregado) y valida **RN-03**. Si todos son compatibles, se crea el
-match. Debe evitarse crear matches duplicados del mismo ciclo (clave canónica: conjunto
+(valor recibido − valor entregado) y comprueba que todas las viviendas siguen publicadas
+y valoradas (**RN-03**: el precio no lo impide). Si es así, se crea el match. Debe evitarse crear matches duplicados del mismo ciclo (clave canónica: conjunto
 ordenado de viviendas).
 
 Requisitos del algoritmo:
 
 - Índices en `likes(from_home_id)` y `likes(to_home_id)`.
 - Ejecución transaccional y concurrencia segura (dos likes simultáneos no crean el mismo match dos veces).
-- Pruebas basadas en propiedades: la suma de compensaciones de un ciclo es siempre 0; ningún match da a nadie una vivienda fuera del precio que busca; no se generan ciclos de longitud > 3.
+- Pruebas basadas en propiedades: la suma de compensaciones de un ciclo es siempre 0; un ciclo con todas sus viviendas publicadas y valoradas siempre se acepta; no se generan ciclos de longitud > 3.
 
 ---
 

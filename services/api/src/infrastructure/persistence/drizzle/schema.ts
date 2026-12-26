@@ -283,11 +283,6 @@ export const searchPreferences = pgTable(
       .on(table.homeId)
       .where(sql`${table.homeId} IS NOT NULL`),
     check(
-      'search_preferences_has_zone',
-      sql`${table.center} IS NOT NULL OR cardinality(${table.municipalities}) > 0
-          OR cardinality(${table.provinces}) > 0`,
-    ),
-    check(
       'search_preferences_center_with_radius',
       sql`(${table.center} IS NULL) = (${table.radiusKm} IS NULL)`,
     ),

@@ -6,7 +6,7 @@ import type {
 } from '../../../application/discovery/discovery-operations.js';
 import { HomeNotFoundError } from '../../../application/home/errors.js';
 import { type FieldError, ValidationFailedError } from '../problem.js';
-import { accountId, type PageParams, parsePage, uuidOr404 } from './request-helpers.js';
+import { accountId, type PageParams, parseDiscoveryPage, uuidOr404 } from './request-helpers.js';
 
 export interface DiscoveryRouteOptions {
   discoverHomes: (userId: string, query: DiscoverQuery) => Promise<DiscoveryPage>;
@@ -22,7 +22,7 @@ interface DiscoverQueryString extends PageParams {
  */
 function parseDiscoverQuery(query: DiscoverQueryString): DiscoverQuery {
   const errors: FieldError[] = [];
-  const { cursor, limit } = parsePage(query, errors);
+  const { cursor, limit } = parseDiscoveryPage(query, errors);
   if (errors.length > 0) throw new ValidationFailedError(errors);
   const homeId =
     query.homeId === undefined ? undefined : uuidOr404(query.homeId, () => new HomeNotFoundError());

@@ -22,8 +22,8 @@
 
 **Reglas críticas de negocio** (las que más duele romper):
 
-- Matching: ciclos de 2 y 3 únicamente (RN-05); compatibilidad económica
-  (RN-03); suma de compensaciones cero (RN-04); sin matches duplicados del mismo
+- Matching: ciclos de 2 y 3 únicamente (RN-05); el *like* recíproco basta,
+  sin mirar el precio (RN-03); suma de compensaciones cero (RN-04); sin matches duplicados del mismo
   ciclo, incluso con likes concurrentes.
 - Visibilidad: dirección exacta y contacto solo para participantes (RN-08); VPP
   solo para quien cumple requisitos (RN-06); viviendas en operación fuera del
@@ -215,7 +215,7 @@ pasar la puerta.
 | Ámbito | Propiedades |
 |---|---|
 | Compensaciones | La suma de compensaciones de un ciclo es siempre 0 (RN-04); cada compensación es (valor recibido − valor entregado) |
-| Compatibilidad de precio | En ningún match aceptado recibe nadie una vivienda fuera del precio que busca (RN-03); el valor es el punto medio del rango de la vivienda |
+| Se permuta por cualquiera | Un ciclo con todas sus viviendas publicadas y valoradas siempre se acepta, valgan lo que valgan (RN-03); el valor es el punto medio del rango de la vivienda |
 | Detector de ciclos | Sobre grafos aleatorios: nunca devuelve ciclos de longitud > 3 (RN-05); todo ciclo devuelto existe en el grafo; un ciclo y sus rotaciones producen la misma clave canónica |
 | Idempotencia | Crear el mismo ciclo dos veces (o por likes concurrentes) produce un único match |
 | VPP | Ninguna vivienda VPP aceptada supera su precio máximo legal (RN-06) |

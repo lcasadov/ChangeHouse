@@ -1,6 +1,8 @@
 import type { Validation } from '@changehouse/shared';
 import type { FastifyRequest } from 'fastify';
 
+import { decodePosition } from '../../../application/discovery/discovery-cursor.js';
+import type { DiscoveryPosition } from '../../../application/discovery/discovery-repository.js';
 import { decodeCursor, type ModerationCursor } from '../../../application/moderation/cursor.js';
 import { type FieldError, ValidationFailedError } from '../problem.js';
 
@@ -17,28 +19,41 @@ export interface PageParams {
   limit?: string;
 }
 
-/** Un cursor emitido por la API: siempre lleva el id (UUID) de la última fila de la página. */
-function decodePosition(raw: string, idPattern: RegExp): ModerationCursor | null {
-  const cursor = decodeCursor(raw);
-  return cursor !== null && idPattern.test(cursor.id) ? cursor : null;
-}
-
 /**
  * Posición y tamaño de página: `limit` entero de 1 a 50 (20 por defecto) y un `cursor` emitido por
- * la API. Cada parámetro erróneo se anota en `errors` por su nombre.
+ * la API, que siempre lleva el id de la última fila. Cada parámetro erróneo se anota en `errors`.
  */
+function parsePosition<T extends { id: string }>(
+  query: PageParams,
+  errors: FieldError[],
+  decode: (raw: string) => T | null,
+  idPattern: RegExp,
+): { cursor: T | undefined; limit: number } {
+  const limit = query.limit === undefined ? DEFAULT_LIMIT : Number(query.limit);
+  if (query.limit !== undefined && (!INTEGER.test(query.limit) || limit < 1 || limit > MAX_LIMIT)) {
+    errors.push({ field: 'limit', message: 'invalid' });
+  }
+  const decoded = query.cursor === undefined ? undefined : decode(query.cursor);
+  const valid = decoded && idPattern.test(decoded.id) ? decoded : undefined;
+  if (query.cursor !== undefined && !valid) errors.push({ field: 'cursor', message: 'invalid' });
+  return { cursor: valid, limit };
+}
+
+/** La página de un listado ordenado por fecha, con su id de tipo UUID salvo que se diga otro. */
 export function parsePage(
   query: PageParams,
   errors: FieldError[],
   idPattern: RegExp = UUID,
 ): { cursor: ModerationCursor | undefined; limit: number } {
-  const limit = query.limit === undefined ? DEFAULT_LIMIT : Number(query.limit);
-  if (query.limit !== undefined && (!INTEGER.test(query.limit) || limit < 1 || limit > MAX_LIMIT)) {
-    errors.push({ field: 'limit', message: 'invalid' });
-  }
-  const cursor = query.cursor === undefined ? undefined : decodePosition(query.cursor, idPattern);
-  if (cursor === null) errors.push({ field: 'cursor', message: 'invalid' });
-  return { cursor: cursor ?? undefined, limit };
+  return parsePosition(query, errors, decodeCursor, idPattern);
+}
+
+/** La página de las tarjetas de descubrimiento, cuyo cursor dice además si la última encajaba. */
+export function parseDiscoveryPage(
+  query: PageParams,
+  errors: FieldError[],
+): { cursor: DiscoveryPosition | undefined; limit: number } {
+  return parsePosition(query, errors, decodePosition, UUID);
 }
 
 /** Datos válidos o un 400 con los campos erróneos. */
