@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
 import es from '../../i18n/locales/es-ES.json';
 import { discoveryCard } from '../../test-support/fake-discovery';
-import { renderThemed } from '../../test-utils';
+import { renderThemed, styleOf } from '../../test-utils';
 import { DetailGallery } from './DetailGallery';
 
 const photos = es.discovery.photos;
@@ -36,6 +36,36 @@ describe('Visor de fotos en la ficha', () => {
     await fireEvent.press(screen.getByRole('image', { name: `Foto 3 de 4 de ${TITLE}` }));
 
     expect(viewer().getByText(position(3))).toBeTruthy();
+  });
+
+  it('Scenario: Abrir por una foto - cada foto es un botón con nombre propio que recibe el foco', async () => {
+    await show();
+    const second = button(`Ver en grande la foto 2 de 4 de ${TITLE}`);
+    expect(second.props.focusable).not.toBe(false);
+
+    await fireEvent(second, 'focus');
+    expect(styleOf(second).outlineStyle).toBe('solid');
+    await fireEvent.press(second);
+
+    expect(viewer().getByText(position(2))).toBeTruthy();
+  });
+
+  it('Scenario: Una foto que tarda o falla - avisa mientras carga y, si falla, permite reintentarlo', async () => {
+    await show();
+    await fireEvent.press(button(openLabel));
+    const photo = () => viewer().getByRole('image', { name: `Foto 1 de 4 de ${TITLE}` });
+    expect(viewer().getByRole('progressbar', { name: 'Cargando la foto' })).toBeTruthy();
+
+    await fireEvent(photo(), 'error', { error: 'sin conexión' });
+    expect(viewer().getByText('No hemos podido cargar esta foto.')).toBeTruthy();
+    expect(viewer().queryByRole('progressbar')).toBeNull();
+
+    await fireEvent.press(button('Reintentar'));
+    expect(viewer().getByRole('progressbar')).toBeTruthy();
+
+    await fireEvent(photo(), 'load');
+    expect(viewer().queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
   it('Scenario: Recorrer las fotos - con los botones, y en los extremos no se ofrece seguir', async () => {

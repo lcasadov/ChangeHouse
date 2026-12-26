@@ -28,3 +28,8 @@ a la ficha.
 - **GIVEN** el visor abierto
 - **WHEN** lo cierro
 - **THEN** vuelvo a la ficha
+
+#### Scenario: Una foto que tarda o falla
+- **GIVEN** el visor abierto
+- **WHEN** la foto no llega
+- **THEN** se avisa mientras carga y, si falla, puedo reintentarlo
