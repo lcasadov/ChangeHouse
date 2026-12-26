@@ -34,6 +34,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | add-landing-app-access | E · Lanzamiento | add-landing, add-authentication | El acceso solo se publica con `PUBLIC_APP_URL` |
 | replace-compensation-with-price-range | E · Lanzamiento | add-search-preferences, add-chain-match | Precio desde y hasta opcionales; elimina el máximo a pagar y el mínimo a recibir |
 | add-region-search | E · Lanzamiento | replace-compensation-with-price-range | Comunidad, provincia y municipio; 40 viviendas de prueba por comunidad |
+| show-all-homes | E · Lanzamiento | add-region-search | Zona opcional, todas las viviendas con aviso y match recíproco sin condición de precio |
 
 <!-- catalogo:generado:inicio -->
 
@@ -41,12 +42,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
+| show-all-homes | 🟢 COMPLETO — sin archivar | 100 % | 6/6 | E · Lanzamiento |
 
-
-**Progreso global de los changes activos**: 0/0 (0 %)
+**Progreso global de los changes activos**: 6/6 (100 %)
 
 | estado | changes |
 |---|---|
+| 🟢 COMPLETO — sin archivar | 1 |
 | ✅ ARCHIVADO | 30 |
 
 ### Changes archivados
