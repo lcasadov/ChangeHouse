@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { useServices } from '../session/services';
 import { AutoSaver } from './autosave';
-import { fromApi, hasZone, type Preferences } from './preferences';
+import { fromApi, type Preferences } from './preferences';
 import { useRememberMyPreferences } from './use-search-preferences';
 
 /** Pausa sin cambios antes de guardar lo tocado en los chips y la barra (`design.md`). */
@@ -14,7 +14,7 @@ export interface AutosavedPreferences {
   /** Lo que ve la persona ahora, aunque aún no esté guardado. */
   preferences: Preferences;
   status: SaveStatus;
-  /** Aplica un cambio y lo guarda tras una pausa; sin zona no se guarda (la API respondería 422). */
+  /** Aplica un cambio y lo guarda tras una pausa. */
   change: (next: Preferences) => void;
   /** Guarda ya, tras la petición en vuelo; rechaza con el error de la API si falla. */
   saveNow: (next: Preferences) => Promise<void>;
@@ -63,11 +63,6 @@ export function useAutosavedPreferences(saved: Preferences): AutosavedPreference
     status,
     change: (next) => {
       setPreferences(next);
-      if (!hasZone(next)) {
-        saver.cancel();
-        setStatus('idle');
-        return;
-      }
       setStatus('saving');
       saver.schedule(next);
     },

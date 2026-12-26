@@ -10,6 +10,9 @@ import type { SearchPreferences } from './search-preferences-api';
 /** Las preferencias tal como las edita la app: el documento completo, con sus valores por defecto. */
 export type Preferences = SearchPreferencesInput;
 
+/** Quien no ha buscado nada: toda España, sin filtros y a cualquier precio. */
+export const NO_PREFERENCES: Preferences = { municipalities: [], filters: {} };
+
 /** Radio con el que se fija un punto al elegir un barrio o un lugar (ajustable en la hoja). */
 export const DEFAULT_RADIUS_KM = 5;
 
@@ -51,7 +54,7 @@ export function withPrices(preferences: Preferences, limits: PriceLimits): Prefe
   };
 }
 
-/** Hay al menos una provincia, un municipio o un punto con radio: sin zona la API responde 422. */
+/** Hay al menos una provincia, un municipio o un punto con radio; sin zona se busca en toda España. */
 export function hasZone(preferences: Preferences): boolean {
   const { municipalities = [], provinces = [] } = preferences;
   return (

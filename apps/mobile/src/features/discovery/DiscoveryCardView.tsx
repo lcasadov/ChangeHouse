@@ -86,7 +86,8 @@ function NoPhoto() {
 
 /**
  * La tarjeta de descubrimiento (`docs/style-guide.md` §0): la foto a sangre, el carrusel con los
- * toques laterales, y sobre el degradado inferior la zona, los datos y la compensación. Para
+ * toques laterales, y sobre el degradado inferior la zona, los datos, la compensación y el
+ * aviso de que mi casa no encaja con lo que busca su dueño. Para
  * un lector de pantalla es un único botón con el resumen; los botones de las fotos van aparte.
  */
 export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<DiscoveryCardViewProps>) {
@@ -197,6 +198,19 @@ export function DiscoveryCardView({ card, onOpen, onDecide }: Readonly<Discovery
               </Text>
             </View>
           ) : null}
+          {card.fitsOwnerSearch === false ? (
+            <View style={[styles.fact, { gap: theme.space[1] }]}>
+              <Ionicons
+                accessible={false}
+                name="information-circle-outline"
+                size={theme.font.label.lineHeight}
+                color={theme.color.textOnPhoto}
+              />
+              <Text variant="label" tone="textOnPhoto" accessible={false} style={styles.notice}>
+                {t('discovery.fit.notice')}
+              </Text>
+            </View>
+          ) : null}
           <Text variant="title" tone="textOnPhoto" accessible={false}>
             {title}
           </Text>
@@ -227,6 +241,7 @@ const styles = StyleSheet.create({
   fact: { alignItems: 'center', flexDirection: 'row' },
   facts: { flexDirection: 'row', flexWrap: 'wrap' },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
+  notice: { flexShrink: 1 },
   pillRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap' },
   scrim: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   zone: { flex: 1 },

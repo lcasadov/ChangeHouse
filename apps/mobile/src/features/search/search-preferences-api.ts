@@ -14,8 +14,6 @@ export type SearchPreferencesApiErrorKind =
   | 'not-found'
   /** El servidor rechaza la forma de los datos (400); `fields` los nombra. */
   | 'invalid'
-  /** No hay ninguna zona (422 `SEARCH_PREFERENCES_INCOMPLETE`). */
-  | 'incomplete'
   | 'server';
 
 export class SearchPreferencesApiError extends Error {

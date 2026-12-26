@@ -1,5 +1,5 @@
 import { useTheme } from '@changehouse/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 
@@ -9,11 +9,10 @@ import { DiscoveryFeed } from '../discovery/DiscoveryFeed';
 import { LoadingView } from '../session/LoadingView';
 import { SectionPlaceholder } from '../shell/SectionPlaceholder';
 import { FilterChips } from './FilterChips';
-import { FirstUseStep } from './FirstUseStep';
-import { hasZone, type Preferences } from './preferences';
+import { hasZone, NO_PREFERENCES, type Preferences } from './preferences';
 import { PreferencesSheet } from './PreferencesSheet';
 import { useAutosavedPreferences } from './use-autosaved-preferences';
-import { useMyPreferences, useSaveMyPreferences } from './use-search-preferences';
+import { useMyPreferences } from './use-search-preferences';
 import { ZonePicker } from './ZonePicker';
 
 /** Roles que buscan vivienda; la administración y las agencias no tienen preferencias de búsqueda. */
@@ -33,13 +32,8 @@ function StatusLine({ status }: Readonly<{ status: 'idle' | 'saving' | 'saved' |
 /** Qué filtros abre la hoja: todos, o con la zona a la vista cuando se llega desde «Ampliar zona». */
 type SheetMode = 'filters' | 'zone';
 
-interface SearchHomeProps {
-  saved: Preferences;
-  onPreferencesRequired: () => void;
-}
-
-/** La búsqueda guardada: barra de zona, chips de un toque, hoja de filtros y, debajo, las tarjetas. */
-function SearchHome({ saved, onPreferencesRequired }: Readonly<SearchHomeProps>) {
+/** La búsqueda: barra de zona, chips de un toque, hoja de filtros y, debajo, las tarjetas. */
+function SearchHome({ saved }: Readonly<{ saved: Preferences }>) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [sheet, setSheet] = useState<SheetMode | null>(null);
@@ -58,11 +52,7 @@ function SearchHome({ saved, onPreferencesRequired }: Readonly<SearchHomeProps>)
           paddingVertical: theme.space[3],
         }}
       >
-        <ZonePicker
-          preferences={preferences}
-          onChange={change}
-          error={hasZone(preferences) ? undefined : t('search.zone.required')}
-        />
+        <ZonePicker preferences={preferences} onChange={change} />
         <FilterChips
           preferences={preferences}
           onChange={change}
@@ -73,13 +63,16 @@ function SearchHome({ saved, onPreferencesRequired }: Readonly<SearchHomeProps>)
         <StatusLine status={autosaved.status} />
         <DiscoveryFeed
           searchKey={searchKey}
-          onWidenZone={() => {
-            setSheet('zone');
-          }}
+          onWidenZone={
+            hasZone(saved)
+              ? () => {
+                  setSheet('zone');
+                }
+              : undefined
+          }
           onAdjustCompensation={() => {
             setSheet('filters');
           }}
-          onPreferencesRequired={onPreferencesRequired}
         />
       </ScrollView>
       <PreferencesSheet
@@ -96,18 +89,12 @@ function SearchHome({ saved, onPreferencesRequired }: Readonly<SearchHomeProps>)
   );
 }
 
-/** «Explorar»: el primer uso pide la zona; después, la búsqueda en un toque. */
+/** «Explorar»: las viviendas desde el primer momento; sin búsqueda guardada, las de toda España. */
 export function ExploreScreen() {
   const { t } = useTranslation();
   const me = useMe();
   const searches = me.data?.roles.some((role) => SEARCHING_ROLES.has(role)) ?? false;
   const query = useMyPreferences(searches);
-  const save = useSaveMyPreferences();
-  // La API puede pedir las preferencias aunque la app crea tenerlas (422): vuelve al primer paso
-  const [needsFirstUse, setNeedsFirstUse] = useState(false);
-  const requireFirstUse = useCallback(() => {
-    setNeedsFirstUse(true);
-  }, []);
 
   if (me.data && !searches) return <SectionPlaceholder section="explore" icon="compass-outline" />;
   if (me.isPending || query.isPending) return <LoadingView />;
@@ -128,15 +115,5 @@ export function ExploreScreen() {
       </FormScreen>
     );
   }
-  if (query.data === null || needsFirstUse) {
-    return (
-      <FirstUseStep
-        onSave={async (input) => {
-          await save(input);
-          setNeedsFirstUse(false);
-        }}
-      />
-    );
-  }
-  return <SearchHome saved={query.data} onPreferencesRequired={requireFirstUse} />;
+  return <SearchHome saved={query.data ?? NO_PREFERENCES} />;
 }

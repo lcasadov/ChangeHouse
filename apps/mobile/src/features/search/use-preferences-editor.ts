@@ -21,7 +21,7 @@ export interface PreferencesEditor {
 
 /**
  * Estado de un formulario de preferencias: valida con las mismas reglas que el servidor, evita el
- * doble envío y traduce los rechazos de la API (400 por campo, 422 sin zona) a errores de campo.
+ * doble envío y traduce los rechazos de la API (400 por campo) a errores de campo.
  */
 export function usePreferencesEditor(
   initial: Preferences | null,

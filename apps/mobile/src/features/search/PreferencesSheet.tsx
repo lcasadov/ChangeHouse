@@ -35,7 +35,6 @@ function SheetBody({ initial, includeZone, onSave, onSaved }: Readonly<BodyProps
         onChange={editor.setForm}
         errors={editor.errors}
         includeZone={includeZone}
-        full
       />
       {editor.errors.general ? <Notice tone="danger">{t('search.sheet.saveFailed')}</Notice> : null}
       <Button

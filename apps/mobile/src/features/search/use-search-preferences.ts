@@ -25,18 +25,6 @@ export function useMyPreferences(enabled = true) {
   });
 }
 
-/** Guarda las del usuario y deja el resultado en la caché. */
-export function useSaveMyPreferences() {
-  const { searchPreferencesApi } = useServices();
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  return async (input: SearchPreferencesInput): Promise<Preferences> => {
-    const saved = fromApi(await searchPreferencesApi.putMine(input));
-    queryClient.setQueryData(mineKey(user?.uid), saved);
-    return saved;
-  };
-}
-
 /** Deja unas preferencias ya guardadas del usuario en la caché (las guardó el guardado diferido). */
 export function useRememberMyPreferences() {
   const { user } = useAuth();

@@ -16,10 +16,8 @@ const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
-const UNPROCESSABLE = 422;
 const TOO_MANY_REQUESTS = 429;
 const HOME_ID_REQUIRED = 'HOME_ID_REQUIRED';
-const PREFERENCES_REQUIRED = 'SEARCH_PREFERENCES_REQUIRED';
 const HOME_NOT_PUBLISHED = 'HOME_NOT_PUBLISHED';
 const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
 const LIKE_EXISTS = 'LIKE_EXISTS';
@@ -31,9 +29,6 @@ function failureOf(status: number, problem: Problem | undefined): DiscoveryApiEr
   if (status === NOT_FOUND) return new DiscoveryApiError('not-found');
   if (status === BAD_REQUEST) {
     return new DiscoveryApiError(problem?.code === HOME_ID_REQUIRED ? 'home-required' : 'invalid');
-  }
-  if (status === UNPROCESSABLE && problem?.code === PREFERENCES_REQUIRED) {
-    return new DiscoveryApiError('preferences-required');
   }
   return new DiscoveryApiError('server');
 }

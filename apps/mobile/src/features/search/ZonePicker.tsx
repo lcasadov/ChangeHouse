@@ -203,7 +203,11 @@ export function ZonePicker({ preferences, onChange, error }: Readonly<ZonePicker
             />
           ))}
         </View>
-      ) : null}
+      ) : (
+        <Text variant="caption" tone="textMuted">
+          {t('search.zone.everywhere')}
+        </Text>
+      )}
       {error ? <FieldError message={error} /> : null}
     </View>
   );

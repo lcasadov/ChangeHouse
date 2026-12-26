@@ -14,15 +14,13 @@ const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
 const NOT_FOUND = 404;
 const UNPROCESSABLE = 422;
-const INCOMPLETE = 'SEARCH_PREFERENCES_INCOMPLETE';
 
 function failureOf(status: number, problem: Problem | undefined): SearchPreferencesApiError {
   if (status === UNAUTHORIZED) return new SearchPreferencesApiError('unauthorized');
   if (status === NOT_FOUND) return new SearchPreferencesApiError('not-found');
   if (status === BAD_REQUEST || status === UNPROCESSABLE) {
     const fields = (problem?.errors ?? []).map((error) => error.field);
-    const incomplete = status === UNPROCESSABLE && problem?.code === INCOMPLETE;
-    return new SearchPreferencesApiError(incomplete ? 'incomplete' : 'invalid', fields);
+    return new SearchPreferencesApiError('invalid', fields);
   }
   return new SearchPreferencesApiError('server');
 }

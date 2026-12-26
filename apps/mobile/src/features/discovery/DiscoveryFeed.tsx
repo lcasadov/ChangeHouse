@@ -1,5 +1,5 @@
 import { contentMaxWidth, useTheme } from '@changehouse/ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -19,12 +19,10 @@ import { useDiscoveryFeed } from './use-discovery-feed';
 export interface DiscoveryFeedProps {
   /** Cambia cuando cambian las preferencias guardadas: otra búsqueda desde la primera tarjeta. */
   searchKey: string;
-  /** Abre los filtros para ampliar la zona. */
-  onWidenZone: () => void;
+  /** Abre los filtros para ampliar la zona; sin ella, ya se busca en toda España. */
+  onWidenZone: (() => void) | undefined;
   /** Abre los filtros para ajustar la compensación. */
   onAdjustCompensation: () => void;
-  /** La API dice que faltan las preferencias de búsqueda: hay que pedir zona y compensación. */
-  onPreferencesRequired: () => void;
 }
 
 /**
@@ -36,7 +34,6 @@ export function DiscoveryFeed({
   searchKey,
   onWidenZone,
   onAdjustCompensation,
-  onPreferencesRequired,
 }: Readonly<DiscoveryFeedProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -62,10 +59,6 @@ export function DiscoveryFeed({
   const retry = useCallback(() => {
     setAttempt((count) => count + 1);
   }, []);
-
-  useEffect(() => {
-    if (failure === 'preferences-required') onPreferencesRequired();
-  }, [failure, onPreferencesRequired]);
 
   const body = () => {
     if (homes.isError) {
@@ -118,7 +111,7 @@ export function DiscoveryFeed({
         </Notice>
       );
     }
-    if (failure !== null && failure !== 'preferences-required') {
+    if (failure !== null) {
       return (
         <Notice tone="danger" action={{ label: t('discovery.errors.retry'), onPress: retry }}>
           {t('discovery.errors.load')}

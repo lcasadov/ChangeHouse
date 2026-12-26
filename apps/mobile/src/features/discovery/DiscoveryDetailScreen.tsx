@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, EmptyState, Screen, Text } from '../../ui';
+import { Badge, EmptyState, Notice, Screen, Text } from '../../ui';
 import { useFocusRing } from '../../ui/useFocusRing';
 import { FEATURE_FLAGS } from '../homes/home-form';
 import { useHomeTitle } from '../homes/HomeCard';
@@ -96,9 +96,10 @@ function detailLinesOf(t: TFunction, home: PublicHome): string[] {
 interface DetailProps {
   home: PublicHome;
   compensation: DiscoveryCard['compensation'];
+  fitsOwnerSearch: DiscoveryCard['fitsOwnerSearch'];
 }
 
-function Detail({ home, compensation }: Readonly<DetailProps>) {
+function Detail({ home, compensation, fitsOwnerSearch }: Readonly<DetailProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
   const goBack = useGoBack();
@@ -134,6 +135,9 @@ function Detail({ home, compensation }: Readonly<DetailProps>) {
                 {t('discovery.compensation.disclaimer')}
               </Text>
             </View>
+          ) : null}
+          {fitsOwnerSearch === false ? (
+            <Notice tone="info">{t('discovery.fit.detail')}</Notice>
           ) : null}
           <View style={[styles.row, { columnGap: theme.space[4], rowGap: theme.space[1] }]}>
             {factsOf(t, home).map((fact) => (
@@ -182,7 +186,15 @@ export function DiscoveryDetailScreen({ homeId }: Readonly<{ homeId: string }>) 
   const { cached, query } = usePublicHome(homeId);
   const home = cached ?? query.data;
 
-  if (home) return <Detail home={home} compensation={cached?.compensation ?? null} />;
+  if (home) {
+    return (
+      <Detail
+        home={home}
+        compensation={cached?.compensation ?? null}
+        fitsOwnerSearch={cached?.fitsOwnerSearch ?? null}
+      />
+    );
+  }
   if (!query.isError) return <LoadingView />;
 
   const gone = query.error instanceof DiscoveryApiError && query.error.kind === 'not-found';
