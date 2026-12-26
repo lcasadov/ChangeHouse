@@ -14,7 +14,8 @@ Protecciones transversales de la plataforma ChangeHouse:
 
 La app web y la landing SHALL servirse con una `Content-Security-Policy` que solo
 permita los orígenes propios, la API, Firebase, el almacenamiento de fotos y
-Sentry, y que prohíba la incrustación (`frame-ancestors 'none'`). También SHALL
+Sentry, y que prohíba la incrustación (`frame-ancestors 'none'`). La app web SHALL
+poder incrustar además el mapa de Google, y ningún otro marco. También SHALL
 servirse con `X-Frame-Options: DENY`.
 
 #### Scenario: Incrustar la app en otra página
@@ -24,7 +25,7 @@ servirse con `X-Frame-Options: DENY`.
 
 #### Scenario: La app funciona con la política
 - **GIVEN** la app web servida con la política
-- **WHEN** un usuario inicia sesión, ve tarjetas con fotos y abre un chat
+- **WHEN** un usuario inicia sesión, ve tarjetas con fotos, abre una ficha con mapa y abre un chat
 - **THEN** todo funciona sin violaciones de la política en la consola
 
 ### Requirement: Reglas y almacenamiento desplegados en todos los entornos

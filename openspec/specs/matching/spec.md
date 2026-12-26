@@ -61,12 +61,12 @@ rango de valor de cada vivienda; la suma de las compensaciones de un match MUST 
 
 Un usuario SHALL ver en la pestaña «Matches» los matches en los que participa
 alguna de sus viviendas, del más reciente al más antiguo, con las viviendas
-implicadas, su compensación y el estado; MUST NOT ver matches ajenos.
+implicadas, el precio de la que recibiría y el estado; MUST NOT ver matches ajenos.
 
 #### Scenario: Ver mis matches
 - **GIVEN** un usuario con dos matches
 - **WHEN** abre «Matches»
-- **THEN** ve los dos, el más reciente primero, cada uno con su compensación
+- **THEN** ve los dos, el más reciente primero, cada uno con el precio de la otra vivienda
 
 #### Scenario: Sin matches
 - **GIVEN** un usuario sin matches
@@ -128,8 +128,8 @@ La detección de matches tras un «Me gusta» SHALL completarse en menos de 1 s 
 ### Requirement: Presentación de la cadena
 
 La celebración, la lista de matches y el detalle SHALL mostrar las tres
-viviendas de un match en cadena y quién entrega a quién, con la compensación de
-cada participante.
+viviendas de un match en cadena y quién entrega a quién; el detalle SHALL mostrar además
+el precio de cada una.
 
 #### Scenario: Celebración en triángulo
 - **GIVEN** un «Me gusta» que crea un match en cadena
