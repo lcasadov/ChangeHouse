@@ -189,7 +189,7 @@ Prioridad: **M** (MVP, imprescindible) · **S** (fase 2) · **C** (fase 3+).
 | RF-50 | **Match directo** (ciclo de 2): A↔B se gustan mutuamente | M |
 | RF-51 | **Match en cadena** (ciclo de 3): A→B→C→A, cada uno da *like* a la siguiente | M |
 | RF-52 | Al crear un match se notifica a todos los participantes y se abre un **chat de grupo** | M |
-| RF-53 | Tras el match se revela: dirección exacta, fotos completas y nombre; el teléfono solo si el usuario lo autoriza | M |
+| RF-53 | Tras el match se revela la dirección exacta y las fotos completas (el nombre visible ya se ve en la ficha, RN-08); el teléfono solo si el usuario lo autoriza | M |
 | RF-54 | Cada participante puede **confirmar interés** o **retirarse**; si alguien se retira, el match se cierra para todos | M |
 | RF-55 | Una vivienda puede estar en varios matches abiertos; al entrar en **operación** se pausan los demás | M |
 | RF-56 | El match muestra el **precio de cada vivienda** y que la compensación depende del acuerdo entre las partes; no calcula importes en pantalla | M |
