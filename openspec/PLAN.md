@@ -43,14 +43,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
-| show-price-and-home-details | 🟢 COMPLETO — sin archivar | 100 % | 9/9 | E · Lanzamiento |
 
-**Progreso global de los changes activos**: 9/9 (100 %)
+
+**Progreso global de los changes activos**: 0/0 (0 %)
 
 | estado | changes |
 |---|---|
-| 🟢 COMPLETO — sin archivar | 1 |
-| ✅ ARCHIVADO | 31 |
+| ✅ ARCHIVADO | 32 |
 
 ### Changes archivados
 
@@ -87,5 +86,6 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-12-25-add-region-search | 6/6 | 2026-12-25 |
 | 2026-12-25-replace-compensation-with-price-range | 4/4 | 2026-12-25 |
 | 2026-12-26-show-all-homes | 6/6 | 2026-12-26 |
+| 2026-12-26-show-price-and-home-details | 9/9 | 2026-12-26 |
 
 <!-- catalogo:generado:fin -->
