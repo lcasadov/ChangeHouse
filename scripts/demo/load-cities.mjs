@@ -28,7 +28,7 @@ async function photosByKey(sql, domain, keys) {
 
 const point = (sql, { lat, lng }) => sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography`;
 
-async function insertHome(sql, person, cipher) {
+async function insertHome(sql, person, ownerId, cipher) {
   const { key, home, provinceCode } = person;
   const place = PLACES.get(home.place);
   const publishedAt = new Date(person.publishedAt);
@@ -38,7 +38,7 @@ async function insertHome(sql, person, cipher) {
       has_lift, garage, storage_room, features, year_built, value_min_cents, value_max_cents,
       is_primary_residence, exact_address, exact_location, approx_location, area_name, municipality,
       municipality_normalized, province_code, created_at, submitted_at, published_at)
-    VALUES (${idOf('home', key)}, ${idOf('user', key)}, ${home.type}, 'published', ${home.usefulM2},
+    VALUES (${idOf('home', key)}, ${ownerId}, ${home.type}, 'published', ${home.usefulM2},
       ${home.builtM2}, ${home.bedrooms}, ${home.bathrooms}, ${home.floor ?? null}, ${home.hasLift},
       ${home.garage ?? false}, ${home.storageRoom ?? false}, ${sql.json(home.features)},
       ${home.yearBuilt}, ${cents}, ${cents}, true, ${cipher.encrypt(person.address)},
@@ -48,9 +48,9 @@ async function insertHome(sql, person, cipher) {
 }
 
 /** Filas que dependen de la persona o de su vivienda. */
-const rowsOf = (person, photos, versions) => {
+const rowsOf = (person, userId, photos, versions) => {
   const { key, photosFrom } = person;
-  const [userId, homeId] = [idOf('user', key), idOf('home', key)];
+  const homeId = idOf('home', key);
   const price = priceRangeOf(person);
   const createdAt = new Date(person.publishedAt);
   return {
@@ -80,37 +80,59 @@ const rowsOf = (person, photos, versions) => {
   };
 };
 
-/** Los que ya tienen usuario, por su email: pueden haberse dado de alta desde la app, con otro id. */
-async function uidsByEmail(sql, emails) {
+/**
+ * Los usuarios que ya existen, por su email. Si alguien se dio de alta desde la app, su id no es el
+ * calculado; si eliminó la cuenta, el email ya no es el suyo pero el id sigue ahí.
+ */
+async function knownUsers(sql, people, emailOf) {
   const rows = await sql`
-    SELECT email::text AS email, firebase_uid FROM users WHERE email::text = ANY(${emails})`;
-  return new Map(rows.map((row) => [row.email, row.firebase_uid]));
+    SELECT u.id, u.email::text AS email, u.firebase_uid, u.deleted_at,
+      EXISTS (SELECT 1 FROM homes h WHERE h.owner_id = u.id) AS has_home
+    FROM users u
+    WHERE u.email::text = ANY(${people.map(emailOf)})
+      OR u.id = ANY(${people.map(({ key }) => idOf('user', key))}::uuid[])`;
+  const byEmail = new Map(rows.map((row) => [row.email, row]));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return new Map(
+    people.map((person) => [
+      person.key,
+      byEmail.get(emailOf(person)) ?? byId.get(idOf('user', person.key)),
+    ]),
+  );
 }
 
-async function insertPeople(sql, people, { photos, versions, cipher, emailOf, uids }) {
-  const rows = people.map((person) => rowsOf(person, photos, versions));
+async function insertPeople(sql, people, { photos, versions, cipher, emailOf, uids, known }) {
+  const ownerOf = ({ key }) => known.get(key)?.id ?? idOf('user', key);
+  const isNew = ({ key }) => known.get(key) === undefined;
+  const rows = people.map((person) => ({
+    isNew: isNew(person),
+    ...rowsOf(person, ownerOf(person), photos, versions),
+  }));
+  const users = people.filter(isNew).map((person) => ({
+    id: ownerOf(person),
+    firebase_uid: uids.get(person.key),
+    email: emailOf(person),
+    display_name: person.name,
+    created_at: new Date(person.publishedAt),
+  }));
   await sql.begin(async (tx) => {
-    await tx`INSERT INTO users ${tx(
-      people.map((person) => ({
-        id: idOf('user', person.key),
-        firebase_uid: uids.get(person.key),
-        email: emailOf(person),
-        display_name: person.name,
-        created_at: new Date(person.publishedAt),
-      })),
-    )}`;
-    await tx`INSERT INTO consents ${tx(rows.flatMap(({ consents }) => consents))}`;
-    for (const person of people) await insertHome(tx, person, cipher);
+    if (users.length > 0) {
+      await tx`INSERT INTO users ${tx(users)}`;
+      await tx`INSERT INTO consents ${tx(rows.filter((row) => row.isNew).flatMap(({ consents }) => consents))}`;
+    }
+    for (const person of people) await insertHome(tx, person, ownerOf(person), cipher);
     await tx`INSERT INTO home_photos ${tx(rows.flatMap((row) => row.photos))}`;
-    for (const { preferences } of rows) await tx`INSERT INTO search_preferences ${tx(preferences)}`;
+    // Si ya eligió qué busca, se respeta
+    for (const { preferences } of rows)
+      await tx`INSERT INTO search_preferences ${tx(preferences)} ON CONFLICT DO NOTHING`;
   });
 }
 
 /**
  * Crea las cuentas y viviendas que falten. `account(uid, email)` da de alta la cuenta en el emulador de
- * Auth y devuelve su uid: el pedido o, si el email ya tenía cuenta, el suyo. Quien ya está en
- * PostgreSQL se queda como esté, porque puede haber cambiado su casa o su búsqueda a mano; solo se
- * enlaza con su cuenta de Auth si es otra.
+ * Auth y devuelve su uid: el pedido o, si el email ya tenía cuenta, el suyo. Quien ya tiene
+ * vivienda se queda como esté, porque puede haberla cambiado a mano, y quien eliminó su cuenta no
+ * vuelve; a los demás se les enlaza con su cuenta de Auth y se les crea la vivienda.
  */
 export async function loadCities({ sql, people, domain, addressKey, versions, account, progress }) {
   const emailOf = ({ key }) => `${key}@${domain}`;
@@ -122,14 +144,17 @@ export async function loadCities({ sql, people, domain, addressKey, versions, ac
       }),
     );
 
-  const known = await uidsByEmail(sql, people.map(emailOf));
-  for (const person of people) {
-    const [email, uid] = [emailOf(person), uids.get(person.key)];
-    if (known.has(email) && known.get(email) !== uid)
-      await sql`UPDATE users SET firebase_uid = ${uid} WHERE email = ${email}`;
+  const known = await knownUsers(sql, people, emailOf);
+  for (const { key } of people) {
+    const user = known.get(key);
+    if (user && user.deleted_at === null && user.firebase_uid !== uids.get(key))
+      await sql`UPDATE users SET firebase_uid = ${uids.get(key)} WHERE id = ${user.id}`;
   }
 
-  const missing = people.filter((person) => !known.has(emailOf(person)));
+  const missing = people.filter(({ key }) => {
+    const user = known.get(key);
+    return user === undefined || (user.deleted_at === null && !user.has_home);
+  });
   const sources = [...new Set(missing.flatMap(({ photosFrom }) => photosFrom))];
   const photos = await photosByKey(sql, domain, sources);
   for (const key of sources)
@@ -140,7 +165,7 @@ export async function loadCities({ sql, people, domain, addressKey, versions, ac
   let done = people.length - missing.length;
   progress(done);
   for (const group of batches(missing, BATCH)) {
-    await insertPeople(sql, group, { photos, versions, cipher, emailOf, uids });
+    await insertPeople(sql, group, { photos, versions, cipher, emailOf, uids, known });
     done += group.length;
     progress(done);
   }
