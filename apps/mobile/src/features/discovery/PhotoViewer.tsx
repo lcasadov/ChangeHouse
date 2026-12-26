@@ -3,10 +3,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '../../ui';
+import { Button, Text } from '../../ui';
 import { useFocusRing } from '../../ui/useFocusRing';
 import { useReduceMotion } from '../../ui/useReduceMotion';
 import type { PublicHome } from './discovery-api';
@@ -44,6 +52,67 @@ function IconButton({ icon, label, onPress, style }: Readonly<IconButtonProps>) 
     >
       <Ionicons accessible={false} name={icon} size={theme.space[5]} color={theme.color.text} />
     </Pressable>
+  );
+}
+
+interface SlideProps {
+  url: string;
+  label: string;
+  /** Es la que se ve: las vecinas se cargan antes, pero no se anuncian ni muestran su estado. */
+  seen: boolean;
+}
+
+/** Una foto entera, con aviso mientras carga y la opción de reintentar si falla. */
+function Slide({ url, label, seen }: Readonly<SlideProps>) {
+  const { t } = useTranslation();
+  const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
+
+  if (status === 'failed') {
+    return seen ? (
+      <View style={styles.failed}>
+        <Text accessibilityLiveRegion="polite" style={styles.text}>
+          {t('discovery.photos.viewer.failed')}
+        </Text>
+        <Button
+          variant="primary"
+          label={t('discovery.photos.viewer.retry')}
+          onPress={() => {
+            setStatus('loading');
+          }}
+        />
+      </View>
+    ) : null;
+  }
+  return (
+    <>
+      <Image
+        source={{ uri: url }}
+        contentFit="contain"
+        cachePolicy="memory-disk"
+        accessible={seen}
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        aria-hidden={!seen}
+        onLoad={() => {
+          setStatus('loaded');
+        }}
+        onError={() => {
+          setStatus('failed');
+        }}
+        style={styles.root}
+      />
+      {seen && status === 'loading' ? (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('discovery.photos.viewer.loading')}
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.loading]}
+        >
+          <ActivityIndicator size="large" color={theme.color.text} />
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -128,19 +197,14 @@ export function PhotoViewer({ photos, title, initial, onClose }: Readonly<PhotoV
                   <View key={photo.id} style={size}>
                     {/* Solo la que se ve y sus vecinas: una vivienda puede tener 20 */}
                     {Math.abs(index - position) <= 1 ? (
-                      <Image
-                        source={{ uri: photo.url }}
-                        contentFit="contain"
-                        cachePolicy="memory-disk"
-                        accessible={seen}
-                        accessibilityRole="image"
-                        accessibilityLabel={t('discovery.photos.alt', {
+                      <Slide
+                        url={photo.url}
+                        seen={seen}
+                        label={t('discovery.photos.alt', {
                           position: index + 1,
                           total: photos.length,
                           title,
                         })}
-                        aria-hidden={!seen}
-                        style={styles.root}
                       />
                     ) : null}
                   </View>
@@ -189,6 +253,14 @@ const styles = StyleSheet.create({
     minHeight: touchTarget,
     minWidth: touchTarget,
   },
+  failed: {
+    alignItems: 'center',
+    flex: 1,
+    gap: theme.space[3],
+    justifyContent: 'center',
+    padding: theme.space[5],
+  },
+  loading: { alignItems: 'center', justifyContent: 'center' },
   next: { position: 'absolute', right: theme.space[3] },
   previous: { left: theme.space[3], position: 'absolute' },
   root: { backgroundColor: theme.color.bg, flex: 1 },

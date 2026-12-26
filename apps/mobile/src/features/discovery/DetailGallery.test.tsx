@@ -56,14 +56,14 @@ describe('Visor de fotos en la ficha', () => {
     const photo = () => viewer().getByRole('image', { name: `Foto 1 de 4 de ${TITLE}` });
     expect(viewer().getByRole('progressbar', { name: 'Cargando la foto' })).toBeTruthy();
 
-    await fireEvent(photo(), 'error', { error: 'sin conexión' });
+    await fireEvent(photo(), 'error', { nativeEvent: { error: 'sin conexión' } });
     expect(viewer().getByText('No hemos podido cargar esta foto.')).toBeTruthy();
     expect(viewer().queryByRole('progressbar')).toBeNull();
 
     await fireEvent.press(button('Reintentar'));
     expect(viewer().getByRole('progressbar')).toBeTruthy();
 
-    await fireEvent(photo(), 'load');
+    await fireEvent(photo(), 'load', { nativeEvent: {} });
     expect(viewer().queryByRole('progressbar')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });

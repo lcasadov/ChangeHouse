@@ -64,7 +64,11 @@
       "viewer": {
         "open_one": "Ver la foto",
         "open_other": "Ver las {{count}} fotos",
-        "close": "Cerrar las fotos"
+        "close": "Cerrar las fotos",
+        "openAt": "Ver en grande la foto {{position}} de {{total}} de {{title}}",
+        "loading": "Cargando la foto",
+        "failed": "No hemos podido cargar esta foto.",
+        "retry": "Reintentar"
       }
     },
     "fit": {

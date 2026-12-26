@@ -22,6 +22,47 @@ export interface DetailGalleryProps {
   title: string;
 }
 
+interface GalleryPhotoProps {
+  url: string;
+  width: number;
+  texts: { position: number; total: number; title: string };
+  onPress: () => void;
+}
+
+/** Una foto de la tira: un botón que la abre a pantalla completa, con foco visible. */
+function GalleryPhoto({ url, width, texts, onPress }: Readonly<GalleryPhotoProps>) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const reduceMotion = useReduceMotion();
+  const focusRing = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('discovery.photos.viewer.openAt', texts)}
+      onPress={onPress}
+      onFocus={focusRing.onFocus}
+      onBlur={focusRing.onBlur}
+      style={[{ borderRadius: theme.radius.lg }, focusRing.style]}
+    >
+      <Image
+        source={{ uri: url }}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        transition={reduceMotion ? 0 : theme.motion.fast}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={t('discovery.photos.alt', texts)}
+        style={{
+          aspectRatio: PHOTO_ASPECT_RATIO,
+          backgroundColor: theme.color.surfaceMuted,
+          borderRadius: theme.radius.lg,
+          width,
+        }}
+      />
+    </Pressable>
+  );
+}
+
 /**
  * Todas las fotos de la vivienda, a sangre y deslizables, cada una con su texto alternativo. Pulsar
  * una, o el botón, las abre a pantalla completa.
@@ -29,7 +70,6 @@ export interface DetailGalleryProps {
 export function DetailGallery({ home, title }: Readonly<DetailGalleryProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const reduceMotion = useReduceMotion();
   const { width } = useWindowDimensions();
   const focusRing = useFocusRing();
   const [openAt, setOpenAt] = useState<number | null>(null);
@@ -45,38 +85,22 @@ export function DetailGallery({ home, title }: Readonly<DetailGalleryProps>) {
         showsHorizontalScrollIndicator={false}
         snapToInterval={photoWidth + theme.space[2]}
         decelerationRate="fast"
-        contentContainerStyle={{ gap: theme.space[2], paddingHorizontal: theme.space[4] }}
+        contentContainerStyle={{
+          gap: theme.space[2],
+          paddingHorizontal: theme.space[4],
+          paddingVertical: theme.space[1],
+        }}
       >
         {photos.map((photo, index) => (
-          // Un atajo para el dedo y el ratón: el control que se anuncia es «Ver las fotos»
-          <Pressable
+          <GalleryPhoto
             key={photo.id}
-            accessible={false}
-            focusable={false}
+            url={photo.url}
+            width={photoWidth}
+            texts={{ position: index + 1, total: photos.length, title }}
             onPress={() => {
               setOpenAt(index);
             }}
-          >
-            <Image
-              source={{ uri: photo.url }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              transition={reduceMotion ? 0 : theme.motion.fast}
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={t('discovery.photos.alt', {
-                position: index + 1,
-                total: photos.length,
-                title,
-              })}
-              style={{
-                aspectRatio: PHOTO_ASPECT_RATIO,
-                backgroundColor: theme.color.surfaceMuted,
-                borderRadius: theme.radius.lg,
-                width: photoWidth,
-              }}
-            />
-          </Pressable>
+          />
         ))}
       </ScrollView>
       <Pressable
