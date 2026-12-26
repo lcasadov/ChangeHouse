@@ -531,6 +531,18 @@ describe('Sin más viviendas', () => {
     expect(backend.requestsTo('PUT', '/me/search-preferences')).toHaveLength(0);
   });
 
+  it('avisa de la búsqueda propia de la vivienda aunque la cuenta tenga sus zonas', async () => {
+    const home = published();
+    await open({
+      homes: [home],
+      cards: zoneCards(1),
+      ownSearch: { [home.id]: { municipalities: ['Valencia'], filters: {} } },
+    });
+
+    expect(await screen.findByText(s.zone.ownSearch)).toBeTruthy();
+    expect(screen.getByLabelText(s.zone.selected)).toBeTruthy();
+  });
+
   it('al pasar la última tarjeta aparece el estado vacío', async () => {
     await open({ cards: zoneCards(2) });
     await cardWith('Zona 1');
