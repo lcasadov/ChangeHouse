@@ -60,7 +60,12 @@
       "previous": "Foto anterior",
       "next": "Foto siguiente",
       "position": "Foto {{position}} de {{total}}",
-      "alt": "Foto {{position}} de {{total}} de {{title}}"
+      "alt": "Foto {{position}} de {{total}} de {{title}}",
+      "viewer": {
+        "open_one": "Ver la foto",
+        "open_other": "Ver las {{count}} fotos",
+        "close": "Cerrar las fotos"
+      }
     },
     "fit": {
       "notice": "Tu casa no encaja con lo que busca su dueño",
