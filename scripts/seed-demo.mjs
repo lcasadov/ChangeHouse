@@ -309,19 +309,27 @@ for (const { from, to, exchange } of likesOf()) {
 }
 log(`✓ ${matches} permutas nuevas de ${EXCHANGES.length} preparadas`);
 
-/** Cuenta con uid fijo, por la API administrativa del emulador. Si ya existe, no la toca. */
+/**
+ * Cuenta con el uid pedido, por la API administrativa del emulador. Devuelve el uid que tiene: si el
+ * email ya tenía cuenta, el de esa.
+ */
 async function accountWithUid(localId, email) {
+  const accounts = `${AUTH}/projects/demo-changehouse/accounts`;
   try {
-    await send(`${AUTH}/projects/demo-changehouse/accounts`, 'POST', 'owner', {
+    await send(accounts, 'POST', 'owner', {
       localId,
       email,
       password: PASSWORD,
       emailVerified: true,
     });
+    return localId;
   } catch (error) {
     if (!(error instanceof HttpError && /DUPLICATE_LOCAL_ID|EMAIL_EXISTS/.test(error.message)))
       throw error;
   }
+  const { users = [] } = await send(`${accounts}:lookup`, 'POST', 'owner', { email: [email] });
+  if (users.length !== 1) throw new Error(`La cuenta ${email} no tiene el uid esperado`);
+  return users[0].localId;
 }
 
 const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => undefined });

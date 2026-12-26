@@ -67,7 +67,8 @@ municipios. Las crea en bloque, directamente en PostgreSQL, y tarda menos de un 
   `alcaladehenares5`, `sansebastiandelosreyes12`… Ninguna tiene «me gusta».
 - En cada ciudad, una de cada cuatro busca en las cuatro comunidades y a cualquier precio.
 - Comparten los ficheros de las fotos con las cuentas escritas a mano. No borres fotos de
-  una cuenta de prueba: dejarían de verse en las demás viviendas que las usan.
+  una cuenta de prueba ni elimines la cuenta: dejarían de verse en las demás viviendas que
+  las usan. Para probar esas dos cosas, date de alta con una cuenta nueva.
 
 Para entrar, el email es `<cuenta>@demo.changehouse.test` y la contraseña de
 todas, `demo-1234`. El administrador es `admin@demo.changehouse.test`.
