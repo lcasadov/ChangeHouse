@@ -205,6 +205,7 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
           exact: POINTS.leganes,
           areaName: 'Leganés Centro',
           areaCenter: candidate.location.areaCenter,
+          municipality: 'Leganés',
         },
       },
       publishedAt: candidate.publishedAt,
