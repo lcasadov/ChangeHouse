@@ -9,7 +9,7 @@ import es from '../i18n/locales/es-ES.json';
 import { button, openExplore, OWNER, published, zoneCards } from '../test-support/explore-harness';
 import { me } from '../test-support/fake-backend';
 import { fakeChainMatch, fakeMatch } from '../test-support/fake-matches';
-import { styleOf } from '../test-utils';
+import { containing, styleOf } from '../test-utils';
 
 // Flujos completos de la app (rutas, consultas y API simulada): el primero carga todos los módulos
 jest.setTimeout(30_000);
@@ -105,7 +105,7 @@ describe('Detalle del match', () => {
     expect(within(theirs).getByText(PRICE)).toBeTruthy();
     expect(within(mine).getByText(/€/)).toBeTruthy();
     expect(screen.getByText(mt.agreement)).toBeTruthy();
-    expect(screen.queryByText(new RegExp(formatEuros(1_200_000)))).toBeNull();
+    expect(screen.queryByText(containing(formatEuros(1_200_000)))).toBeNull();
   });
 
   it('dice el estado con texto, cuántos han confirmado y qué falta', async () => {

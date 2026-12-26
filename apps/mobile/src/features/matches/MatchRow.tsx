@@ -9,11 +9,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge, Text } from '../../ui';
 import { useFocusRing } from '../../ui/useFocusRing';
-import { CompensationPill, compensationText } from '../discovery/CompensationPill';
 import type { PublicHome } from '../discovery/discovery-api';
+import { priceOf } from '../homes/home-facts';
 import { photosOf } from '../homes/home-photos';
 import { homeTitleOf } from '../homes/home-title';
-import { chainThirdHomeIdOf, kindOf, matchViewOf } from './match-model';
+import { chainThirdHomeIdOf, kindOf, otherHomeIdOf } from './match-model';
 import { matchRoutes } from './match-routes';
 import { STATUS_PRESENTATION } from './match-status';
 import type { Match } from './matches-api';
@@ -77,7 +77,7 @@ function RowCover({ testID, home, size }: Readonly<CoverProps>) {
 
 /**
  * Un match en la lista (`MatchCard` de `docs/style-guide.md` §3): la portada y el título de la otra
- * casa, el tipo de match, lo que paga o recibe quien mira y el estado, con texto además de color.
+ * casa, el tipo de match, su precio y el estado, con texto además de color.
  * En una cadena de tres se muestran las dos casas ajenas, con las portadas apiladas y los dos
  * títulos unidos. Para un lector de pantalla es una sola frase y un botón que abre el detalle del match. Si la otra casa ya no se puede consultar (su dueño la
  * retiró), la fila lo dice en lugar de desaparecer.
@@ -87,7 +87,7 @@ export function MatchRow({ match, ownHomeIds }: Readonly<MatchRowProps>) {
   const theme = useTheme();
   const router = useRouter();
   const focusRing = useFocusRing();
-  const { otherHomeId, compensation } = matchViewOf(match, ownHomeIds);
+  const otherHomeId = otherHomeIdOf(match, ownHomeIds);
   const thirdHomeId = chainThirdHomeIdOf(match, ownHomeIds);
   const other = useOtherHome(otherHomeId);
   const third = useOtherHome(thirdHomeId);
@@ -102,14 +102,15 @@ export function MatchRow({ match, ownHomeIds }: Readonly<MatchRowProps>) {
   const coverSize = theme.space[8] + theme.space[4];
   const stackOffset = theme.space[4];
 
-  const summary = compensation
+  const price = other.data ? priceOf(t, other.data) : null;
+  const summary = price
     ? t('matches.row.summary', {
         title,
         kind,
-        compensation: compensationText(t, compensation),
+        price,
         status: statusLabel,
       })
-    : t('matches.row.summaryNoCompensation', { title, kind, status: statusLabel });
+    : t('matches.row.summaryNoPrice', { title, kind, status: statusLabel });
 
   return (
     <Pressable
@@ -171,7 +172,11 @@ export function MatchRow({ match, ownHomeIds }: Readonly<MatchRowProps>) {
         <Text variant="caption" tone="textMuted" accessible={false}>
           {kind}
         </Text>
-        {compensation ? <CompensationPill compensation={compensation} /> : null}
+        {price ? (
+          <Text variant="bodyStrong" accessible={false}>
+            {price}
+          </Text>
+        ) : null}
         <Badge tone={tone} icon={icon} label={statusLabel} />
       </View>
     </Pressable>

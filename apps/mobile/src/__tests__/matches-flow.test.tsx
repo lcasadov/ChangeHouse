@@ -16,7 +16,7 @@ import {
 } from '../test-support/explore-harness';
 import type { FakeBackend } from '../test-support/fake-backend';
 import { fakeChainMatch, fakeMatch } from '../test-support/fake-matches';
-import { styleOf } from '../test-utils';
+import { containing, styleOf } from '../test-utils';
 
 // Flujos completos de la app (rutas, consultas y API simulada): el primero carga todos los módulos
 jest.setTimeout(30_000);
@@ -100,9 +100,9 @@ describe('Celebración del match', () => {
     ]);
     // La tarjeta que queda detrás también lleva su precio: se mira solo dentro de la celebración
     const celebration = within(screen.getByTestId('match-celebration'));
-    expect(celebration.getByText(new RegExp(PRICE))).toBeTruthy();
+    expect(celebration.getByText(containing(PRICE))).toBeTruthy();
     expect(celebration.getByText(mt.agreement)).toBeTruthy();
-    expect(celebration.queryByText(new RegExp(formatEuros(800_000)))).toBeNull();
+    expect(celebration.queryByText(containing(formatEuros(800_000)))).toBeNull();
     expect(celebration.getByText(/ por Piso en Zona 1/)).toBeTruthy();
   });
 
@@ -446,7 +446,7 @@ describe('Match en cadena', () => {
       ]);
     });
     expect(
-      within(screen.getByTestId('match-celebration')).getByText(new RegExp(PRICE)),
+      within(screen.getByTestId('match-celebration')).getByText(containing(PRICE)),
     ).toBeTruthy();
     await waitFor(() => {
       expect(announce).toHaveBeenCalledWith(c.title);

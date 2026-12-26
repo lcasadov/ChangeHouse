@@ -17,15 +17,14 @@ import {
   Switch,
   Text,
 } from '../../ui';
-import { CompensationPill } from '../discovery/CompensationPill';
 import { DetailGallery } from '../discovery/DetailGallery';
-import { formatEuros } from '../homes/home-form';
+import { placeOf, priceOf } from '../homes/home-facts';
 import { homeTitleOf } from '../homes/home-title';
 import { useMyHomes } from '../homes/use-homes';
 import { MoreOptions } from '../moderation/MoreOptions';
 import { LoadingView } from '../session/LoadingView';
 import { detailViewOf, type MatchDetailView } from './match-detail-model';
-import { compensationOf, kindOf, linksOf } from './match-model';
+import { kindOf, linksOf } from './match-model';
 import { matchRoutes } from './match-routes';
 import { PARTICIPANT_PRESENTATION, STATUS_PRESENTATION } from './match-status';
 import { type MatchDetail, MatchesApiError, type MatchParticipant } from './matches-api';
@@ -46,20 +45,6 @@ const FAILURE_TONE: Record<ActionFailure, 'danger' | 'warning'> = {
   phone: 'danger',
   conflict: 'warning',
 };
-
-/** Lo que paga o recibe otro participante, en tercera persona; la propia compensación es la píldora. */
-function OtherCompensation({ participant }: Readonly<{ participant: MatchParticipant }>) {
-  const { t } = useTranslation();
-  const name = participant.displayName;
-  const { kind, amountCents } = compensationOf(participant.compensationCents);
-  return (
-    <Text variant="bodyStrong">
-      {kind === 'fair'
-        ? t('matches.detail.compensation.fair', { name })
-        : t(`matches.detail.compensation.${kind}`, { name, amount: formatEuros(amountCents) })}
-    </Text>
-  );
-}
 
 /** Cómo localizar a otro participante: su teléfono si lo ha autorizado y, si no, que no lo ha hecho. */
 function OtherPhone({ participant }: Readonly<{ participant: MatchParticipant }>) {
@@ -122,12 +107,13 @@ interface ParticipantProps {
   view: MatchDetailView;
 }
 
-/** La vivienda que entrega un participante: fotos, dirección, compensación y, si lo autorizó, su teléfono. */
+/** La vivienda que entrega un participante: fotos, precio, dirección y, si lo autorizó, su teléfono. */
 function ParticipantSection({ participant, mine, view }: Readonly<ParticipantProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
   const home = view.homeOf(participant.givesHomeId);
   const homeTitle = home ? homeTitleOf(t, home) : '';
+  const place = home ? placeOf(home) : null;
   const presentation = PARTICIPANT_PRESENTATION[participant.status];
   const owner = mine ? 'mine' : 'theirs';
   const padding = { paddingHorizontal: theme.space[4] };
@@ -166,21 +152,17 @@ function ParticipantSection({ participant, mine, view }: Readonly<ParticipantPro
       </View>
       {home ? <DetailGallery home={home} title={homeTitle} /> : null}
       <View style={[padding, { gap: theme.space[2] }]}>
-        {home ? <Text variant="bodyStrong">{homeTitle}</Text> : null}
+        {home ? (
+          <View>
+            <Text variant="bodyStrong">{homeTitle}</Text>
+            {place ? <Text tone="textMuted">{place}</Text> : null}
+            <Text variant="bodyStrong">{priceOf(t, home)}</Text>
+          </View>
+        ) : null}
         {view.isChain ? <ChainFlow participant={participant} view={view} /> : null}
         {view.showContact && participant.exactAddress ? (
           <Text>{t('matches.detail.home.address', { address: participant.exactAddress })}</Text>
         ) : null}
-        <View style={[styles.row, { gap: theme.space[2] }]}>
-          {mine ? (
-            <CompensationPill compensation={compensationOf(participant.compensationCents)} />
-          ) : (
-            <OtherCompensation participant={participant} />
-          )}
-          <Text variant="caption" tone="textMuted">
-            {t('discovery.compensation.disclaimer')}
-          </Text>
-        </View>
         {!mine && view.showContact ? <OtherPhone participant={participant} /> : null}
       </View>
     </View>
@@ -294,6 +276,7 @@ function StatusHeader({ detail, view }: Readonly<{ detail: MatchDetail; view: Ma
         </Text>
       ) : null}
       <Text>{t(`matches.detail.hint.${detail.status}`)}</Text>
+      <Text tone="textMuted">{t('matches.agreement')}</Text>
       {closedBy ? (
         <Notice tone="info">
           {closedBy === view.mine
@@ -412,7 +395,7 @@ function Detail({ detail, view }: Readonly<{ detail: MatchDetail; view: MatchDet
 
 /**
  * El detalle de un match (`docs/style-guide.md` §3 y §5): su estado, las viviendas con todas sus
- * fotos y la dirección exacta de cada una, lo que paga o recibe cada participante, el teléfono de
+ * fotos y la dirección exacta de cada una, el precio de cada una, el teléfono de
  * quien lo ha autorizado y las decisiones de quien mira: compartir su teléfono, confirmar su interés
  * o retirarse. Retirarse cierra el match para todos, así que antes pide confirmación.
  */
