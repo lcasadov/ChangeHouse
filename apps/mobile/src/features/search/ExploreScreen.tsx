@@ -66,7 +66,7 @@ function SearchHome({ saved }: Readonly<{ saved: Preferences }>) {
         <ZonePicker
           preferences={preferences}
           onChange={change}
-          emptyText={own ? t('search.zone.ownSearch') : undefined}
+          notice={own ? t('search.zone.ownSearch') : undefined}
         />
         <FilterChips
           preferences={preferences}

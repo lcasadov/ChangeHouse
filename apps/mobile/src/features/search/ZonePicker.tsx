@@ -18,8 +18,8 @@ export interface ZonePickerProps {
   onChange: (next: Preferences) => void;
   /** Mensaje de error ya traducido, junto al campo. */
   error?: string | undefined;
-  /** Lo que se dice sin ninguna zona elegida; por defecto, que se busca en toda España. */
-  emptyText?: string | undefined;
+  /** Aviso cuando no se busca con estas zonas; sin él, y sin zonas, dice que se busca en toda España. */
+  notice?: string | undefined;
 }
 
 const centerKey = (center: { lat: number; lng: number }) =>
@@ -114,7 +114,7 @@ function SuggestionRow({ suggestion, label, onPick }: Readonly<SuggestionRowProp
  * La barra «¿Dónde quieres vivir?»: se escribe un sitio, se elige una sugerencia y queda como zona
  * (una comunidad, una provincia o un municipio enteros, o un barrio con su radio). Las zonas elegidas se quitan con un toque.
  */
-export function ZonePicker({ preferences, onChange, error, emptyText }: Readonly<ZonePickerProps>) {
+export function ZonePicker({ preferences, onChange, error, notice }: Readonly<ZonePickerProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [text, setText] = useState('');
@@ -205,11 +205,12 @@ export function ZonePicker({ preferences, onChange, error, emptyText }: Readonly
             />
           ))}
         </View>
-      ) : (
+      ) : null}
+      {notice || tags.length === 0 ? (
         <Text variant="caption" tone="textMuted">
-          {emptyText ?? t('search.zone.everywhere')}
+          {notice ?? t('search.zone.everywhere')}
         </Text>
-      )}
+      ) : null}
       {error ? <FieldError message={error} /> : null}
     </View>
   );
