@@ -45,6 +45,11 @@ test('la landing solo se conecta a sí misma hasta que se añade la API', () => 
   assert.deepEqual(csp['connect-src'], ["'self'"]);
 });
 
+test('solo la app puede incrustar un marco, y solo el mapa de Google', () => {
+  assert.deepEqual(directives(cspOf(config, 'app'))['frame-src'], ['https://www.google.com']);
+  assert.equal(directives(cspOf(config, 'landing'))['frame-src'], undefined);
+});
+
 test('la app permite Firebase, Storage y Places pero no comodines', () => {
   const policy = cspOf(config, 'app');
   const csp = directives(policy);

@@ -6,6 +6,7 @@ import {
   InMemoryHomeRepository,
   InMemoryPhotoRepository,
   InMemoryPhotoStorage,
+  InMemoryUserRepository,
 } from '../../../test/fakes.js';
 import {
   HomeIncompleteError,
@@ -13,6 +14,7 @@ import {
   HomeNotPausableError,
   HomeNotResumableError,
 } from '../../domain/home/errors.js';
+import type { User } from '../../domain/account/user.js';
 import type { Home, HomeLocation } from '../../domain/home/home.js';
 import type { HomePhoto } from '../../domain/home/photo.js';
 import { AddressNotResolvedError, HomeNotFoundError } from './errors.js';
@@ -35,7 +37,24 @@ const COMPLETE = {
   isPrimaryResidence: true,
 };
 
+const OWNER: User = {
+  id: 'user-1',
+  firebaseUid: 'uid-1',
+  email: 'marcos@example.com',
+  displayName: 'Marcos',
+  phone: '+34600000001',
+  municipality: 'Getafe',
+  meetsVppRequirements: false,
+  isOver65: false,
+  assignedRole: null,
+  suspendedAt: null,
+  suspensionReason: null,
+  createdAt: NOW,
+  deletedAt: null,
+};
+
 function setup() {
+  const users = new InMemoryUserRepository([OWNER]);
   const homes = new InMemoryHomeRepository();
   const photos = new InMemoryPhotoRepository();
   const storage = new InMemoryPhotoStorage();
@@ -44,6 +63,7 @@ function setup() {
   const places = new CatalogPlaceResolver();
   const operations = homeOperations({
     homes,
+    users,
     photos,
     storage,
     places: {
@@ -55,7 +75,7 @@ function setup() {
     clock: { now: () => NOW },
     ids: { next: () => `home-${String(++sequence)}` },
   });
-  return { homes, photos, resolved, ...operations };
+  return { homes, users, photos, resolved, ...operations };
 }
 
 /** Fotos de la vivienda: `ready` con su posición, o `pending` sin ella. */
@@ -275,6 +295,43 @@ describe('getHome', () => {
     expect(view).not.toHaveProperty('address');
     expect(view).not.toHaveProperty('status');
     expect(view).not.toHaveProperty('ownerId');
+  });
+
+  it('Scenario: Vivienda ajena publicada - otro usuario recibe el municipio, la provincia y el nombre visible del propietario, y ningún otro dato suyo', async () => {
+    const { createHome, getHome, homes } = setup();
+    await createHome('user-1', { type: 'piso', address: ADDRESS, ...COMPLETE });
+    publish(homes, 'home-1');
+
+    const view = await getHome('user-2', 'home-1');
+
+    expect(view).toMatchObject({
+      ownerName: 'Marcos',
+      location: { municipality: 'Madrid', provinceCode: '28' },
+    });
+    const sent = JSON.stringify(view);
+    for (const secret of ['user-1', 'uid-1', 'marcos@example.com', '+34600000001', 'Getafe']) {
+      expect(sent).not.toContain(secret);
+    }
+  });
+
+  it('sin municipio ni provincia conocidos los devuelve a null', async () => {
+    const { createHome, getHome, homes } = setup();
+    await createHome('user-1', { type: 'piso', address: ADDRESS, ...COMPLETE });
+    const { exact, areaName, areaCenter } = MALASANA;
+    publish(homes, 'home-1', { location: { exact, areaName, areaCenter } });
+
+    expect(await getHome('user-2', 'home-1')).toMatchObject({
+      location: { municipality: null, provinceCode: null },
+    });
+  });
+
+  it('una vivienda publicada cuyo propietario ya no existe responde como inexistente', async () => {
+    const { createHome, getHome, homes, users } = setup();
+    await createHome('user-1', { type: 'piso', address: ADDRESS, ...COMPLETE });
+    publish(homes, 'home-1');
+    users.users.clear();
+
+    await expect(getHome('user-2', 'home-1')).rejects.toBeInstanceOf(HomeNotFoundError);
   });
 
   it('Scenario: Ubicación exacta elegida - otro usuario ve el punto exacto pero no la dirección', async () => {

@@ -403,6 +403,24 @@ describe('DrizzleDiscoveryRepository: provincias', () => {
     expect(result).toEqual([[homeId(1), expected]]);
   });
 
+  it('Scenario: Municipio y provincia - la candidata trae los suyos, y sin provincia conocida no la inventa', async () => {
+    await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes, '28'));
+    await published(homeId(2), OWNER_A, placeIn('Sevilla', POINTS.sevilla));
+
+    const candidates = await repository.findCandidates(
+      query(null, { preferences: newSearchPreferences({}) }),
+    );
+
+    const places = candidates.map(({ home }) => [
+      home.location.municipality,
+      home.location.provinceCode,
+    ]);
+    expect(places).toEqual([
+      ['Sevilla', undefined],
+      ['Leganés', '28'],
+    ]);
+  });
+
   it('las provincias se suman a los municipios', async () => {
     const leganes = await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes, '28'));
     const sevilla = await published(homeId(2), OWNER_A, placeIn('Sevilla', POINTS.sevilla, '41'));
