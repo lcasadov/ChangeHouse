@@ -29,3 +29,13 @@ Ninguna.
 - **App**: `DetailGallery` y el visor nuevo; textos.
 - **API, base de datos y dependencias**: sin cambios.
 - **Fuera de alcance**: ampliar con los dedos y descargar fotos.
+
+## Trazabilidad
+
+| Elemento | Issue |
+|---|---|
+| Epic `discovery` | #150 |
+| Feature | #557 |
+| Historia «Visor de fotos en la ficha» | #558 |
+| T1 | #559 |
+| F1 | #560 |
