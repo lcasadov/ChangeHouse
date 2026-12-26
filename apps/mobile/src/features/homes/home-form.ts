@@ -1,4 +1,5 @@
 import {
+  type HEATING_ENERGIES,
   type HomePatch,
   type HomeRegime,
   type HomeType,
@@ -30,6 +31,8 @@ export const FEATURE_FLAGS = [
   'airConditioning',
   'exterior',
   'accessible',
+  'fireplace',
+  'builtInWardrobes',
 ] as const;
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
 
@@ -311,6 +314,7 @@ export type CharacteristicsValues = {
   storageRoom: boolean;
   features: Record<FeatureFlag, boolean>;
   heating: 'none' | 'individual' | 'central' | '';
+  heatingEnergy: (typeof HEATING_ENERGIES)[number] | '';
   condition: 'new' | 'good' | 'needs_renovation' | '';
   energyRating: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | '';
   yearBuilt: string;
@@ -325,6 +329,8 @@ const flagsOf = (features: Home['features']): Record<FeatureFlag, boolean> => ({
   airConditioning: features?.airConditioning === true,
   exterior: features?.exterior === true,
   accessible: features?.accessible === true,
+  fireplace: features?.fireplace === true,
+  builtInWardrobes: features?.builtInWardrobes === true,
 });
 
 export function characteristicsDefaults(home?: Home): CharacteristicsValues {
@@ -340,6 +346,7 @@ export function characteristicsDefaults(home?: Home): CharacteristicsValues {
     storageRoom: home?.storageRoom ?? false,
     features: flagsOf(features),
     heating: features.heating ?? '',
+    heatingEnergy: features.heatingEnergy ?? '',
     condition: features.condition ?? '',
     energyRating: (home?.energyRating ?? '') as CharacteristicsValues['energyRating'],
     yearBuilt: decimalFieldText(home?.yearBuilt),
@@ -355,6 +362,9 @@ export const characteristicsResolver: Resolver<CharacteristicsValues, unknown, H
   const features = {
     ...Object.fromEntries(selected),
     ...(values.heating ? { heating: values.heating } : {}),
+    ...(values.heatingEnergy && values.heating !== 'none'
+      ? { heatingEnergy: values.heatingEnergy }
+      : {}),
     ...(values.condition ? { condition: values.condition } : {}),
   };
   const floor = values.floor.trim();

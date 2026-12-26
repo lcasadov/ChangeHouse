@@ -33,6 +33,7 @@ export {
 export { FIXTURE_PLACES, type FixturePlace } from './fixture-places.js';
 export {
   ENERGY_RATINGS,
+  HEATING_ENERGIES,
   HEATING_TYPES,
   HOME_CONDITIONS,
   HOME_REGIMES,

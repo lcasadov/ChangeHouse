@@ -1,6 +1,6 @@
-import { i18next } from '../../i18n';
-import { formatEuros } from './home-form';
+import i18next from '../../i18n';
 import { placeOf, priceOf } from './home-facts';
+import { formatEuros } from './home-form';
 
 const t = i18next.t.bind(i18next);
 const at = (municipality: string | null, provinceCode: string | null) => ({

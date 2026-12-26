@@ -697,7 +697,12 @@ paths:
               additionalProperties: false
               required: [fromHomeId, targetHomeId]
               properties:
-                fromHomeId: { type: string, format: uuid, description: Vivienda propia y publicada que ofrece el usuario }
+                fromHomeId:
+                  {
+                    type: string,
+                    format: uuid,
+                    description: Vivienda propia y publicada que ofrece el usuario,
+                  }
                 targetHomeId: { type: string, format: uuid }
       responses:
         '201':
@@ -756,7 +761,12 @@ paths:
               additionalProperties: false
               required: [targetHomeId]
               properties:
-                fromHomeId: { type: string, format: uuid, description: Vivienda propia desde la que se descarta; omitida para un `seeker` }
+                fromHomeId:
+                  {
+                    type: string,
+                    format: uuid,
+                    description: Vivienda propia desde la que se descarta; omitida para un `seeker`,
+                  }
                 targetHomeId: { type: string, format: uuid }
       responses:
         '204': { description: Descartada }
@@ -1563,11 +1573,21 @@ components:
       description: Formato único de error (RFC 9457).
       required: [type, title, status, correlationId]
       properties:
-        type: { type: string, format: uri-reference, examples: ['https://changehouse.app/problems/invalid-transition'] }
+        type:
+          {
+            type: string,
+            format: uri-reference,
+            examples: ['https://changehouse.app/problems/invalid-transition'],
+          }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-        code: { type: string, description: Código estable de error de negocio, examples: ['HOME_NOT_EDITABLE'] }
+        code:
+          {
+            type: string,
+            description: Código estable de error de negocio,
+            examples: ['HOME_NOT_EDITABLE'],
+          }
         correlationId: { type: string, description: Identificador para el diagnóstico en los logs }
         errors:
           type: array
@@ -1607,7 +1627,15 @@ components:
         communalPool: { type: boolean }
         privatePool: { type: boolean }
         airConditioning: { type: boolean }
+        fireplace: { type: boolean, description: Chimenea }
+        builtInWardrobes: { type: boolean, description: Armarios empotrados }
         heating: { type: string, enum: [none, individual, central] }
+        heatingEnergy:
+          type: string
+          enum: [gas, electricity, heat_pump, oil, biomass]
+          description: >-
+            Energía de la calefacción (`heat_pump` es aerotermia). No se admite si `heating` es
+            `none` (400).
         exterior: { type: boolean }
         accessible: { type: boolean, description: Accesible sin escalones desde la calle }
         condition: { type: string, enum: [new, good, needs_renovation] }
@@ -1771,7 +1799,21 @@ components:
       description: |
         Forma pública de una vivienda. Sin dirección postal exacta ni datos del propietario.
         En un borrador (solo la ve su propietario) los datos aún sin rellenar son `null`.
-      required: [id, type, regime, usefulM2, builtM2, bedrooms, bathrooms, valueMinCents, valueMaxCents, vppMaxLegalPriceCents, location, photos]
+      required:
+        [
+          id,
+          type,
+          regime,
+          usefulM2,
+          builtM2,
+          bedrooms,
+          bathrooms,
+          valueMinCents,
+          valueMaxCents,
+          vppMaxLegalPriceCents,
+          location,
+          photos,
+        ]
       properties:
         id: { type: string, format: uuid }
         type: { $ref: '#/components/schemas/HomeType' }
@@ -2033,7 +2075,13 @@ components:
       required: [targetType, targetId, reason]
       properties:
         targetType: { type: string, enum: [user, home, message] }
-        targetId: { type: string, minLength: 1, maxLength: 128, description: 'uuid, o id del mensaje de Firestore' }
+        targetId:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 128,
+            description: 'uuid, o id del mensaje de Firestore',
+          }
         reason: { type: string, minLength: 1, maxLength: 1000 }
     Report:
       type: object
@@ -2124,4 +2172,5 @@ components:
         municipality: { type: string, minLength: 1, maxLength: 120 }
         homeType: { $ref: '#/components/schemas/HomeType' }
         lookingFor: { type: string, minLength: 1, maxLength: 500 }
-        consent: { type: boolean, const: true, description: Aceptación de la política de privacidad }
+        consent:
+          { type: boolean, const: true, description: Aceptación de la política de privacidad }

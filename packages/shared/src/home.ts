@@ -37,21 +37,31 @@ export type LocationVisibility = (typeof LOCATION_VISIBILITIES)[number];
 
 export const ENERGY_RATINGS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 export const HEATING_TYPES = ['none', 'individual', 'central'] as const;
+/** Con qué se calienta: gas, electricidad, aerotermia, gasóleo o biomasa. */
+export const HEATING_ENERGIES = ['gas', 'electricity', 'heat_pump', 'oil', 'biomass'] as const;
 export const HOME_CONDITIONS = ['new', 'good', 'needs_renovation'] as const;
 
 /** `HomeFeatures`: claves cerradas. */
-export const homeFeaturesSchema = z.strictObject({
-  terrace: z.boolean().optional(),
-  balcony: z.boolean().optional(),
-  garden: z.boolean().optional(),
-  communalPool: z.boolean().optional(),
-  privatePool: z.boolean().optional(),
-  airConditioning: z.boolean().optional(),
-  heating: z.enum(HEATING_TYPES).optional(),
-  exterior: z.boolean().optional(),
-  accessible: z.boolean().optional(),
-  condition: z.enum(HOME_CONDITIONS).optional(),
-});
+export const homeFeaturesSchema = z
+  .strictObject({
+    terrace: z.boolean().optional(),
+    balcony: z.boolean().optional(),
+    garden: z.boolean().optional(),
+    communalPool: z.boolean().optional(),
+    privatePool: z.boolean().optional(),
+    airConditioning: z.boolean().optional(),
+    heating: z.enum(HEATING_TYPES).optional(),
+    heatingEnergy: z.enum(HEATING_ENERGIES).optional(),
+    exterior: z.boolean().optional(),
+    accessible: z.boolean().optional(),
+    fireplace: z.boolean().optional(),
+    builtInWardrobes: z.boolean().optional(),
+    condition: z.enum(HOME_CONDITIONS).optional(),
+  })
+  // Sin calefacción no hay energía con la que calentar
+  .refine((features) => features.heating !== 'none' || features.heatingEnergy === undefined, {
+    path: ['heatingEnergy'],
+  });
 
 export type HomeFeatures = z.infer<typeof homeFeaturesSchema>;
 

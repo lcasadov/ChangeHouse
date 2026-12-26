@@ -1,4 +1,4 @@
-import { FIXTURE_PLACES, type HomeInput } from '@changehouse/shared';
+import { FIXTURE_PLACES, type HomeInput, provinceOfAddress } from '@changehouse/shared';
 
 import type { Home } from '../features/homes/homes-api';
 import { json, problem } from './http-responses';
@@ -78,6 +78,8 @@ export function draftHome(overrides: Partial<Home> = {}): Home {
       visibility: 'area',
       point: MALASANA?.areaCenter ?? { lat: 0, lng: 0 },
       areaName: MALASANA?.areaName ?? '',
+      municipality: MALASANA?.municipality ?? null,
+      provinceCode: '28',
     },
     photos: [],
     createdAt: '2026-10-19T10:00:00.000Z',
@@ -244,7 +246,13 @@ export class FakeHomes {
     const home = draftHome({
       type: input.type,
       address: place.formatted,
-      location: { visibility: 'area', point: place.areaCenter, areaName: place.areaName },
+      location: {
+        visibility: 'area',
+        point: place.areaCenter,
+        areaName: place.areaName,
+        municipality: place.municipality,
+        provinceCode: provinceOfAddress(place.formatted) ?? null,
+      },
     });
     this.homes.push(home);
     return json(201, home);
