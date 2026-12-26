@@ -41,6 +41,8 @@ interface OpenOptions {
   theme?: 'light' | 'dark';
   url?: string;
   preferences?: null;
+  /** La búsqueda propia de algunas viviendas, por su identificador. */
+  ownSearch?: Record<string, { municipalities: string[]; filters: object }>;
 }
 
 /** Una persona dada de alta que abre «Explorar» (o la ruta indicada). */
@@ -52,6 +54,7 @@ async function open({
   theme,
   url,
   preferences,
+  ownSearch = {},
 }: OpenOptions = {}) {
   const backend = new FakeBackend({
     registered: true,
@@ -60,6 +63,9 @@ async function open({
     discoveryCards: cards,
     ...(preferences === undefined ? {} : { searchPreferences: preferences }),
   });
+  for (const [id, own] of Object.entries(ownSearch)) {
+    backend.searchPreferences.byHome.set(id, { ...own });
+  }
   if (pageSize) backend.discovery.pageSize = pageSize;
   const auth = new FakeAuthService({ initialUser: authUser() });
   await renderSessionApp({
@@ -383,6 +389,21 @@ describe('Elegir la vivienda desde la que se busca', () => {
     ]);
   });
 
+  it('el detalle avisa según la vivienda elegida aunque desde la otra la misma casa sí encajara', async () => {
+    const backend = await open({ homes: [malasana, chamberi], cards: [] });
+    const card = discoveryCard(withArea('Zona 1'));
+    backend.discovery.byHome.set(malasana.id, [{ ...card, fitsOwnerSearch: true }]);
+    backend.discovery.byHome.set(chamberi.id, [{ ...card, fitsOwnerSearch: false }]);
+    const selector = await screen.findByLabelText(d.homeSelector.label);
+    await cardWith('Zona 1');
+    await fireEvent.press(within(selector).getByRole('radio', { name: 'Piso en Chamberí' }));
+    expect(await screen.findByText(d.fit.notice)).toBeTruthy();
+
+    await fireEvent.press(await cardWith('Zona 1'));
+
+    expect(await screen.findByText(d.fit.detail)).toBeTruthy();
+  });
+
   it('con una sola vivienda publicada no hay selector', async () => {
     await open({ homes: [malasana, published({ status: 'paused' })], cards: zoneCards(1) });
     await cardWith('Zona 1');
@@ -490,6 +511,24 @@ describe('Sin más viviendas', () => {
     await fireEvent.press(button(d.end.adjustPrice));
 
     expect(await screen.findByRole('header', { name: s.sheet.title })).toBeTruthy();
+  });
+
+  it('si la vivienda tiene su propia búsqueda no dice «toda España» y la ampliación lleva a esa vivienda', async () => {
+    const home = published();
+    const backend = await open({
+      homes: [home],
+      cards: [],
+      preferences: null,
+      ownSearch: { [home.id]: { municipalities: ['Valencia'], filters: {} } },
+    });
+
+    expect(await screen.findByText(s.zone.ownSearch)).toBeTruthy();
+    expect(screen.queryByText(s.zone.everywhere)).toBeNull();
+    expect(await screen.findByText(d.end.description)).toBeTruthy();
+    await fireEvent.press(button(d.end.widenZone));
+
+    expect(await screen.findByText(s.home.title)).toBeTruthy();
+    expect(backend.requestsTo('PUT', '/me/search-preferences')).toHaveLength(0);
   });
 
   it('al pasar la última tarjeta aparece el estado vacío', async () => {
