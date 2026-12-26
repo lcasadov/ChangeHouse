@@ -171,6 +171,7 @@ export function createApi(config: ApiConfig, adapters: ApiAdapters = {}) {
   const photoStorage = adapters.photoStorage ?? new CloudPhotoStorage(config.storage);
   const homes = homeOperations({
     homes: homeRepository,
+    users,
     photos: photoRepository,
     storage: photoStorage,
     places: adapters.placeResolver ?? placeResolverFor(config),

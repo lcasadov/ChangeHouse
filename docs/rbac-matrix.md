@@ -53,6 +53,7 @@ Celda vacía = **denegado**. C consultar · A crear · M modificar · E eliminar
 | Consentimientos propios | | C A | C A | C A | C A |
 | Vivienda propia | | C A M ² | C A M ² | | |
 | Vivienda ajena publicada (forma pública) | | C | C | C | |
+| Nombre visible del propietario en la ficha de una vivienda publicada | | C | C | C | |
 | Vivienda ajena no publicada | | | | C | |
 | Dirección postal exacta ajena | | | C ³ | C ⁴ | C ⁵ |
 | Ubicación exacta ajena en el mapa | | C ¹⁰ | C ¹⁰ ³ | C | |

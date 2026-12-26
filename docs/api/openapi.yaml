@@ -264,7 +264,8 @@ paths:
       summary: Detalle de una vivienda
       description: |
         El propietario ve la ficha completa. Otros usuarios solo ven viviendas
-        `published` y en su forma pública (`HomePublic`): la ubicación exacta
+        `published` y en su forma pública (`HomePublicDetail`), con el nombre
+        visible del propietario y ningún otro dato suyo: la ubicación exacta
         solo si el propietario eligió `locationVisibility: exact`; si no, el
         barrio o zona. La dirección postal exacta solo se incluye para
         participantes de un match (RN-08).
@@ -277,7 +278,7 @@ paths:
               schema:
                 oneOf:
                   - $ref: '#/components/schemas/Home'
-                  - $ref: '#/components/schemas/HomePublic'
+                  - $ref: '#/components/schemas/HomePublicDetail'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
@@ -1797,14 +1798,33 @@ components:
         location:
           type: object
           description: Punto exacto si el propietario eligió `exact`; centro del barrio o zona si eligió `area`.
-          required: [visibility, point, areaName]
+          required: [visibility, point, areaName, municipality, provinceCode]
           properties:
             visibility: { $ref: '#/components/schemas/LocationVisibility' }
             point: { $ref: '#/components/schemas/GeoPoint' }
             areaName: { type: string, description: Barrio o zona }
+            municipality:
+              type: [string, 'null']
+              description: Municipio. `null` si el servicio de direcciones no lo dio.
+            provinceCode:
+              type: [string, 'null']
+              pattern: '^[0-9]{2}$'
+              description: Código INE de la provincia, de `01` a `52`. `null` si no se conoce.
         photos:
           type: array
           items: { $ref: '#/components/schemas/Photo' }
+    HomePublicDetail:
+      description: Ficha de una vivienda ajena (`getHome`) = forma pública más el nombre visible de su propietario.
+      allOf:
+        - $ref: '#/components/schemas/HomePublic'
+        - type: object
+          required: [ownerName]
+          properties:
+            ownerName:
+              type: string
+              description: >-
+                Nombre visible del propietario. Es su único dato que se ve sin match: ni email, ni
+                teléfono, ni identificador (RN-08).
     DiscoveryCard:
       description: Tarjeta de descubrimiento (`discoverHomes`) = forma pública de la vivienda más la compensación estimada y si encaja con lo que busca su dueño.
       allOf:

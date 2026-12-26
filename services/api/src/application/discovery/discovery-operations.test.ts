@@ -296,7 +296,7 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
       visibility: 'area',
       point: GETAFE.areaCenter,
       areaName: GETAFE.areaName,
-      municipality: null,
+      municipality: GETAFE.municipality,
       provinceCode: null,
     });
     expect(card).not.toHaveProperty('ownerName');

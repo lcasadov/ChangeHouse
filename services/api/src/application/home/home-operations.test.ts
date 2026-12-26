@@ -8,13 +8,13 @@ import {
   InMemoryPhotoStorage,
   InMemoryUserRepository,
 } from '../../../test/fakes.js';
+import type { User } from '../../domain/account/user.js';
 import {
   HomeIncompleteError,
   HomeNotEditableError,
   HomeNotPausableError,
   HomeNotResumableError,
 } from '../../domain/home/errors.js';
-import type { User } from '../../domain/account/user.js';
 import type { Home, HomeLocation } from '../../domain/home/home.js';
 import type { HomePhoto } from '../../domain/home/photo.js';
 import { AddressNotResolvedError, HomeNotFoundError } from './errors.js';

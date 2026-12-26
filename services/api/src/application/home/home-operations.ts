@@ -9,12 +9,13 @@ import {
   resumeHome,
   submitHome,
 } from '../../domain/home/home.js';
+import type { UserRepository } from '../account/user-repository.js';
 import type { Clock } from '../clock.js';
 import type { IdGenerator } from '../id-generator.js';
 import { AddressNotResolvedError, HomeNotFoundError } from './errors.js';
 import type { HomeRepository } from './home-repository.js';
 import {
-  type HomePublicView,
+  type HomePublicDetailView,
   type HomeView,
   type PhotoView,
   toHomePublicView,
@@ -28,6 +29,8 @@ import type { PlaceResolver } from './place-resolver.js';
 
 export interface HomeDeps {
   homes: HomeRepository;
+  /** Para el nombre visible del propietario en la ficha de una vivienda ajena. */
+  users: Pick<UserRepository, 'findById'>;
   photos: PhotoRepository;
   storage: PhotoStorage;
   places: PlaceResolver;
@@ -98,11 +101,16 @@ async function getHome(
   deps: HomeDeps,
   viewerId: string,
   homeId: string,
-): Promise<HomeView | HomePublicView> {
+): Promise<HomeView | HomePublicDetailView> {
   const home = await deps.homes.findById(homeId);
   if (home?.ownerId === viewerId) return toHomeView(home, await photosOf(deps, homeId));
-  if (home?.status === 'published') return toHomePublicView(home, await photosOf(deps, homeId));
-  throw new HomeNotFoundError();
+  if (home?.status !== 'published') throw new HomeNotFoundError();
+  const owner = await deps.users.findById(home.ownerId);
+  if (owner === null) throw new HomeNotFoundError();
+  return {
+    ...toHomePublicView(home, await photosOf(deps, homeId)),
+    ownerName: owner.displayName,
+  };
 }
 
 async function submitOwnHome(deps: HomeDeps, ownerId: string, homeId: string): Promise<HomeView> {

@@ -42,18 +42,22 @@ export class DrizzleMatchHomes implements MatchHomeReader {
         approxLocation: homes.approxLocation,
         areaName: homes.areaName,
         municipality: homes.municipality,
+        provinceCode: homes.provinceCode,
       })
       .from(homes)
       .where(inArray(homes.id, [...homeIds]));
-    return rows.map(({ exactLocation, approxLocation, areaName, municipality, ...home }) => ({
-      ...home,
-      location: {
-        exact: exactLocation ?? approxLocation,
-        areaName,
-        areaCenter: approxLocation,
-        ...(municipality === null ? {} : { municipality }),
-      },
-    }));
+    return rows.map(
+      ({ exactLocation, approxLocation, areaName, municipality, provinceCode, ...home }) => ({
+        ...home,
+        location: {
+          exact: exactLocation ?? approxLocation,
+          areaName,
+          areaCenter: approxLocation,
+          ...(municipality === null ? {} : { municipality }),
+          ...(provinceCode === null ? {} : { provinceCode }),
+        },
+      }),
+    );
   }
 
   async exactAddresses(homeIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
