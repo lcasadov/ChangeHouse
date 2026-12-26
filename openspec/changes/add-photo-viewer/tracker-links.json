@@ -1,0 +1,44 @@
+{
+  "tracker": "github-issues",
+  "change": "add-photo-viewer",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "discovery",
+    "id": 150,
+    "reused": true
+  },
+  "related_epics": [],
+  "feature": {
+    "id": 557,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Visor de fotos en la ficha",
+      "id": 558,
+      "reused": false,
+      "prio": "P1"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 559,
+      "parent": 558,
+      "state": "done",
+      "est": 2
+    },
+    {
+      "key": "F1",
+      "id": 560,
+      "parent": 558,
+      "state": "done",
+      "est": 3
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}

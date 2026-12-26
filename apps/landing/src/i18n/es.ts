@@ -173,7 +173,7 @@ export const es = {
       {
         question: '¿Y si mi casa vale más o menos que la otra?',
         answer:
-          'La diferencia se compensa en dinero y solo financias esa diferencia, no la compra completa. Cada tarjeta te muestra cuánto recibes o cuánto pagas, siempre como estimación orientativa.',
+          'La diferencia se compensa en dinero y solo financias esa diferencia, no la compra completa. Cada tarjeta te muestra el precio de la casa; lo que pague o reciba cada uno depende del acuerdo al que lleguéis.',
       },
       {
         question: '¿Cómo funcionan las cadenas de tres?',

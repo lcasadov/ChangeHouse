@@ -36,6 +36,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | add-region-search | E · Lanzamiento | replace-compensation-with-price-range | Comunidad, provincia y municipio; 40 viviendas de prueba por comunidad |
 | show-all-homes | E · Lanzamiento | add-region-search | Zona opcional, todas las viviendas con aviso y match recíproco sin condición de precio |
 | show-price-and-home-details | E · Lanzamiento | show-all-homes | Precio, municipio y provincia en la tarjeta; ficha con mapa, propietario y todas las características |
+| add-photo-viewer | E · Lanzamiento | show-price-and-home-details | Fotos a pantalla completa desde la ficha y el match |
 
 <!-- catalogo:generado:inicio -->
 
@@ -43,12 +44,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
+| add-photo-viewer | 🟢 COMPLETO — sin archivar | 100 % | 2/2 | E · Lanzamiento |
 
-
-**Progreso global de los changes activos**: 0/0 (0 %)
+**Progreso global de los changes activos**: 2/2 (100 %)
 
 | estado | changes |
 |---|---|
+| 🟢 COMPLETO — sin archivar | 1 |
 | ✅ ARCHIVADO | 32 |
 
 ### Changes archivados
