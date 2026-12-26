@@ -194,6 +194,11 @@ function homeInput({ euros, place, ...details }) {
 const isOutdated = (home) =>
   (home.photos ?? []).some(isDrawing) && ['published', 'paused'].includes(home.status);
 
+/** Le faltan características que el catálogo ha añadido después de crearla. */
+const lacksFeatures = (home, config) =>
+  Object.entries(config.home.features).some(([key, value]) => home.features[key] !== value) &&
+  ['published', 'paused'].includes(home.status);
+
 /** Primero suben las fotos nuevas: una vivienda publicada no puede quedarse con menos de tres. */
 async function renewHome(person, home, config) {
   const old = home.photos.filter(isDrawing);
@@ -207,6 +212,9 @@ async function publishedHome(person, admin, config) {
   const [existing] = await api(person, 'GET', '/me/homes');
   let home = existing ?? (await api(person, 'POST', '/homes', homeInput(config.home)));
   if (isOutdated(home)) home = await renewHome(person, home, config);
+  if (lacksFeatures(home, config)) {
+    home = await api(person, 'PATCH', `/homes/${home.id}`, { features: config.home.features });
+  }
   if (home.status === 'draft') {
     await uploadPhotos(person, home.id, config.photos.slice((home.photos ?? []).length));
     home = await api(person, 'POST', `/homes/${home.id}/submit`);

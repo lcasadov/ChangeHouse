@@ -5,6 +5,7 @@
 import {
   DEMO_PLACES,
   FIXTURE_PLACES,
+  HEATING_ENERGIES,
   provinceOfAddress,
   REGIONS,
 } from '../../packages/shared/dist/index.js';
@@ -646,7 +647,24 @@ const withPriceLimits = (person) => {
   return { ...person, anyPrice: true };
 };
 
-export const PEOPLE = Object.freeze([...FIRST_PEOPLE, ...MORE_PEOPLE.map(withPriceLimits)]);
+/** Casas con chimenea: las que tienen jardín y los áticos. */
+const WITH_FIREPLACE = new Set(['chalet', 'adosado', 'pareado', 'casa', 'atico']);
+
+/** La energía de la calefacción cambia de una casa a la siguiente; una de cada tres tiene armarios. */
+const withComforts = (person, index) => {
+  const { home: details } = person;
+  const features = {
+    ...details.features,
+    heatingEnergy: HEATING_ENERGIES[index % HEATING_ENERGIES.length],
+    ...(WITH_FIREPLACE.has(details.type) ? { fireplace: true } : {}),
+    ...(index % 3 === 0 ? { builtInWardrobes: true } : {}),
+  };
+  return { ...person, home: { ...details, features } };
+};
+
+export const PEOPLE = Object.freeze(
+  [...FIRST_PEOPLE, ...MORE_PEOPLE.map(withPriceLimits)].map(withComforts),
+);
 
 /**
  * Permutas ya formadas: cada persona da «me gusta» a la siguiente y la última, a la primera.
