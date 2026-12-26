@@ -104,6 +104,20 @@ test('cada persona busca a un precio de 150.000 € más o menos que el de su ca
   assert.deepEqual(priceRangeOf({ home: { euros: 100_000 } }), { min: 0, max: 250_000 });
 });
 
+test('en cada comunidad hay dueños de al menos cinco tipos de vivienda que buscan en Madrid a cualquier precio', () => {
+  const mansion = { community: 'Comunidad de Madrid', home: { euros: 900_000 } };
+  for (const name of Object.keys(COMMUNITIES)) {
+    const open = FREE_PEOPLE.filter((p) => p.community === name && p.anyPrice);
+    assert.ok(open.every((p) => priceRangeOf(p) === null && p.wants.includes(mansion.community)));
+    const types = new Set(open.map((p) => p.home.type));
+    assert.ok(types.size >= 5, `${name}: ${[...types].join()}`);
+  }
+});
+
+test('la mayoría sigue buscando con límite de precio, para probar también el aviso', () => {
+  assert.ok(PEOPLE.filter((p) => !p.anyPrice).length > PEOPLE.length / 2);
+});
+
 test('las permutas preparadas son compatibles y cruzan comunidades', () => {
   for (const { people } of EXCHANGES)
     people.forEach((key, index) => {
