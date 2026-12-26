@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { SearchPreferencesIncompleteError } from './errors.js';
 import {
   newSearchPreferences,
   normalizedMunicipalities,
@@ -76,18 +75,16 @@ describe('newSearchPreferences', () => {
     expect(normalizedMunicipalities(preferences)).toEqual(['alcala de henares', 'getafe']);
   });
 
-  it('Scenario: Sin zona - sin municipio ni punto con radio no se guarda', () => {
-    expect(() => newSearchPreferences(PRICES)).toThrow(SearchPreferencesIncompleteError);
-    expect(() => newSearchPreferences({ ...PRICES, municipalities: [] })).toThrow(
-      SearchPreferencesIncompleteError,
-    );
-  });
-
-  it('el error de zona señala el campo y es una regla de negocio', () => {
-    const error = new SearchPreferencesIncompleteError();
-
-    expect(error.code).toBe('SEARCH_PREFERENCES_INCOMPLETE');
-    expect(error.kind).toBe('rule');
-    expect(error.fields).toEqual(['municipalities']);
+  it('Scenario: Sin zona - unas preferencias sin ninguna zona son válidas: se busca en toda España', () => {
+    expect(newSearchPreferences({})).toEqual({
+      center: null,
+      radiusKm: null,
+      municipalities: [],
+      provinces: [],
+      filters: {},
+      minPriceCents: null,
+      maxPriceCents: null,
+    });
+    expect(newSearchPreferences({ ...PRICES, municipalities: [] })).toMatchObject(PRICES);
   });
 });

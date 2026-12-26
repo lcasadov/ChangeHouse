@@ -13,16 +13,13 @@ function blockedBetween(a: SQL, b: SQL): SQL {
        OR (ub.blocker_id = ${b} AND ub.blocked_id = ${a}))`;
 }
 
-/** Una vivienda de un ciclo con las preferencias efectivas de su dueño; importes como `float8`. */
+/** Una vivienda de un ciclo; importes como `float8`. */
 interface MemberRow extends Record<string, unknown> {
   id: string;
   owner_id: string;
   status: HomeStatus;
   value_min_cents: number | null;
   value_max_cents: number | null;
-  has_preferences: boolean;
-  min_price_cents: number | null;
-  max_price_cents: number | null;
 }
 
 function toCycleHome(row: MemberRow): CycleHome {
@@ -32,9 +29,6 @@ function toCycleHome(row: MemberRow): CycleHome {
     status: row.status,
     valueMinCents: row.value_min_cents,
     valueMaxCents: row.value_max_cents,
-    prices: row.has_preferences
-      ? { minPriceCents: row.min_price_cents, maxPriceCents: row.max_price_cents }
-      : null,
   };
 }
 
@@ -56,7 +50,7 @@ export const MAX_CHAIN_CANDIDATES = 100;
 
 /**
  * Ciclos candidatos en PostgreSQL (README §11). Lee las aristas y el estado actual de las viviendas
- * dentro de la transacción del me gusta; la validación (publicación y RN-03) es del dominio. Descarta
+ * dentro de la transacción del me gusta; la validación (publicación y valor) es del dominio. Descarta
  * los ciclos en los que dos dueños se han bloqueado, en cualquier sentido (RF-63).
  */
 export class DrizzleCycleCandidates implements CycleCandidates {
@@ -113,7 +107,7 @@ export class DrizzleCycleCandidates implements CycleCandidates {
     });
   }
 
-  /** Las viviendas con las preferencias efectivas de su dueño: las de la vivienda o, si no, las suyas. */
+  /** Las viviendas indicadas, por su identificador. */
   private async members(homeIds: readonly string[]): Promise<Map<string, CycleHome>> {
     const ids = sql.join(
       homeIds.map((id) => sql`${id}::uuid`),
@@ -122,18 +116,8 @@ export class DrizzleCycleCandidates implements CycleCandidates {
     const rows = await this.db.execute<MemberRow>(sql`
       SELECT h.id, h.owner_id, h.status,
              h.value_min_cents::float8 AS value_min_cents,
-             h.value_max_cents::float8 AS value_max_cents,
-             ep.id IS NOT NULL AS has_preferences,
-             ep.min_price_cents::float8 AS min_price_cents,
-             ep.max_price_cents::float8 AS max_price_cents
+             h.value_max_cents::float8 AS value_max_cents
       FROM homes h
-      LEFT JOIN LATERAL (
-        SELECT sp.id, sp.min_price_cents, sp.max_price_cents
-        FROM search_preferences sp
-        WHERE sp.home_id = h.id OR (sp.user_id = h.owner_id AND sp.home_id IS NULL)
-        ORDER BY sp.home_id IS NULL
-        LIMIT 1
-      ) ep ON true
       WHERE h.id IN (${ids})`);
     return new Map([...rows].map((row) => [row.id, toCycleHome(row)]));
   }

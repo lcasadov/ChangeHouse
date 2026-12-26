@@ -114,10 +114,16 @@ function query(origin: Home | null, overrides: Partial<CandidateQuery> = {}): Ca
     preferences: newSearchPreferences({ ...PRICES, municipalities: ['Leganés'] }),
     includeVpp: false,
     origin,
+    originValueCents: origin?.valueMinCents ?? null,
     after: null,
     limit: 50,
     ...overrides,
   };
+}
+
+/** Cada vivienda encontrada con si la mía encaja con lo que busca su dueño. */
+async function fits(q: CandidateQuery): Promise<[string, boolean | null][]> {
+  return (await repository.findCandidates(q)).map(({ home, fitsOwner }) => [home.id, fitsOwner]);
 }
 
 async function found(q: CandidateQuery): Promise<string[]> {
@@ -160,7 +166,7 @@ afterAll(async () => {
 });
 
 describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () => {
-  it('Scenario: Compatibles en ambos sentidos - una vivienda en Leganés cuyo dueño busca en Getafe aparece con el precio que busca su dueño', async () => {
+  it('Scenario: Compatibles en ambos sentidos - una vivienda en Leganés cuyo dueño busca en Getafe aparece y encaja', async () => {
     const mine = await myHome();
     const candidate = await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes), {
       valueMinCents: euros(220_000),
@@ -202,21 +208,21 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
         },
       },
       publishedAt: candidate.publishedAt,
-      ownerPrices: {
-        minPriceCents: euros(190_000),
-        maxPriceCents: euros(210_000),
-      },
+      fitsOwner: true,
     });
   });
 
-  it('Scenario: Su dueño no busca en mi zona - una vivienda que me encaja cuyo dueño solo busca en Valencia no aparece', async () => {
+  it('Scenario: Su dueño no busca en mi zona - una vivienda que me encaja cuyo dueño solo busca en Valencia aparece después, sin encajar', async () => {
     const mine = await myHome();
     await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
     await prefer(OWNER_A, { municipalities: ['Valencia'] });
     await published(homeId(2), OWNER_B, placeIn('Leganés', POINTS.leganes));
     await prefer(OWNER_B, { municipalities: ['getafe'] });
 
-    expect(await found(query(mine))).toEqual([homeId(2)]);
+    expect(await fits(query(mine))).toEqual([
+      [homeId(2), true],
+      [homeId(1), false],
+    ]);
   });
 
   it('la zona inversa también admite un punto con radio alrededor de mi vivienda', async () => {
@@ -226,7 +232,10 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
     await published(homeId(2), OWNER_B, placeIn('Leganés', POINTS.leganes));
     await prefer(OWNER_B, { center: POINTS.valencia, radiusKm: 50 });
 
-    expect(await found(query(mine))).toEqual([homeId(1)]);
+    expect(await fits(query(mine))).toEqual([
+      [homeId(1), true],
+      [homeId(2), false],
+    ]);
   });
 
   it('las preferencias propias de la vivienda candidata sustituyen a las de su dueño', async () => {
@@ -234,20 +243,41 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
     await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
     await published(homeId(2), OWNER_A, placeIn('Leganés', POINTS.leganes));
     await prefer(OWNER_A, { municipalities: ['Valencia'] });
-    await prefer(OWNER_A, { municipalities: ['Getafe'], maxPriceCents: euros(170_000) }, homeId(2));
+    await prefer(OWNER_A, { municipalities: ['Getafe'] }, homeId(2));
 
-    const candidates = await repository.findCandidates(query(mine));
-
-    expect(candidates.map((candidate) => candidate.home.id)).toEqual([homeId(2)]);
-    expect(candidates[0]?.ownerPrices?.maxPriceCents).toBe(euros(170_000));
+    expect(await fits(query(mine))).toEqual([
+      [homeId(2), true],
+      [homeId(1), false],
+    ]);
   });
 
-  it('una candidata cuyo dueño no tiene preferencias no es compatible desde una vivienda', async () => {
+  it('Scenario: Dueño que no ha buscado nada - sin preferencias, o sin zona, encaja cualquiera', async () => {
     const mine = await myHome();
     await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
+    await published(homeId(2), OWNER_B, placeIn('Leganés', POINTS.leganes));
+    await prefer(OWNER_B, {});
 
-    expect(await found(query(mine))).toEqual([]);
+    expect(await fits(query(mine))).toEqual([
+      [homeId(2), true],
+      [homeId(1), true],
+    ]);
   });
+
+  it.each<[string, Partial<SearchPreferencesInput>, boolean]>([
+    ['hasta 199.999 €', { maxPriceCents: euros(199_999) }, false],
+    ['hasta 200.000 €', { maxPriceCents: euros(200_000) }, true],
+    ['desde 200.001 €', { minPriceCents: euros(200_001) }, false],
+    ['desde 200.000 €', { minPriceCents: euros(200_000) }, true],
+  ])(
+    'Scenario: Mi vivienda fuera de su rango - vale 200.000 € y su dueño busca %s',
+    async (_label, prices, expected) => {
+      const mine = await myHome();
+      await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
+      await prefer(OWNER_A, prices);
+
+      expect(await fits(query(mine))).toEqual([[homeId(1), expected]]);
+    },
+  );
 
   it.each<[string, SearchFilters]>([
     ['un tipo que no es el mío', { types: ['chalet', 'atico'] }],
@@ -261,7 +291,7 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
     await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes));
     await prefer(OWNER_A, { municipalities: ['Getafe'], filters });
 
-    expect(await found(query(mine))).toEqual([]);
+    expect(await fits(query(mine))).toEqual([[homeId(1), false]]);
   });
 
   it('si lo que pide el dueño de la candidata lo cumple mi vivienda, encaja', async () => {
@@ -280,7 +310,7 @@ describe('DrizzleDiscoveryRepository: compatibilidad en los dos sentidos', () =>
       },
     });
 
-    expect(await found(query(mine))).toEqual([homeId(1)]);
+    expect(await fits(query(mine))).toEqual([[homeId(1), true]]);
   });
 });
 
@@ -359,18 +389,18 @@ describe('DrizzleDiscoveryRepository: provincias', () => {
   });
 
   it.each([
-    ['Su dueño busca en mi provincia', ['28'], 1],
-    ['Su dueño busca en otra provincia', ['11'], 0],
-  ])('Scenario: %s', async (_scenario, provinces, count) => {
+    ['Su dueño busca en mi provincia', ['28'], true],
+    ['Su dueño busca en otra provincia', ['11'], false],
+  ])('Scenario: %s', async (_scenario, provinces, expected) => {
     const mine = await myHome({ location: placeIn('Getafe', POINTS.getafe, '28') });
     await published(homeId(1), OWNER_A, placeIn('Sevilla', POINTS.sevilla, '41'));
     await prefer(OWNER_A, { provinces });
 
-    const ids = await found(
+    const result = await fits(
       query(mine, { preferences: newSearchPreferences({ provinces: ['41'] }) }),
     );
 
-    expect(ids).toHaveLength(count);
+    expect(result).toEqual([[homeId(1), expected]]);
   });
 
   it('las provincias se suman a los municipios', async () => {
@@ -396,7 +426,17 @@ describe('DrizzleDiscoveryRepository: provincias', () => {
     expect(await found(query(null, { preferences: byProvince }))).toEqual([]);
     expect(await found(query(null))).toEqual([home.id]);
     // Mi vivienda tampoco tiene provincia: su dueño busca en Madrid, pero no puede saberse que está
-    expect(await found(query(mine))).toEqual([]);
+    expect(await fits(query(mine))).toEqual([[home.id, false]]);
+  });
+
+  it('Scenario: Sin zona - se busca en toda España', async () => {
+    await published(homeId(1), OWNER_A, placeIn('Sevilla', POINTS.sevilla, '41'));
+    await published(homeId(2), OWNER_B, placeIn('Leganés', POINTS.leganes));
+
+    expect(await found(query(null, { preferences: newSearchPreferences({}) }))).toEqual([
+      homeId(2),
+      homeId(1),
+    ]);
   });
 });
 
@@ -508,11 +548,36 @@ describe('DrizzleDiscoveryRepository: orden y cursor', () => {
 
     expect(await found(query(null))).toEqual([homeId(3), homeId(2), homeId(4), homeId(1)]);
     expect(await found(query(null, { limit: 2 }))).toEqual([homeId(3), homeId(2)]);
-    expect(await found(query(null, { after: { at: same, id: homeId(3) } }))).toEqual([
+    expect(await found(query(null, { after: { fits: false, at: same, id: homeId(3) } }))).toEqual([
       homeId(2),
       homeId(4),
       homeId(1),
     ]);
+  });
+
+  it('Scenario: Orden - primero las que encajan, y el cursor pasa de unas a otras', async () => {
+    const mine = await myHome();
+    await prefer(OWNER_A, { municipalities: ['Getafe'] });
+    await prefer(OWNER_B, { municipalities: ['Valencia'] });
+    const [oldFit, newFit] = [
+      await published(homeId(1), OWNER_A, placeIn('Leganés', POINTS.leganes)),
+      await published(homeId(2), OWNER_A, placeIn('Leganés', POINTS.leganes)),
+    ];
+    const [oldRest, newRest] = [
+      await published(homeId(3), OWNER_B, placeIn('Leganés', POINTS.leganes)),
+      await published(homeId(4), OWNER_B, placeIn('Leganés', POINTS.leganes)),
+    ];
+    const after = (home: Home, isFit: boolean) => ({
+      after: { fits: isFit, at: home.publishedAt ?? new Date(0), id: home.id },
+    });
+
+    expect(await found(query(mine))).toEqual([newFit.id, oldFit.id, newRest.id, oldRest.id]);
+    expect(await found(query(mine, after(newFit, true)))).toEqual([
+      oldFit.id,
+      newRest.id,
+      oldRest.id,
+    ]);
+    expect(await found(query(mine, after(newRest, false)))).toEqual([oldRest.id]);
   });
 });
 
@@ -577,14 +642,21 @@ describe('DrizzleDiscoveryRepository: rendimiento (RNF-20)', () => {
       limit: 63,
     });
 
-    const warmUp = await repository.findCandidates(page);
-    const result = await connection.db.execute<{ 'QUERY PLAN': { 'Execution Time': number }[] }>(
-      drizzleSql`EXPLAIN (ANALYZE, FORMAT JSON) ${candidateQuerySql(page)}`,
-    );
-    const executionMs =
-      result[0]?.['QUERY PLAN'][0]?.['Execution Time'] ?? Number.POSITIVE_INFINITY;
+    const anywhere = { ...page, preferences: newSearchPreferences({}) };
 
-    expect(warmUp.length).toBeGreaterThan(0);
-    expect(executionMs).toBeLessThan(BUDGET_MS);
+    for (const [label, search] of [
+      ['con zona', page],
+      ['toda España', anywhere],
+    ] as const) {
+      const warmUp = await repository.findCandidates(search);
+      const result = await connection.db.execute<{ 'QUERY PLAN': { 'Execution Time': number }[] }>(
+        drizzleSql`EXPLAIN (ANALYZE, FORMAT JSON) ${candidateQuerySql(search)}`,
+      );
+      const executionMs =
+        result[0]?.['QUERY PLAN'][0]?.['Execution Time'] ?? Number.POSITIVE_INFINITY;
+
+      expect(warmUp.length, label).toBeGreaterThan(0);
+      expect(executionMs, label).toBeLessThan(BUDGET_MS);
+    }
   });
 });

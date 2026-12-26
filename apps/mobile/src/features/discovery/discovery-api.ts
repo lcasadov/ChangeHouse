@@ -1,6 +1,6 @@
 import type { components } from '../../api/schema';
 
-/** Tarjeta de descubrimiento: la vivienda en su forma pública más la compensación (`DiscoveryCard`). */
+/** Tarjeta de descubrimiento: la vivienda en su forma pública más la compensación y el encaje (`DiscoveryCard`). */
 export type DiscoveryCard = components['schemas']['DiscoveryCard'];
 
 /** Forma pública de una vivienda ajena (`HomePublic`): sin dirección postal ni datos del propietario. */
@@ -26,8 +26,6 @@ export type DiscoveryApiErrorKind =
   | 'home-required'
   /** La vivienda desde la que se busca no existe, no es suya o ya no está publicada (404). */
   | 'not-found'
-  /** Aún no hay preferencias de búsqueda (422 `SEARCH_PREFERENCES_REQUIRED`). */
-  | 'preferences-required'
   /** El servidor rechaza la petición (400): cursor o límite no válidos. */
   | 'invalid'
   | 'server';
@@ -102,7 +100,7 @@ export interface DiscoveryQuery {
 
 /** Puerto de salida del descubrimiento; el adaptador HTTP vive en `http-discovery-api.ts`. */
 export interface DiscoveryApi {
-  /** Una página de tarjetas compatibles (`discoverHomes`). */
+  /** Una página de tarjetas (`discoverHomes`). */
   list: (query: DiscoveryQuery) => Promise<DiscoveryPage>;
   /** La forma pública de una vivienda ajena publicada (`getHome`). */
   getPublicHome: (homeId: string) => Promise<PublicHome>;

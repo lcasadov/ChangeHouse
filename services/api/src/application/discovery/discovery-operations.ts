@@ -1,13 +1,16 @@
 import type { Home } from '../../domain/home/home.js';
+import type { Money } from '../../domain/home/money.js';
 import {
   acceptsPrice,
+  classifyCompensation,
   type Compensation,
-  evaluateExchange,
-  type ExchangeSide,
   type PriceRange,
   referenceValue,
 } from '../../domain/matching/compensation.js';
-import type { SearchPreferences } from '../../domain/search-preferences/search-preferences.js';
+import {
+  newSearchPreferences,
+  type SearchPreferences,
+} from '../../domain/search-preferences/search-preferences.js';
 import type { UserRepository } from '../account/user-repository.js';
 import { HomeNotFoundError } from '../home/errors.js';
 import type { HomeRepository } from '../home/home-repository.js';
@@ -19,16 +22,16 @@ import {
 } from '../home/home-views.js';
 import type { PhotoRepository } from '../home/photo-repository.js';
 import type { PhotoStorage } from '../home/photo-storage.js';
-import { encodeCursor } from '../moderation/cursor.js';
 import type { EffectivePreferences } from '../search-preferences/search-preferences-operations.js';
 import type { SearchPreferencesRepository } from '../search-preferences/search-preferences-repository.js';
+import { encodePosition, positionOf } from './discovery-cursor.js';
 import type {
   CandidateQuery,
   DiscoveryCandidate,
   DiscoveryPosition,
   DiscoveryRepository,
 } from './discovery-repository.js';
-import { HomeIdRequiredError, SearchPreferencesRequiredError } from './errors.js';
+import { HomeIdRequiredError } from './errors.js';
 
 export interface DiscoveryDeps {
   homes: HomeRepository;
@@ -49,9 +52,11 @@ export interface DiscoverQuery {
   limit: number;
 }
 
-/** `DiscoveryCard` del contrato: la forma pública más la compensación (`null` en modo `seeker`). */
+/** `DiscoveryCard` del contrato: la forma pública más lo que depende de mi vivienda (`null` en modo `seeker`). */
 export interface DiscoveryCardView extends HomePublicView {
   compensation: Compensation | null;
+  /** Si mi vivienda encaja con lo que busca su dueño; no se dice qué busca. */
+  fitsOwnerSearch: boolean | null;
 }
 
 export interface DiscoveryPage {
@@ -67,11 +72,11 @@ const OVERSAMPLING = 3;
  */
 const MAX_SCAN_ROUNDS = 5;
 
-/** Desde dónde y con qué se busca; `mine` solo cuando se busca desde una vivienda propia. */
+/** Desde dónde y con qué se busca; `mineCents` es el valor de la vivienda propia. */
 interface Search {
   origin: Home | null;
   preferences: SearchPreferences;
-  mine: ExchangeSide | null;
+  mineCents: Money | null;
 }
 
 interface Match {
@@ -105,7 +110,10 @@ async function originOf(
   return published[0] ?? null;
 }
 
-/** Las preferencias efectivas de la vivienda, o las por defecto del usuario en modo `seeker`. */
+/**
+ * Las preferencias efectivas de la vivienda, o las por defecto del usuario en modo `seeker`. Quien
+ * todavía no ha guardado ninguna busca en toda España y sin filtros.
+ */
 async function preferencesFor(
   deps: DiscoveryDeps,
   userId: string,
@@ -114,45 +122,38 @@ async function preferencesFor(
   const preferences = origin
     ? (await deps.effectivePreferences(origin.id))?.preferences
     : await deps.preferences.find({ userId, homeId: null });
-  if (!preferences) throw new SearchPreferencesRequiredError();
-  return preferences;
+  return preferences ?? newSearchPreferences({});
 }
 
-/** Un lado del intercambio; `null` si a la vivienda le falta el rango de valor. */
-function sideOf(
-  home: Pick<PublicHome, 'valueMinCents' | 'valueMaxCents'>,
-  { minPriceCents, maxPriceCents }: PriceRange,
-): ExchangeSide | null {
-  const { valueMinCents, valueMaxCents } = home;
+/** El valor de una vivienda; `null` si le falta el rango de valor. */
+function valueOf({
+  valueMinCents,
+  valueMaxCents,
+}: Pick<PublicHome, 'valueMinCents' | 'valueMaxCents'>): Money | null {
   if (valueMinCents === null || valueMaxCents === null) return null;
-  return { valueMinCents, valueMaxCents, minPriceCents, maxPriceCents };
+  return referenceValue({ valueMinCents, valueMaxCents });
 }
 
 const hasPriceLimit = ({ minPriceCents, maxPriceCents }: PriceRange) =>
   minPriceCents !== null || maxPriceCents !== null;
 
-/** Sin vivienda propia solo cuenta mi precio; una candidata sin valor solo aparece si no lo he puesto. */
-function withinMyPrice({ preferences }: Search, { home }: DiscoveryCandidate): boolean {
-  const side = sideOf(home, preferences);
-  return side ? acceptsPrice(side, referenceValue(side)) : !hasPriceLimit(preferences);
-}
-
-/** Fase 2: el precio encaja en los dos sentidos (RN-03) o, sin vivienda propia, solo en el mío. */
+/**
+ * Fase 2: solo cuenta mi precio. Lo que busca su dueño no descarta nada (RN-02), pero desde una
+ * vivienda propia hacen falta los dos valores para decir la compensación.
+ */
 function matchOf(search: Search, candidate: DiscoveryCandidate): Match | null {
-  if (search.origin === null) {
-    return withinMyPrice(search, candidate) ? { candidate, compensation: null } : null;
+  const theirsCents = valueOf(candidate.home);
+  if (theirsCents === null) {
+    const shown = search.origin === null && !hasPriceLimit(search.preferences);
+    return shown ? { candidate, compensation: null } : null;
   }
-  const theirs = candidate.ownerPrices && sideOf(candidate.home, candidate.ownerPrices);
-  const compensation = search.mine && theirs ? evaluateExchange(search.mine, theirs) : null;
-  return compensation ? { candidate, compensation } : null;
+  if (!acceptsPrice(search.preferences, theirsCents)) return null;
+  if (search.origin === null) return { candidate, compensation: null };
+  if (search.mineCents === null) return null;
+  return { candidate, compensation: classifyCompensation(search.mineCents, theirsCents) };
 }
 
-const positionOf = (candidate: DiscoveryCandidate): DiscoveryPosition => ({
-  at: candidate.publishedAt,
-  id: candidate.home.id,
-});
-
-/** Añade las compatibles de un lote hasta tener una más de las pedidas; devuelve la última examinada. */
+/** Añade las que entran en mi precio de un lote hasta tener una más de las pedidas; devuelve la última examinada. */
 function collect(
   search: Search,
   batch: readonly DiscoveryCandidate[],
@@ -197,9 +198,9 @@ async function scan(
 function nextCursorOf(result: Scan, page: readonly Match[], limit: number): string | null {
   const lastCard = page.at(-1);
   if (result.matches.length > limit && lastCard)
-    return encodeCursor(positionOf(lastCard.candidate));
+    return encodePosition(positionOf(lastCard.candidate));
   if (result.exhausted || result.last === null) return null;
-  return encodeCursor(result.last);
+  return encodePosition(result.last);
 }
 
 async function cardsOf(deps: DiscoveryDeps, page: readonly Match[]): Promise<DiscoveryCardView[]> {
@@ -213,14 +214,15 @@ async function cardsOf(deps: DiscoveryDeps, page: readonly Match[]): Promise<Dis
       ),
     ),
     compensation,
+    fitsOwnerSearch: candidate.fitsOwner,
   }));
 }
 
 /**
- * Tarjetas de descubrimiento (RF-40, RF-44, RN-06, RN-11). Desde una vivienda propia publicada:
- * fase 1 en el almacén (zona, filtros, exclusiones y compatibilidad inversa) y fase 2 en el
- * dominio (precio en los dos sentidos). Sin vivienda publicada (`seeker`), con las preferencias
- * por defecto y su rango de precio, sin compatibilidad inversa ni compensación.
+ * Tarjetas de descubrimiento (RF-40, RF-44, RN-02, RN-06, RN-11): todas las viviendas que cumplen
+ * lo que busco, primero aquellas cuyo dueño busca algo como la mía. Fase 1 en el almacén (zona,
+ * filtros, exclusiones, encaje y orden) y fase 2 en el dominio (mi precio y la compensación). Sin
+ * vivienda publicada (`seeker`), con las preferencias por defecto, sin encaje ni compensación.
  */
 async function discoverHomes(
   deps: DiscoveryDeps,
@@ -230,12 +232,14 @@ async function discoverHomes(
   const origin = await originOf(deps, userId, query.homeId);
   const preferences = await preferencesFor(deps, userId, origin);
   const user = await deps.users.findById(userId);
-  const search: Search = { origin, preferences, mine: origin && sideOf(origin, preferences) };
+  const mineCents = origin && valueOf(origin);
+  const search: Search = { origin, preferences, mineCents };
   const candidateQuery = {
     viewerId: userId,
     preferences,
     includeVpp: user?.meetsVppRequirements ?? false,
     origin,
+    originValueCents: mineCents,
   };
   const result = await scan(deps, candidateQuery, search, query.after ?? null, query.limit);
   const page = result.matches.slice(0, query.limit);

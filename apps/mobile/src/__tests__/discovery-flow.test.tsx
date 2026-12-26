@@ -41,6 +41,8 @@ interface OpenOptions {
   theme?: 'light' | 'dark';
   url?: string;
   preferences?: null;
+  /** La búsqueda propia de algunas viviendas, por su identificador. */
+  ownSearch?: Record<string, { municipalities: string[]; filters: object }>;
 }
 
 /** Una persona dada de alta que abre «Explorar» (o la ruta indicada). */
@@ -52,6 +54,7 @@ async function open({
   theme,
   url,
   preferences,
+  ownSearch = {},
 }: OpenOptions = {}) {
   const backend = new FakeBackend({
     registered: true,
@@ -60,6 +63,9 @@ async function open({
     discoveryCards: cards,
     ...(preferences === undefined ? {} : { searchPreferences: preferences }),
   });
+  for (const [id, own] of Object.entries(ownSearch)) {
+    backend.searchPreferences.byHome.set(id, { ...own });
+  }
   if (pageSize) backend.discovery.pageSize = pageSize;
   const auth = new FakeAuthService({ initialUser: authUser() });
   await renderSessionApp({
@@ -383,6 +389,21 @@ describe('Elegir la vivienda desde la que se busca', () => {
     ]);
   });
 
+  it('el detalle avisa según la vivienda elegida aunque desde la otra la misma casa sí encajara', async () => {
+    const backend = await open({ homes: [malasana, chamberi], cards: [] });
+    const card = discoveryCard(withArea('Zona 1'));
+    backend.discovery.byHome.set(malasana.id, [{ ...card, fitsOwnerSearch: true }]);
+    backend.discovery.byHome.set(chamberi.id, [{ ...card, fitsOwnerSearch: false }]);
+    const selector = await screen.findByLabelText(d.homeSelector.label);
+    await cardWith('Zona 1');
+    await fireEvent.press(within(selector).getByRole('radio', { name: 'Piso en Chamberí' }));
+    expect(await screen.findByText(d.fit.notice)).toBeTruthy();
+
+    await fireEvent.press(await cardWith('Zona 1'));
+
+    expect(await screen.findByText(d.fit.detail)).toBeTruthy();
+  });
+
   it('con una sola vivienda publicada no hay selector', async () => {
     await open({ homes: [malasana, published({ status: 'paused' })], cards: zoneCards(1) });
     await cardWith('Zona 1');
@@ -427,6 +448,36 @@ describe('Elegir la vivienda desde la que se busca', () => {
   });
 });
 
+describe('Vivienda que no encaja con lo que busca su dueño', () => {
+  it('Scenario: No encaja por el precio - la tarjeta y el detalle avisan, y se le puede dar «Me gusta»', async () => {
+    const backend = await open({
+      cards: [discoveryCard({ ...withArea('Zona 1'), fitsOwnerSearch: false })],
+    });
+    await cardWith('Zona 1');
+    expect(screen.getByText(d.fit.notice)).toBeTruthy();
+
+    await fireEvent.press(await cardWith('Zona 1'));
+    expect(await screen.findByText(d.fit.detail)).toBeTruthy();
+    await fireEvent.press(button(d.detail.back));
+    await cardWith('Zona 1');
+    await fireEvent.press(button(d.actions.like));
+
+    await waitFor(() => {
+      expect(backend.requestsTo('POST', '/me/likes')).toHaveLength(1);
+    });
+  });
+
+  it('Scenario: Encaja - ni la tarjeta ni el detalle avisan', async () => {
+    await open({ cards: [discoveryCard({ ...withArea('Zona 1'), fitsOwnerSearch: true })] });
+
+    await fireEvent.press(await cardWith('Zona 1'));
+
+    expect(await screen.findByText(d.detail.location.note)).toBeTruthy();
+    expect(screen.queryByText(d.fit.notice)).toBeNull();
+    expect(screen.queryByText(d.fit.detail)).toBeNull();
+  });
+});
+
 describe('Sin más viviendas', () => {
   it('Scenario: Sin más viviendas - sugiere ampliar la zona o el precio con acceso a los filtros', async () => {
     await open({ cards: [] });
@@ -449,6 +500,47 @@ describe('Sin más viviendas', () => {
 
     expect(await screen.findByRole('header', { name: s.sheet.title })).toBeTruthy();
     expect(screen.getAllByLabelText(s.bar.label)).toHaveLength(2);
+  });
+
+  it('sin zona no propone ampliarla: solo ajustar el precio', async () => {
+    await open({ cards: [], preferences: null });
+    await screen.findByRole('header', { name: d.end.title });
+
+    expect(screen.getByText(d.end.descriptionAnywhere)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: d.end.widenZone })).toBeNull();
+    await fireEvent.press(button(d.end.adjustPrice));
+
+    expect(await screen.findByRole('header', { name: s.sheet.title })).toBeTruthy();
+  });
+
+  it('si la vivienda tiene su propia búsqueda no dice «toda España» y la ampliación lleva a esa vivienda', async () => {
+    const home = published();
+    const backend = await open({
+      homes: [home],
+      cards: [],
+      preferences: null,
+      ownSearch: { [home.id]: { municipalities: ['Valencia'], filters: {} } },
+    });
+
+    expect(await screen.findByText(s.zone.ownSearch)).toBeTruthy();
+    expect(screen.queryByText(s.zone.everywhere)).toBeNull();
+    expect(await screen.findByText(d.end.description)).toBeTruthy();
+    await fireEvent.press(button(d.end.widenZone));
+
+    expect(await screen.findByText(s.home.title)).toBeTruthy();
+    expect(backend.requestsTo('PUT', '/me/search-preferences')).toHaveLength(0);
+  });
+
+  it('avisa de la búsqueda propia de la vivienda aunque la cuenta tenga sus zonas', async () => {
+    const home = published();
+    await open({
+      homes: [home],
+      cards: zoneCards(1),
+      ownSearch: { [home.id]: { municipalities: ['Valencia'], filters: {} } },
+    });
+
+    expect(await screen.findByText(s.zone.ownSearch)).toBeTruthy();
+    expect(screen.getByLabelText(s.zone.selected)).toBeTruthy();
   });
 
   it('al pasar la última tarjeta aparece el estado vacío', async () => {
@@ -558,23 +650,6 @@ describe('Paginación', () => {
 });
 
 describe('Errores', () => {
-  it('Scenario: Sin preferencias - el 422 lleva al paso de la zona y, al guardarla, a las tarjetas', async () => {
-    const backend = await open({ cards: zoneCards(1) });
-    await cardWith('Zona 1');
-    backend.discovery.rejectNext(422, { code: 'SEARCH_PREFERENCES_REQUIRED' });
-    await fireEvent.press(button(s.chips.garage));
-
-    expect(
-      await screen.findByRole('header', { name: s.firstUse.title }, SAVE_TIMEOUT),
-    ).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText(s.bar.label), 'getaf');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Getafe' }));
-    await fireEvent.press(button(s.firstUse.action));
-
-    expect(await cardWith('Zona 1')).toBeTruthy();
-    expect(screen.queryByRole('header', { name: s.firstUse.title })).toBeNull();
-  });
-
   it('un fallo de red se explica con una acción y reintentar carga las tarjetas', async () => {
     const backend = new FakeBackend({
       registered: true,

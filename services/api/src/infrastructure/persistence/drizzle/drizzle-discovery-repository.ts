@@ -13,6 +13,7 @@ import type {
   DiscoveryRepository,
 } from '../../../application/discovery/discovery-repository.js';
 import type { Home } from '../../../domain/home/home.js';
+import type { Money } from '../../../domain/home/money.js';
 import {
   normalizedMunicipalities,
   normalizeMunicipality,
@@ -49,9 +50,7 @@ interface CandidateRow extends Record<string, unknown> {
   approx_lat: number;
   approx_lng: number;
   published_ms: number;
-  has_preferences: boolean;
-  min_price_cents: number | null;
-  max_price_cents: number | null;
+  fits: boolean | null;
 }
 
 const HOME_COLUMNS = sql`
@@ -64,23 +63,26 @@ const HOME_COLUMNS = sql`
   ST_Y(h.approx_location::geometry) AS approx_lat, ST_X(h.approx_location::geometry) AS approx_lng,
   (extract(epoch FROM h.published_at) * 1000)::float8 AS published_ms`;
 
-const OWNER_PRICES = sql`
-  true AS has_preferences, cp.min_price_cents::float8 AS min_price_cents,
-  cp.max_price_cents::float8 AS max_price_cents`;
+/** Una columna de las preferencias efectivas: la de la vivienda si las tiene; si no, la de su dueño. */
+const effective = (column: string) =>
+  sql.raw(`CASE WHEN hp.id IS NOT NULL THEN hp.${column} ELSE up.${column} END AS ${column}`);
 
-const NO_OWNER_PRICES = sql`
-  false AS has_preferences, NULL::float8 AS min_price_cents, NULL::float8 AS max_price_cents`;
+const PREFERENCE_COLUMNS = [
+  'id',
+  'center',
+  'radius_km',
+  'municipalities_normalized',
+  'provinces',
+  'filters',
+  'min_price_cents',
+  'max_price_cents',
+];
 
-/** Preferencias efectivas del dueño de la candidata: las de la vivienda si las tiene; si no, las suyas. */
+/** Preferencias efectivas del dueño de la candidata (`cp`); con todo a nulo si no ha buscado nada. */
 const CANDIDATE_PREFERENCES = sql`
-  CROSS JOIN LATERAL (
-    SELECT sp.center, sp.radius_km, sp.municipalities_normalized, sp.provinces, sp.filters,
-           sp.min_price_cents, sp.max_price_cents
-    FROM search_preferences sp
-    WHERE sp.home_id = h.id OR (sp.user_id = h.owner_id AND sp.home_id IS NULL)
-    ORDER BY sp.home_id IS NULL
-    LIMIT 1
-  ) cp`;
+  LEFT JOIN search_preferences hp ON hp.home_id = h.id
+  LEFT JOIN search_preferences up ON up.user_id = h.owner_id AND up.home_id IS NULL
+  CROSS JOIN LATERAL (SELECT ${sql.join(PREFERENCE_COLUMNS.map(effective), sql`, `)}) cp`;
 
 const list = (values: readonly (string | number)[]): SQL =>
   sql.join(
@@ -91,9 +93,9 @@ const list = (values: readonly (string | number)[]): SQL =>
 /**
  * La candidata está en mi zona. Con un punto y un radio se mide desde su punto público (el exacto
  * si su dueño lo hizo público; si no, el centro de su zona), para que el radio no sirva para
- * acotar la dirección de nadie.
+ * acotar la dirección de nadie. Sin ninguna zona no hay condición: se busca en toda España.
  */
-function inMyZone(preferences: SearchPreferences): SQL {
+function inMyZone(preferences: SearchPreferences): SQL[] {
   const zones: SQL[] = [];
   if (preferences.center !== null && preferences.radiusKm !== null) {
     const center = pointSql(preferences.center);
@@ -108,7 +110,7 @@ function inMyZone(preferences: SearchPreferences): SQL {
     zones.push(sql`h.municipality_normalized IN (${list(municipalities)})`);
   if (preferences.provinces.length > 0)
     zones.push(sql`h.province_code IN (${list(preferences.provinces)})`);
-  return zones.length === 0 ? sql`false` : sql`(${sql.join(zones, sql` OR `)})`;
+  return zones.length === 0 ? [] : [sql`(${sql.join(zones, sql` OR `)})`];
 }
 
 /** Mis filtros sobre la candidata; un filtro booleano solo restringe si está activado. */
@@ -129,12 +131,14 @@ function meetsMyFilters(filters: SearchFilters): SQL[] {
   return conditions;
 }
 
-/** Mi vivienda está en la zona que busca el dueño de la candidata (`cp`). */
+/** Mi vivienda está en la zona que busca el dueño de la candidata (`cp`); si no tiene zona, vale cualquiera. */
 function inTheirZone(origin: Home): SQL {
   const { municipality, provinceCode } = origin.location;
   const normalized = municipality === undefined ? null : normalizeMunicipality(municipality);
   const point = pointSql(origin.location.exact);
-  return sql`((cp.center IS NOT NULL
+  return sql`((cp.center IS NULL AND cardinality(cp.municipalities_normalized) = 0
+               AND cardinality(cp.provinces) = 0)
+              OR (cp.center IS NOT NULL
                AND ST_DWithin(cp.center, ${point}, (cp.radius_km * ${METERS_PER_KM})::float8))
               OR ${normalized}::text = ANY(cp.municipalities_normalized)
               OR ${provinceCode ?? null}::text = ANY(cp.provinces))`;
@@ -159,6 +163,22 @@ function meetsTheirFilters(origin: Home): SQL {
     ],
     sql` AND `,
   );
+}
+
+/** El valor de mi vivienda entra en el precio que busca el dueño de la candidata (`cp`). */
+function inTheirPrice(valueCents: Money | null): SQL {
+  return sql`((cp.min_price_cents IS NULL OR cp.min_price_cents <= ${valueCents}::bigint)
+              AND (cp.max_price_cents IS NULL OR cp.max_price_cents >= ${valueCents}::bigint))`;
+}
+
+/**
+ * `f.fits`: mi vivienda encaja con lo que busca el dueño de la candidata (RN-02). Quien no ha
+ * buscado nada admite cualquiera; una condición que no se puede comprobar no encaja.
+ */
+function fitsOwnerSearch(origin: Home, valueCents: Money | null): SQL {
+  return sql`CROSS JOIN LATERAL (SELECT coalesce(cp.id IS NULL
+      OR (${inTheirZone(origin)} AND ${meetsTheirFilters(origin)}
+          AND ${inTheirPrice(valueCents)}), false) AS fits) f`;
 }
 
 /** Su dueño está suspendido: sus viviendas no aparecen en el descubrimiento (RF-90). */
@@ -197,12 +217,12 @@ function notBlockedWith(viewerId: string): SQL {
 }
 
 /**
- * Fase 1 del descubrimiento: viviendas publicadas, ajenas, de dueños no suspendidos y sin bloqueo conmigo (en ningún
- * sentido), en mi zona y con mis filtros, sin VPP si
- * no se incluyen y, desde una vivienda, sin las descartadas ni las que ya han recibido mi «Me gusta»
- * (en modo `seeker`, sin las descartadas desde la cuenta) y solo si mi vivienda encaja en la zona
- * y los filtros de las preferencias efectivas de su dueño (sin preferencias no es compatible). De
- * la publicada más recientemente a la más antigua; el id desempata y completa el cursor.
+ * Fase 1 del descubrimiento: viviendas publicadas, ajenas, de dueños no suspendidos y sin bloqueo
+ * conmigo (en ningún sentido), en mi zona y con mis filtros, sin VPP si no se incluyen y, desde una
+ * vivienda, sin las descartadas ni las que ya han recibido mi «Me gusta» (en modo `seeker`, sin las
+ * descartadas desde la cuenta). Lo que busca su dueño no excluye ninguna: solo decide `fits`, que
+ * va primero en el orden. Después, de la publicada más recientemente a la más antigua; el id
+ * desempata y completa el cursor.
  */
 export function candidateQuerySql(query: CandidateQuery): SQL {
   const { origin, after } = query;
@@ -212,30 +232,36 @@ export function candidateQuerySql(query: CandidateQuery): SQL {
     sql`h.owner_id <> ${query.viewerId}::uuid`,
     sql`NOT ${OWNER_SUSPENDED}`,
     notBlockedWith(query.viewerId),
-    inMyZone(query.preferences),
+    ...inMyZone(query.preferences),
     ...meetsMyFilters(query.preferences.filters),
   ];
   if (!query.includeVpp) conditions.push(sql`h.regime = 'libre'`);
   if (after !== null) {
     conditions.push(
-      sql`(h.published_at, h.id) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`,
+      origin === null
+        ? sql`(h.published_at, h.id) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`
+        : sql`(f.fits, h.published_at, h.id) <
+              (${after.fits}, ${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`,
     );
   }
   if (origin === null) {
     conditions.push(sql`NOT ${dismissedByAccount(query.viewerId)}`);
   } else {
-    conditions.push(
-      inTheirZone(origin),
-      meetsTheirFilters(origin),
-      sql`NOT ${dismissedFrom(origin)}`,
-      sql`NOT ${likedFrom(origin)}`,
-    );
+    conditions.push(sql`NOT ${dismissedFrom(origin)}`, sql`NOT ${likedFrom(origin)}`);
   }
+  const ownerSearch =
+    origin === null
+      ? { fits: sql`NULL::boolean AS fits`, joins: sql``, order: sql`` }
+      : {
+          fits: sql`f.fits`,
+          joins: sql`${CANDIDATE_PREFERENCES} ${fitsOwnerSearch(origin, query.originValueCents)}`,
+          order: sql`f.fits DESC, `,
+        };
   return sql`
-    SELECT ${HOME_COLUMNS}, ${origin === null ? NO_OWNER_PRICES : OWNER_PRICES}
-    FROM homes h ${origin === null ? sql`` : CANDIDATE_PREFERENCES}
+    SELECT ${HOME_COLUMNS}, ${ownerSearch.fits}
+    FROM homes h ${ownerSearch.joins}
     WHERE ${sql.join(conditions, sql` AND `)}
-    ORDER BY h.published_at DESC, h.id DESC
+    ORDER BY ${ownerSearch.order}h.published_at DESC, h.id DESC
     LIMIT ${query.limit}`;
 }
 
@@ -268,9 +294,7 @@ function toCandidate(row: CandidateRow): DiscoveryCandidate {
     },
     // Truncado al milisegundo: el cursor nunca queda por delante de la fila de la que sale
     publishedAt: new Date(Math.trunc(row.published_ms)),
-    ownerPrices: row.has_preferences
-      ? { minPriceCents: row.min_price_cents, maxPriceCents: row.max_price_cents }
-      : null,
+    fitsOwner: row.fits,
   };
 }
 

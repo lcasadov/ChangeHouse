@@ -47,6 +47,7 @@ interface Card {
   id: string;
   address?: unknown;
   compensation: { kind: string; amountCents: number } | null;
+  fitsOwnerSearch: boolean | null;
 }
 
 interface Page {
@@ -200,14 +201,17 @@ describe.skipIf(!emulatorAvailable())('discoverHomes con tokens reales y Postgre
       expect(page.nextCursor).toBeNull();
     });
 
-    it('Scenario: Su dueño no busca en mi zona - una vivienda que me encaja cuyo dueño solo busca en Valencia no aparece', async () => {
+    it('Scenario: Su dueño no busca en mi zona - una vivienda que me encaja cuyo dueño solo busca en Valencia aparece después, sin encajar', async () => {
       const { person } = await me();
-      await leganesOwner(220_000, { ...SEARCH_GETAFE, municipalities: ['Valencia'] });
       const compatible = await leganesOwner(210_000);
+      const other = await leganesOwner(220_000, { municipalities: ['Valencia'] });
 
       const page = await discover(person);
 
-      expect(idsOf(page)).toEqual([compatible.home]);
+      expect(page.items.map((card) => [card.id, card.fitsOwnerSearch])).toEqual([
+        [compatible.home, true],
+        [other.home, false],
+      ]);
     });
 
     it('Scenario: Precio fuera de mi rango - con un precio de hasta 230.000 €, una candidata de 260.000 € no aparece', async () => {
@@ -333,13 +337,15 @@ describe.skipIf(!emulatorAvailable())('discoverHomes con tokens reales y Postgre
   });
 
   describe('vivienda desde la que se busca y errores', () => {
-    it('sin preferencias de búsqueda es un 422 con su código', async () => {
+    it('Scenario: Cuenta nueva - sin preferencias ve viviendas de cualquier sitio', async () => {
       const seeker = await registered();
+      const other = await leganesOwner(220_000);
 
-      const response = await call(seeker, 'GET', '/v1/discover');
+      const page = await discover(seeker);
 
-      expect(response.statusCode).toBe(422);
-      expect(response.json()).toMatchObject({ code: 'SEARCH_PREFERENCES_REQUIRED' });
+      expect(page.items).toMatchObject([
+        { id: other.home, compensation: null, fitsOwnerSearch: null },
+      ]);
     });
 
     it('un owner con dos viviendas publicadas debe elegir: sin homeId es un 400 y con cada una se recalcula la compensación', async () => {

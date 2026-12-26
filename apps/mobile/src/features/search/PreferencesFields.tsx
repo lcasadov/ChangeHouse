@@ -20,17 +20,15 @@ import { ZonePicker } from './ZonePicker';
 
 const RADIUS_OPTIONS_KM = [2, 5, 10, 25, 50, 100] as const;
 const ROOM_OPTIONS = ['1', '2', '3', '4', '5'] as const;
-type MessageField = Exclude<keyof FormErrors, 'zone' | 'general'>;
+type MessageField = Exclude<keyof FormErrors, 'general'>;
 const FLAGS: readonly FlagFilter[] = ['garage', 'lift', 'exterior'];
 
 export interface PreferencesFieldsProps {
   form: PreferencesForm;
   onChange: (next: PreferencesForm) => void;
   errors: FormErrors;
-  /** `true` en el primer uso y en las preferencias de una vivienda; en «Explorar» la zona va en la barra. */
+  /** `true` en las preferencias de una vivienda; en «Explorar» la zona va en la barra. */
   includeZone: boolean;
-  /** `true` para mostrar también los filtros (la hoja); el primer uso solo pide lo esencial. */
-  full: boolean;
 }
 
 interface RoomsProps {
@@ -97,15 +95,13 @@ function ZoneFields({ draft, onChange, error }: Readonly<ZoneFieldsProps>) {
 }
 
 /**
- * Los campos de las preferencias de búsqueda: zona, precio desde y hasta y, en la hoja completa,
- * radio y filtros. Los errores (del cliente o de la API) salen junto a su campo.
+ * Los campos de las preferencias de búsqueda: zona, radio, precio desde y hasta y filtros. Los errores (del cliente o de la API) salen junto a su campo.
  */
 export function PreferencesFields({
   form,
   onChange,
   errors,
   includeZone,
-  full,
 }: Readonly<PreferencesFieldsProps>) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -124,13 +120,9 @@ export function PreferencesFields({
   return (
     <View style={{ gap: theme.space[4] }}>
       {includeZone ? (
-        <ZoneFields
-          draft={draft}
-          onChange={setDraft}
-          error={errors.zone ? t('search.zone.required') : undefined}
-        />
+        <ZoneFields draft={draft} onChange={setDraft} error={message('zone')} />
       ) : null}
-      {full && draft.center ? (
+      {draft.center ? (
         <ChoiceChips
           label={t('search.zone.radius')}
           options={radiusOptions}
@@ -142,7 +134,7 @@ export function PreferencesFields({
         />
       ) : null}
       <View style={{ gap: theme.space[3] }}>
-        {full ? <Text variant="heading">{t('search.sheet.price')}</Text> : null}
+        <Text variant="heading">{t('search.sheet.price')}</Text>
         <View style={{ flexDirection: 'row', gap: theme.space[3] }}>
           <View style={{ flex: 1 }}>
             <AmountField
@@ -169,60 +161,58 @@ export function PreferencesFields({
           {t('search.form.priceHint')}
         </Text>
       </View>
-      {full ? (
-        <View style={{ gap: theme.space[3] }}>
-          <Text variant="heading">{t('search.sheet.filters')}</Text>
-          <View accessibilityLabel={t('search.form.types')} style={{ gap: theme.space[2] }}>
-            <Text variant="label">{t('search.form.types')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-              {HOME_TYPES.map((type) => (
-                <Chip
-                  key={type}
-                  label={t(`homes.type.${type}`)}
-                  selected={draft.filters?.types?.includes(type) ?? false}
-                  onChange={() => {
-                    setDraft(toggleType(draft, type));
-                  }}
-                />
-              ))}
-            </View>
+      <View style={{ gap: theme.space[3] }}>
+        <Text variant="heading">{t('search.sheet.filters')}</Text>
+        <View accessibilityLabel={t('search.form.types')} style={{ gap: theme.space[2] }}>
+          <Text variant="label">{t('search.form.types')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+            {HOME_TYPES.map((type) => (
+              <Chip
+                key={type}
+                label={t(`homes.type.${type}`)}
+                selected={draft.filters?.types?.includes(type) ?? false}
+                onChange={() => {
+                  setDraft(toggleType(draft, type));
+                }}
+              />
+            ))}
           </View>
-          <RoomsChoice
-            label={t('search.form.minBedrooms')}
-            value={draft.filters?.minBedrooms}
-            onChange={(minBedrooms) => {
-              setDraft(withFilters(draft, { minBedrooms }));
-            }}
-          />
-          <RoomsChoice
-            label={t('search.form.minBathrooms')}
-            value={draft.filters?.minBathrooms}
-            onChange={(minBathrooms) => {
-              setDraft(withFilters(draft, { minBathrooms }));
-            }}
-          />
-          <TextField
-            label={t('search.form.minUsefulM2')}
-            value={form.minUsefulM2}
-            onChangeText={(minUsefulM2) => {
-              onChange({ ...form, minUsefulM2 });
-            }}
-            keyboardType="decimal-pad"
-            autoComplete="off"
-            error={message('minUsefulM2')}
-          />
-          {FLAGS.map((flag) => (
-            <Checkbox
-              key={flag}
-              label={t(`search.form.${flag}`)}
-              checked={draft.filters?.[flag] === true}
-              onChange={() => {
-                setDraft(toggleFlag(draft, flag));
-              }}
-            />
-          ))}
         </View>
-      ) : null}
+        <RoomsChoice
+          label={t('search.form.minBedrooms')}
+          value={draft.filters?.minBedrooms}
+          onChange={(minBedrooms) => {
+            setDraft(withFilters(draft, { minBedrooms }));
+          }}
+        />
+        <RoomsChoice
+          label={t('search.form.minBathrooms')}
+          value={draft.filters?.minBathrooms}
+          onChange={(minBathrooms) => {
+            setDraft(withFilters(draft, { minBathrooms }));
+          }}
+        />
+        <TextField
+          label={t('search.form.minUsefulM2')}
+          value={form.minUsefulM2}
+          onChangeText={(minUsefulM2) => {
+            onChange({ ...form, minUsefulM2 });
+          }}
+          keyboardType="decimal-pad"
+          autoComplete="off"
+          error={message('minUsefulM2')}
+        />
+        {FLAGS.map((flag) => (
+          <Checkbox
+            key={flag}
+            label={t(`search.form.${flag}`)}
+            checked={draft.filters?.[flag] === true}
+            onChange={() => {
+              setDraft(toggleFlag(draft, flag));
+            }}
+          />
+        ))}
+      </View>
     </View>
   );
 }

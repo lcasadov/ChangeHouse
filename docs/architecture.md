@@ -259,8 +259,8 @@ sequenceDiagram
     UC->>DB: Busca ciclos de 2 y 3 que contienen A→B
     DB-->>UC: Candidatos
     loop Cada ciclo candidato
-      UC->>Dom: Compensaciones y RN-03/RN-04/RN-06
-      Dom-->>UC: Compatible / no compatible
+      UC->>Dom: Compensaciones y RN-03/RN-04
+      Dom-->>UC: Aceptado / rechazado
     end
     UC->>DB: Inserta match con clave canónica única (evita duplicados)
     UC->>DB: COMMIT

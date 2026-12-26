@@ -171,7 +171,6 @@ describe('DrizzleCycleCandidates con ciclos de tres', () => {
       status: 'published',
       valueMinCents: euros(230_000),
       valueMaxCents: euros(230_000),
-      prices: { minPriceCents: null, maxPriceCents: euros(260_000) },
     });
   });
 
@@ -419,16 +418,15 @@ describe('likeHome con PostgreSQL: match en cadena', () => {
     await expect(operations().undoLastAction(BETO, b)).rejects.toBeInstanceOf(LikeInMatchError);
   });
 
-  it('Scenario: Un eslabón incompatible - si Carla no acepta recibir tan poco, no se crea el match', async () => {
+  it('Scenario: Un eslabón incompatible - aunque Carla busque algo más caro que lo que recibe, se crea el match', async () => {
     const { a, b, c } = await chain({ min: 201_000 });
     await like(b, c);
     await like(c, a);
 
-    const result = await operations().likeHome(ANA, { fromHomeId: a, targetHomeId: b });
+    const { match } = await operations().likeHome(ANA, { fromHomeId: a, targetHomeId: b });
 
-    expect(result).toEqual({ liked: true, match: null });
-    expect(await sql`SELECT 1 FROM matches`).toHaveLength(0);
-    expect(await sql`SELECT 1 FROM likes`).toHaveLength(3);
+    expect(match).toMatchObject({ type: 3, status: 'open' });
+    expect(await sql`SELECT 1 FROM matches`).toHaveLength(1);
   });
 
   it('Scenario: Nunca más de tres - el me gusta que cierra un ciclo de cuatro no crea ningún match', async () => {
@@ -456,24 +454,6 @@ describe('likeHome con PostgreSQL: match en cadena', () => {
     expect(result.match).toMatchObject({ type: 2 });
     const stored = await sql<{ key: string }[]>`SELECT cycle_key AS key FROM matches`;
     expect(stored).toEqual([{ key: cycleKey([a, b]) }]);
-  });
-
-  it('si el directo no es aceptable, se crea la cadena', async () => {
-    const a = await home(ANA, 200_000);
-    const b = await home(BETO, 210_000);
-    const c = await home(CARLA, 215_000);
-    await preferences(ANA, { max: 260_000 });
-    // En el directo Beto recibiría una de 200.000 € y busca desde 205.000 €; en la cadena, una de 215.000 €
-    await preferences(BETO, { min: 205_000 });
-    await preferences(CARLA, { max: 260_000 });
-    await like(b, a);
-    await like(b, c);
-    await like(c, a);
-
-    const result = await operations().likeHome(ANA, { fromHomeId: a, targetHomeId: b });
-
-    expect(result.match).toMatchObject({ type: 3 });
-    expect(await sql`SELECT 1 FROM matches`).toHaveLength(1);
   });
 });
 

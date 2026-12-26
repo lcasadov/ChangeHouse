@@ -230,18 +230,16 @@ describe.skipIf(!emulatorAvailable())('match directo con tokens reales y Postgre
       expect(await matchCount()).toBe(1);
     });
 
-    it('Scenario: Me gusta recíproco incompatible - se registra el me gusta y no se crea ningún match', async () => {
+    it('Scenario: Me gusta recíproco incompatible - aunque B valga más de lo que busca Ana, se crea el match', async () => {
       const mine = await ana();
-      // Ana tendría que pagar 50.000 € y su máximo es 30.000 €
       const other = await leganesOwner('Beto', 250_000);
       await like(other.person, other.home, mine.home);
 
       const response = await like(mine.person, mine.home, other.home);
 
       expect(response.statusCode, response.body).toBe(201);
-      expect(response.json()).toEqual({ liked: true, match: null });
-      expect(await sql`SELECT 1 FROM likes`).toHaveLength(2);
-      expect(await matchCount()).toBe(0);
+      expect(response.json()).toMatchObject({ liked: true, match: { type: 2, status: 'open' } });
+      expect(await matchCount()).toBe(1);
     });
 
     it('Scenario: Vivienda ya no publicada - B dio me gusta a A y se pausó: el me gusta de A a B no forma match', async () => {
@@ -377,8 +375,7 @@ describe.skipIf(!emulatorAvailable())('match directo con tokens reales y Postgre
 
     it('un me gusta sin match se sigue pudiendo deshacer', async () => {
       const mine = await ana();
-      const other = await leganesOwner('Beto', 250_000);
-      await like(other.person, other.home, mine.home);
+      const other = await leganesOwner('Beto');
       await like(mine.person, mine.home, other.home);
 
       const response = await call(mine.person, 'DELETE', `/v1/me/last-action?homeId=${mine.home}`);

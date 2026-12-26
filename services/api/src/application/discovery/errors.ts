@@ -11,13 +11,3 @@ export class HomeIdRequiredError extends DomainError {
     this.fields = ['homeId'];
   }
 }
-
-/** Sin preferencias de búsqueda (las de la vivienda o las del usuario) no hay descubrimiento. */
-export class SearchPreferencesRequiredError extends DomainError {
-  readonly code = 'SEARCH_PREFERENCES_REQUIRED';
-
-  constructor() {
-    super('Hay que definir las preferencias de búsqueda antes de descubrir viviendas');
-    this.name = 'SearchPreferencesRequiredError';
-  }
-}

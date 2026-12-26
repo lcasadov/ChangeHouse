@@ -1,0 +1,1 @@
+ALTER TABLE "search_preferences" DROP CONSTRAINT "search_preferences_has_zone";

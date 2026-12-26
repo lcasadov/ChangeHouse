@@ -74,6 +74,27 @@ describe('píldora de compensación', () => {
   });
 });
 
+describe('aviso de encaje', () => {
+  it.each(THEME_NAMES)('avisa sobre la foto de que no encaja, en el tema %s', async (theme) => {
+    await renderThemed(
+      <DiscoveryCardView card={discoveryCard({ fitsOwnerSearch: false })} onOpen={jest.fn()} />,
+      theme,
+    );
+
+    expect(styleOf(screen.getByText(d.fit.notice)).color).toBe(themes[theme].color.textOnPhoto);
+    expect(screen.getByRole('button', { name: new RegExp(d.fit.notice) })).toBeTruthy();
+  });
+
+  it.each([true, null])('no avisa si encaja o no se sabe (%s)', async (fitsOwnerSearch) => {
+    await renderThemed(
+      <DiscoveryCardView card={discoveryCard({ fitsOwnerSearch })} onOpen={jest.fn()} />,
+    );
+
+    expect(screen.queryByText(d.fit.notice)).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(d.fit.notice) })).toBeNull();
+  });
+});
+
 describe('datos de la vivienda', () => {
   it('muestra la zona, los metros, los dormitorios y los baños sobre el degradado, con el texto sobre foto', async () => {
     await renderThemed(

@@ -30,7 +30,7 @@ export interface CardDeckProps {
   /** La última petición de página falló. */
   nextPageFailed: boolean;
   fetchNextPage: () => Promise<unknown>;
-  onWidenZone: () => void;
+  onWidenZone: (() => void) | undefined;
   onAdjustCompensation: () => void;
 }
 

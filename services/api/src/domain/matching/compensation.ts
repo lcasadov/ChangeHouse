@@ -21,9 +21,6 @@ export interface PriceRange {
   readonly maxPriceCents: Money | null;
 }
 
-/** Un lado del intercambio: la vivienda valorada y el precio que busca su propietario. */
-export interface ExchangeSide extends ValuedRange, PriceRange {}
-
 const PERCENT = 100n;
 /** Hasta este porcentaje del mayor de los dos valores, la diferencia se presenta como «Cambio justo». */
 const FAIR_EXCHANGE_PCT = 1n;
@@ -33,7 +30,7 @@ export function referenceValue({ valueMinCents, valueMaxCents }: ValuedRange): M
   return valueMinCents + Math.ceil((valueMaxCents - valueMinCents) / 2);
 }
 
-/** El valor de una vivienda entra en el precio que busca alguien (RN-03). */
+/** El valor de una vivienda entra en el precio que busca alguien (RF-33). */
 export function acceptsPrice(
   { minPriceCents, maxPriceCents }: PriceRange,
   valueCents: Money,
@@ -56,15 +53,4 @@ export function classifyCompensation(mineCents: Money, theirsCents: Money): Comp
     return { kind: 'fair', amountCents };
   }
   return { kind: difference > 0 ? 'pay' : 'receive', amountCents };
-}
-
-/** Aceptabilidad bilateral (RN-03): el valor de cada vivienda entra en el precio que busca el otro. */
-export function isAcceptable(mine: ExchangeSide, theirs: ExchangeSide): boolean {
-  return acceptsPrice(mine, referenceValue(theirs)) && acceptsPrice(theirs, referenceValue(mine));
-}
-
-/** La compensación del usuario si el intercambio es aceptable para los dos; si no, `null`. */
-export function evaluateExchange(mine: ExchangeSide, theirs: ExchangeSide): Compensation | null {
-  if (!isAcceptable(mine, theirs)) return null;
-  return classifyCompensation(referenceValue(mine), referenceValue(theirs));
 }

@@ -67,6 +67,10 @@
       "fair": "Cambio justo",
       "disclaimer": "Estimación orientativa"
     },
+    "fit": {
+      "notice": "Tu casa no encaja con lo que busca su dueño",
+      "detail": "Tu casa no encaja con lo que busca su dueño. Puedes darle a «Me gusta» igualmente: si a su dueño también le gusta la tuya, hay match."
+    },
     "seekerNotice": {
       "message": "Publica tu vivienda para poder hacer match",
       "action": "Ir a Mis casas"
@@ -78,6 +82,7 @@
     "end": {
       "title": "Has visto todas las casas por ahora",
       "description": "Amplía la zona o el rango de precio y verás más casas con las que cambiar.",
+      "descriptionAnywhere": "Cambia los filtros o el rango de precio y verás más casas con las que cambiar.",
       "widenZone": "Ampliar zona",
       "adjustPrice": "Ajustar precio"
     },
@@ -997,7 +1002,8 @@
       "point": "Un punto elegido (radio de {{km}} km)",
       "radius": "Radio de búsqueda",
       "radiusOption": "{{km}} km",
-      "required": "Elige una zona para poder buscar."
+      "everywhere": "Buscas en toda España. Elige una zona si quieres acotarla.",
+      "ownSearch": "Esta vivienda busca con sus propias preferencias. Puedes cambiarlas en «Mis casas»."
     },
     "chips": {
       "label": "Filtros rápidos",
@@ -1052,17 +1058,13 @@
       "maxPrice": "Indica un precio válido, por ejemplo 300.000.",
       "priceRange": "El precio hasta no puede ser menor que el precio desde.",
       "minUsefulM2": "Indica unos metros válidos, por ejemplo 80.",
+      "zone": "Revisa la zona e inténtalo de nuevo.",
       "radius": "El radio debe estar entre 1 y 200 km.",
       "general": "Revisa los datos e inténtalo de nuevo."
     },
-    "firstUse": {
-      "title": "¿Dónde quieres vivir?",
-      "description": "Elige una zona y, si quieres, un rango de precio. Podrás cambiarlo cuando quieras.",
-      "action": "Ver viviendas"
-    },
     "summary": {
-      "description": "Buscas en {{zones}} {{price}}. Aquí aparecerán las viviendas compatibles.",
-      "none": "ninguna zona",
+      "description": "Buscas en {{zones}} {{price}}. Aquí aparecerán las viviendas que lo cumplen.",
+      "none": "toda España",
       "priceAny": "a cualquier precio",
       "priceFrom": "desde {{min}}",
       "priceTo": "hasta {{max}}",

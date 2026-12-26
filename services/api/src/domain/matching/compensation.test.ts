@@ -5,38 +5,19 @@ import {
   acceptsPrice,
   classifyCompensation,
   compensationCents,
-  evaluateExchange,
-  type ExchangeSide,
-  isAcceptable,
   referenceValue,
 } from './compensation.js';
 
 const EUR = 100;
 const euros = (amount: number) => amount * EUR;
 
-/** Un lado del intercambio con valor fijo (mínimo = máximo), sin límites de precio salvo que se pidan. */
-function side(valueEuros: number, prices: Partial<ExchangeSide> = {}): ExchangeSide {
-  return {
-    valueMinCents: euros(valueEuros),
-    valueMaxCents: euros(valueEuros),
-    minPriceCents: null,
-    maxPriceCents: null,
-    ...prices,
-  };
-}
-
 /** Importes realistas en céntimos: hasta 100 millones de euros. */
 const cents = fc.integer({ min: 0, max: 10_000_000_000 });
 const positiveCents = fc.integer({ min: 1, max: 10_000_000_000 });
-const limit = fc.option(cents, { nil: null });
 
 const range = fc
   .tuple(positiveCents, positiveCents)
   .map(([a, b]) => ({ valueMinCents: Math.min(a, b), valueMaxCents: Math.max(a, b) }));
-
-const exchangeSide: fc.Arbitrary<ExchangeSide> = fc
-  .record({ range, minPriceCents: limit, maxPriceCents: limit })
-  .map(({ range: values, ...prices }) => ({ ...values, ...prices }));
 
 describe('referenceValue', () => {
   it('es el punto medio del rango de valor', () => {
@@ -171,82 +152,6 @@ describe('classifyCompensation', () => {
           kind: opposite[forward.kind],
           amountCents: forward.amountCents,
         });
-      }),
-    );
-  });
-});
-
-describe('isAcceptable (RN-03)', () => {
-  it('Scenario: Compatibles en ambos sentidos - busco hasta 230.000 € una de 220.000 € cuyo dueño no pone precio', () => {
-    const mine = side(200_000, { maxPriceCents: euros(230_000) });
-
-    expect(isAcceptable(mine, side(220_000))).toBe(true);
-  });
-
-  it('Scenario: Precio fuera de mi rango - una candidata de 260.000 € buscando hasta 230.000 € no es aceptable', () => {
-    const mine = side(200_000, { maxPriceCents: euros(230_000) });
-
-    expect(isAcceptable(mine, side(260_000))).toBe(false);
-  });
-
-  it('Scenario: Mi vivienda fuera de su rango - vale 200.000 € y su dueño busca desde 250.000 €', () => {
-    expect(isAcceptable(side(200_000), side(220_000, { minPriceCents: euros(250_000) }))).toBe(
-      false,
-    );
-  });
-
-  it('compara el punto medio del rango de valor de cada vivienda', () => {
-    const mine = side(200_000, { maxPriceCents: euros(240_000) });
-    const ranged = { ...side(220_000), valueMaxCents: euros(260_000) };
-
-    expect(evaluateExchange(mine, ranged)).toEqual({ kind: 'pay', amountCents: euros(40_000) });
-    expect(isAcceptable({ ...mine, maxPriceCents: euros(239_999) }, ranged)).toBe(false);
-  });
-
-  it('propiedad: la aceptabilidad es la misma vista desde cualquiera de los dos lados', () => {
-    fc.assert(
-      fc.property(exchangeSide, exchangeSide, (mine, theirs) => {
-        expect(isAcceptable(mine, theirs)).toBe(isAcceptable(theirs, mine));
-      }),
-    );
-  });
-
-  it('propiedad: si es aceptable, nadie recibe una vivienda fuera de su rango de precio', () => {
-    fc.assert(
-      fc.property(exchangeSide, exchangeSide, (mine, theirs) => {
-        fc.pre(isAcceptable(mine, theirs));
-        for (const [seeker, received] of [
-          [mine, theirs],
-          [theirs, mine],
-        ] as const) {
-          expect(referenceValue(received)).toBeGreaterThanOrEqual(seeker.minPriceCents ?? 0);
-          expect(referenceValue(received)).toBeLessThanOrEqual(seeker.maxPriceCents ?? Infinity);
-        }
-      }),
-    );
-  });
-});
-
-describe('evaluateExchange', () => {
-  it('devuelve la compensación del usuario si es aceptable para los dos', () => {
-    const mine = side(200_000, { maxPriceCents: euros(230_000) });
-
-    expect(evaluateExchange(mine, side(212_000))).toEqual({
-      kind: 'pay',
-      amountCents: euros(12_000),
-    });
-  });
-
-  it('devuelve null si no es aceptable para alguno de los dos', () => {
-    const mine = side(200_000, { maxPriceCents: euros(230_000) });
-
-    expect(evaluateExchange(mine, side(260_000))).toBeNull();
-  });
-
-  it('propiedad: hay compensación exactamente cuando el intercambio es aceptable', () => {
-    fc.assert(
-      fc.property(exchangeSide, exchangeSide, (mine, theirs) => {
-        expect(evaluateExchange(mine, theirs) !== null).toBe(isAcceptable(mine, theirs));
       }),
     );
   });

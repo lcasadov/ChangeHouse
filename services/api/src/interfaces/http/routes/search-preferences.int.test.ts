@@ -131,16 +131,20 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       expect(rows).toHaveLength(1);
     });
 
-    it('Scenario: Sin zona - 422 con el código y sin guardar nada', async () => {
+    it('Scenario: Sin zona - se guardan sin zona y se devuelven', async () => {
       const user = await registered();
 
-      const response = await call(user, 'PUT', '/v1/me/search-preferences', {
+      const saved = await call(user, 'PUT', '/v1/me/search-preferences', {
         maxPriceCents: 230_000_00,
       });
+      const read = await call(user, 'GET', '/v1/me/search-preferences');
 
-      expect(response.statusCode).toBe(422);
-      expect(response.json()).toMatchObject({ code: 'SEARCH_PREFERENCES_INCOMPLETE' });
-      expect(await sql`SELECT 1 FROM search_preferences`).toHaveLength(0);
+      expect(saved.statusCode, saved.body).toBe(200);
+      expect(read.json()).toEqual({
+        maxPriceCents: 230_000_00,
+        municipalities: [],
+        filters: {},
+      });
     });
 
     it('Scenario: Una provincia - guarda la provincia de Málaga sin ningún municipio y la devuelve', async () => {
@@ -274,7 +278,7 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
       expect(own.json<Json>()['municipalities']).toEqual(['Valencia']);
     });
 
-    it('Scenario: Sin zona - las de una vivienda también dan 422 sin guardar', async () => {
+    it('Scenario: Sin zona - las de una vivienda también se guardan', async () => {
       const user = await registered();
       const home = await createHome(user);
 
@@ -282,8 +286,7 @@ describe.skipIf(!emulatorAvailable())('preferencias de búsqueda con tokens real
         maxPriceCents: 230_000_00,
       });
 
-      expect(response.statusCode).toBe(422);
-      expect(await sql`SELECT 1 FROM search_preferences`).toHaveLength(0);
+      expect(response.statusCode, response.body).toBe(200);
     });
 
     it('borrar la vivienda no deja sus preferencias huérfanas', async () => {

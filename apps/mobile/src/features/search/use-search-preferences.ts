@@ -7,7 +7,7 @@ import { useServices } from '../session/services';
 import { fromApi, type Preferences } from './preferences';
 
 const mineKey = (uid: string | undefined) => ['search-preferences', uid] as const;
-const homeKey = (uid: string | undefined, homeId: string) =>
+const homeKey = (uid: string | undefined, homeId: string | undefined) =>
   ['search-preferences', uid, 'home', homeId] as const;
 
 /** Las preferencias del usuario; `null` si aún no las ha guardado (primer uso). Sin reintentos. */
@@ -25,18 +25,6 @@ export function useMyPreferences(enabled = true) {
   });
 }
 
-/** Guarda las del usuario y deja el resultado en la caché. */
-export function useSaveMyPreferences() {
-  const { searchPreferencesApi } = useServices();
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  return async (input: SearchPreferencesInput): Promise<Preferences> => {
-    const saved = fromApi(await searchPreferencesApi.putMine(input));
-    queryClient.setQueryData(mineKey(user?.uid), saved);
-    return saved;
-  };
-}
-
 /** Deja unas preferencias ya guardadas del usuario en la caché (las guardó el guardado diferido). */
 export function useRememberMyPreferences() {
   const { user } = useAuth();
@@ -46,17 +34,17 @@ export function useRememberMyPreferences() {
   };
 }
 
-/** Las propias de una vivienda; `null` si no las tiene y busca con las del usuario. */
-export function useHomePreferences(homeId: string) {
+/** Las propias de una vivienda; `null` si no las tiene y busca con las del usuario. Sin `homeId` no consulta nada. */
+export function useHomePreferences(homeId: string | undefined) {
   const { searchPreferencesApi } = useServices();
   const { status, user } = useAuth();
   return useQuery({
     queryKey: homeKey(user?.uid, homeId),
     queryFn: async () => {
-      const saved = await searchPreferencesApi.getForHome(homeId);
+      const saved = await searchPreferencesApi.getForHome(homeId ?? '');
       return saved ? fromApi(saved) : null;
     },
-    enabled: status === 'signedIn',
+    enabled: status === 'signedIn' && homeId !== undefined,
     retry: false,
   });
 }

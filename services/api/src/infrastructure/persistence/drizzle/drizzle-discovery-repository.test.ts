@@ -31,6 +31,7 @@ function queryOf(overrides: Partial<CandidateQuery> = {}): CandidateQuery {
     preferences: newSearchPreferences({ ...PRICES, municipalities: ['Leganés'] }),
     includeVpp: true,
     origin: null,
+    originValueCents: null,
     after: null,
     limit: 21,
     ...overrides,
@@ -47,7 +48,7 @@ describe('candidateQuerySql', () => {
   it('en modo seeker no cruza las preferencias de la candidata y solo excluye los descartes de su cuenta', () => {
     const { sql, params } = render();
 
-    expect(sql).not.toContain('CROSS JOIN LATERAL');
+    expect(sql).not.toContain('LEFT JOIN search_preferences');
     expect(sql).toContain('FROM account_dismissals ad');
     expect(sql).not.toContain('FROM dismissals d');
     expect(sql).not.toContain('FROM likes');
@@ -60,7 +61,7 @@ describe('candidateQuerySql', () => {
   it('desde una vivienda añade la compatibilidad inversa y los descartes; sin VPP filtra el régimen', () => {
     const { sql, params } = render({ origin: ORIGIN, includeVpp: false });
 
-    expect(sql).toContain('CROSS JOIN LATERAL');
+    expect(sql).toContain('LEFT JOIN search_preferences');
     expect(sql).toContain('FROM dismissals d');
     expect(sql).toContain('FROM likes l');
     expect(sql).not.toContain('FROM account_dismissals');
@@ -103,11 +104,29 @@ describe('candidateQuerySql', () => {
   it('el cursor continúa tras (fecha de publicación, id)', () => {
     const at = new Date('2026-10-05T00:00:00.000Z');
 
-    const { sql, params } = render({ after: { at, id: ORIGIN.id } });
+    const { sql, params } = render({ after: { fits: true, at, id: ORIGIN.id } });
 
     expect(sql).toContain('(h.published_at, h.id) <');
     expect(params).toEqual(expect.arrayContaining([at.toISOString(), ORIGIN.id]));
   });
+
+  it('desde una vivienda ordena primero las que encajan y el cursor lo tiene en cuenta', () => {
+    const at = new Date('2026-10-05T00:00:00.000Z');
+
+    const { sql } = render({ origin: ORIGIN, after: { fits: false, at, id: ORIGIN.id } });
+
+    expect(sql).toContain('(f.fits, h.published_at, h.id) <');
+    expect(sql).toContain('ORDER BY f.fits DESC, h.published_at DESC, h.id DESC');
+  });
+
+  it('Scenario: Sin zona - no pone ninguna condición de lugar', () => {
+    const { where } = render({ preferences: newSearchPreferences({}) });
+
+    expect(where).not.toContain('municipality_normalized');
+    expect(where).not.toContain('province_code');
+    expect(where).not.toContain('ST_DWithin');
+  });
+
   it.each([[null], [ORIGIN]])(
     'excluye en los dos sentidos a los usuarios bloqueados (origen %#)',
     (origin) => {
@@ -153,9 +172,7 @@ describe('DrizzleDiscoveryRepository', () => {
   }
 
   it('convierte cada fila en una candidata, con la fecha truncada al milisegundo', async () => {
-    const prices = { has_preferences: true, min_price_cents: null, max_price_cents: 5 };
-
-    const [candidate] = await repositoryReturning([{ ...row, ...prices }]).findCandidates(
+    const [candidate] = await repositoryReturning([{ ...row, fits: false }]).findCandidates(
       queryOf(),
     );
 
@@ -168,16 +185,16 @@ describe('DrizzleDiscoveryRepository', () => {
           areaCenter: { lat: 40.31, lng: -3.71 },
         },
       },
-      ownerPrices: { minPriceCents: null, maxPriceCents: 5 },
+      fitsOwner: false,
     });
     expect(candidate?.publishedAt.getTime()).toBe(1_790_000_000_123);
   });
 
-  it('sin las preferencias del dueño (modo seeker) no hay ownerPrices', async () => {
-    const empty = { has_preferences: false, min_price_cents: null, max_price_cents: null };
+  it('en modo seeker no se dice si encaja', async () => {
+    const [candidate] = await repositoryReturning([{ ...row, fits: null }]).findCandidates(
+      queryOf(),
+    );
 
-    const [candidate] = await repositoryReturning([{ ...row, ...empty }]).findCandidates(queryOf());
-
-    expect(candidate?.ownerPrices).toBeNull();
+    expect(candidate?.fitsOwner).toBeNull();
   });
 });

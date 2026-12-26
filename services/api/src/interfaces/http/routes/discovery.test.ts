@@ -2,9 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { principalOf } from '../../../../test/http.js';
+import { encodePosition } from '../../../application/discovery/discovery-cursor.js';
 import type { DiscoveryCardView } from '../../../application/discovery/discovery-operations.js';
 import { HomeIdRequiredError } from '../../../application/discovery/errors.js';
-import { encodeCursor } from '../../../application/moderation/cursor.js';
 import type { Role } from '../../../domain/account/role.js';
 import { buildApp } from '../app.js';
 import type { DiscoveryRouteOptions } from './discovery.js';
@@ -57,7 +57,7 @@ describe('GET /discover', () => {
 
   it('entiende homeId, el límite y el cursor', async () => {
     const { app, calls } = setup({ role: 'owner' });
-    const cursor = encodeCursor({ at: NOW, id: HOME_ID });
+    const cursor = encodePosition({ fits: true, at: NOW, id: HOME_ID });
 
     const response = await app.inject({
       method: 'GET',
@@ -67,7 +67,7 @@ describe('GET /discover', () => {
 
     expect(response.statusCode).toBe(200);
     expect(calls).toEqual([
-      ['user-1', { homeId: HOME_ID, limit: 50, after: { at: NOW, id: HOME_ID } }],
+      ['user-1', { homeId: HOME_ID, limit: 50, after: { fits: true, at: NOW, id: HOME_ID } }],
     ]);
   });
 

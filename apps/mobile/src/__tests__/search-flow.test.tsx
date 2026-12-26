@@ -55,94 +55,49 @@ async function openSheet() {
 const savedPutCount = (backend: FakeBackend) => backend.requestsTo(...PUT_MINE).length;
 
 describe('Primer uso', () => {
-  it('Scenario: Primer uso - sin preferencias ve el paso «¿Dónde quieres vivir?» antes de cualquier tarjeta', async () => {
-    await openExplore({ preferences: null });
+  it('Scenario: Primer uso - sin preferencias ve tarjetas de toda España sin pedirle nada', async () => {
+    const backend = await openExplore({ preferences: null });
 
-    expect(await screen.findByRole('header', { name: s.firstUse.title })).toBeTruthy();
-    expect(screen.queryByText(es.discovery.end.title)).toBeNull();
-    expect(screen.queryByRole('button', { name: s.chips.garage })).toBeNull();
+    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
+    expect(screen.getByText(s.zone.everywhere)).toBeTruthy();
+    expect(button(s.chips.garage)).toBeTruthy();
+    expect(backend.requestsTo('GET', '/discover').length).toBeGreaterThan(0);
+    expect(savedPutCount(backend)).toBe(0);
   });
 
   it('Scenario: Guardar preferencias - Getafe y un precio de 150.000 a 300.000 € quedan guardados', async () => {
     const backend = await openExplore({ preferences: null });
-    await screen.findByRole('header', { name: s.firstUse.title });
+    await screen.findByText(es.discovery.end.title);
 
     await pickZone('getaf', 'Getafe');
+    expect(screen.queryByText(s.zone.everywhere)).toBeNull();
+    await openSheet();
     await fireEvent.changeText(field(s.form.minPrice), '150.000');
     await fireEvent.changeText(field(s.form.maxPrice), '300.000');
-    await fireEvent.press(button(s.firstUse.action));
+    await fireEvent.press(button(s.sheet.save));
 
-    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
-    expect(backend.requestsTo(...PUT_MINE)[0]?.body).toEqual({
-      municipalities: ['Getafe'],
-      filters: {},
-      minPriceCents: 15_000_000,
-      maxPriceCents: 30_000_000,
-    });
-
-    await fireEvent.press(button(s.chips.bedrooms));
-    await fireEvent.press(button(s.chips.bedroomsMin.replace('{{count}}', '1')));
-    await fireEvent.press(button(s.chips.bedroomsMin.replace('{{count}}', '2')));
     await waitFor(() => {
-      expect(backend.searchPreferences.mine).toMatchObject({
+      expect(backend.searchPreferences.mine).toEqual({
         municipalities: ['Getafe'],
-        filters: { minBedrooms: 3 },
+        filters: {},
         minPriceCents: 15_000_000,
         maxPriceCents: 30_000_000,
       });
     }, SAVE_TIMEOUT);
   });
 
-  it('Scenario: Sin zona - pide elegir una zona junto al campo y no llama a la API', async () => {
+  it('Scenario: Sin zona - un filtro se guarda sin haber elegido zona', async () => {
     const backend = await openExplore({ preferences: null });
-    await screen.findByRole('header', { name: s.firstUse.title });
+    await screen.findByText(es.discovery.end.title);
 
-    await fireEvent.press(button(s.firstUse.action));
+    await fireEvent.press(button(s.chips.garage));
 
-    expect(await screen.findByText(s.zone.required)).toBeTruthy();
-    expect(savedPutCount(backend)).toBe(0);
-  });
-
-  it('Scenario: Sin precio - puede continuar sin indicar precio y busca a cualquiera', async () => {
-    const backend = await openExplore({ preferences: null });
-    await screen.findByRole('header', { name: s.firstUse.title });
-    expect(screen.getByText(s.form.priceHint)).toBeTruthy();
-    await pickZone('getaf', 'Getafe');
-
-    await fireEvent.press(button(s.firstUse.action));
-
-    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
-    expect(backend.requestsTo(...PUT_MINE)[0]?.body).toEqual({
-      municipalities: ['Getafe'],
-      filters: {},
-    });
-  });
-
-  it('Scenario: Sin zona - si la API responde 422 la app pide elegir una zona', async () => {
-    const backend = await openExplore({ preferences: null });
-    await screen.findByRole('header', { name: s.firstUse.title });
-    await pickZone('getaf', 'Getafe');
-    backend.searchPreferences.rejectNextPut(422, {
-      code: 'SEARCH_PREFERENCES_INCOMPLETE',
-      errors: [{ field: 'municipalities', message: 'required' }],
-    });
-
-    await fireEvent.press(button(s.firstUse.action));
-
-    expect(await screen.findByText(s.zone.required)).toBeTruthy();
-  });
-
-  it('un fallo de red al guardar se explica y deja reintentar', async () => {
-    const backend = await openExplore({ preferences: null });
-    await screen.findByRole('header', { name: s.firstUse.title });
-    await pickZone('getaf', 'Getafe');
-    backend.searchPreferences.rejectNextPut(500);
-
-    await fireEvent.press(button(s.firstUse.action));
-    expect(await screen.findByText(s.sheet.saveFailed)).toBeTruthy();
-
-    await fireEvent.press(button(s.firstUse.action));
-    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
+    await waitFor(() => {
+      expect(backend.searchPreferences.mine).toEqual({
+        municipalities: [],
+        filters: { garage: true },
+      });
+    }, SAVE_TIMEOUT);
   });
 
   it('si no se pueden cargar las preferencias lo explica y permite reintentar', async () => {
@@ -186,23 +141,19 @@ describe('Comunidad, provincia y municipio', () => {
     }, SAVE_TIMEOUT);
   });
 
-  it('Scenario: Una provincia - en el primer uso basta con la provincia de Málaga', async () => {
+  it('Scenario: Una provincia - sin búsqueda previa basta con la provincia de Málaga', async () => {
     const backend = await openExplore({ preferences: null });
-    await screen.findByRole('header', { name: s.firstUse.title });
+    await screen.findByText(es.discovery.end.title);
 
-    await fireEvent.press(button(s.regions.open));
+    await fireEvent.press(button(s.chips.region));
     await fireEvent.press(button('Andalucía'));
     await fireEvent.press(button('Málaga'));
     await fireEvent.press(button(s.regions.wholeProvince));
     expect(removes('Provincia de Málaga')).toBeTruthy();
-    await fireEvent.press(button(s.firstUse.action));
 
-    expect(await screen.findByText(es.discovery.end.title)).toBeTruthy();
-    expect(backend.requestsTo(...PUT_MINE)[0]?.body).toEqual({
-      municipalities: [],
-      provinces: ['29'],
-      filters: {},
-    });
+    await waitFor(() => {
+      expect(zoneOf(backend)).toEqual({ municipalities: [], provinces: ['29'] });
+    }, SAVE_TIMEOUT);
   });
 
   it('Scenario: Un municipio - de toda la provincia de Valencia a solo Torrent', async () => {
@@ -210,7 +161,7 @@ describe('Comunidad, provincia y municipio', () => {
       preferences: { ...GETAFE, municipalities: [], provinces: ['46'] },
     });
     await screen.findByText(es.discovery.end.title);
-    expect(screen.queryByText(s.zone.required)).toBeNull();
+    expect(screen.queryByText(s.zone.everywhere)).toBeNull();
 
     await fireEvent.press(button(s.chips.region));
     await fireEvent.press(button('Comunitat Valenciana'));
@@ -311,14 +262,16 @@ describe('Barra de búsqueda', () => {
     }, SAVE_TIMEOUT);
   });
 
-  it('quitar la última zona pide elegir otra y no llama a la API', async () => {
+  it('Scenario: Quitar la última zona - se guarda sin zona y dice que busca en toda España', async () => {
     const backend = await openExplore();
     await screen.findByText(es.discovery.end.title);
 
     await fireEvent.press(button(s.zone.remove.replace('{{name}}', 'Getafe')));
 
-    expect(await screen.findByText(s.zone.required)).toBeTruthy();
-    expect(savedPutCount(backend)).toBe(0);
+    expect(await screen.findByText(s.zone.everywhere)).toBeTruthy();
+    await waitFor(() => {
+      expect(backend.searchPreferences.mine?.municipalities).toEqual([]);
+    }, SAVE_TIMEOUT);
   });
 
   it('sin coincidencias lo explica', async () => {

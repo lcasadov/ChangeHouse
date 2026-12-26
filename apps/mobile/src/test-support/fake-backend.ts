@@ -162,7 +162,6 @@ export class FakeBackend {
     this.discovery = new FakeDiscovery(
       discoveryCards,
       () => this.homes.all(),
-      () => this.searchPreferences.mine !== null || this.searchPreferences.byHome.size > 0,
       (viewer, cardId) => this.decisions.isDecided(viewer, cardId),
     );
   }

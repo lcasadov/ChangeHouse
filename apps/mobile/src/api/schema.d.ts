@@ -369,8 +369,8 @@ export interface paths {
     /**
      * Define las preferencias de búsqueda por defecto del usuario (RF-30 a RF-33)
      * @description Valen para todas sus viviendas salvo las que tengan preferencias propias. Reemplaza el
-     *     documento entero. Un centro sin `radiusKm`, o un radio sin `center`, es 400; sin ningún
-     *     municipio ni centro con radio, 422 con `code: SEARCH_PREFERENCES_INCOMPLETE`.
+     *     documento entero. Un centro sin `radiusKm`, o un radio sin `center`, es 400. Todo
+     *     es opcional: sin provincias, municipios ni centro con radio se busca en toda España.
      */
     put: operations['putMySearchPreferences'];
     post?: never;
@@ -393,9 +393,8 @@ export interface paths {
     get: operations['getHomeSearchPreferences'];
     /**
      * Define preferencias propias de una vivienda, que sustituyen a las del usuario para ella
-     * @description Reemplaza el documento entero (no hereda campos de las del usuario). Mismas reglas de forma
-     *     y de zona que `putMySearchPreferences`: 400 por forma, 422 con `code:
-     *     SEARCH_PREFERENCES_INCOMPLETE` si no hay zona.
+     * @description Reemplaza el documento entero (no hereda campos de las del usuario). Mismas reglas que
+     *     `putMySearchPreferences`: 400 por forma y, sin ninguna zona, toda España.
      */
     put: operations['putHomeSearchPreferences'];
     post?: never;
@@ -415,19 +414,21 @@ export interface paths {
     };
     /**
      * Tarjetas de viviendas compatibles (RF-40, RF-44, RN-06, RN-11)
-     * @description Viviendas `published`, que cumplen las preferencias del usuario, no
-     *     descartadas (salvo cambio relevante), no propias y cuyo precio encaja en
-     *     ambos sentidos (RN-03), con las preferencias de la vivienda si las
-     *     tiene o, si no, las del usuario. Las VPP solo se muestran si el usuario
-     *     declara cumplir los requisitos. Un `seeker` puede mirar sin `homeId`
-     *     (sin filtro de compatibilidad inversa), pero no da me gusta. Con
-     *     `homeId`, la compatibilidad se calcula para esa vivienda del usuario.
+     * @description Todas las viviendas `published` que cumplen lo que busca el usuario (zona, filtros y
+     *     precio), no descartadas (salvo cambio relevante) y no propias, con las preferencias de la
+     *     vivienda si las tiene o, si no, las del usuario. Quien no ha guardado ninguna, o no ha
+     *     elegido zona, busca en toda España. Las VPP solo se muestran si el usuario declara
+     *     cumplir los requisitos.
+     *
+     *     Lo que busca el dueño de cada vivienda no excluye ninguna (RN-02): cada tarjeta dice en
+     *     `fitsOwnerSearch` si la vivienda del usuario encaja en su zona, sus filtros y su precio, y
+     *     las que encajan van primero.
      *
      *     Un `owner` con una sola vivienda publicada puede omitir `homeId`; sin
      *     ninguna publicada se busca en modo `seeker` (preferencias por defecto del
-     *     usuario, sin compatibilidad inversa y con `compensation: null`).
-     *     Cada tarjeta lleva la compensación estimada del usuario, calculada con el
-     *     punto medio del rango de valor de cada vivienda. Se ordenan de
+     *     usuario, con `compensation` y `fitsOwnerSearch` a `null`), que puede mirar pero no da me
+     *     gusta. Cada tarjeta lleva la compensación estimada del usuario, calculada con el
+     *     punto medio del rango de valor de cada vivienda. Dentro de cada grupo se ordenan de
      *     la publicada más recientemente a la más antigua; `nextCursor` es `null`
      *     cuando no quedan más.
      */
@@ -450,16 +451,15 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Me gusta en una vivienda (RF-41, RN-01, RN-02)
+     * Me gusta en una vivienda (RF-41, RN-01, RN-03)
      * @description Crea la arista desde una vivienda publicada del usuario (`fromHomeId`)
      *     hacia la vivienda indicada y, en la misma transacción, busca los ciclos
      *     que cierra: el directo (de 2 viviendas) y las cadenas de 3 (X → Y → Z → X,
      *     con Z publicada y de un tercer propietario); nunca de más de 3 (RN-05).
      *     Cada vivienda del usuario participa de forma independiente (RF-20). Un
-     *     ciclo es compatible si todas sus viviendas siguen publicadas y la
-     *     compensación es aceptable para cada propietario con sus preferencias
-     *     efectivas (RN-03). Se crea como mucho un match por me gusta: el directo si
-     *     es compatible y, si no, la primera cadena compatible por antigüedad de su
+     *     ciclo forma match si todas sus viviendas siguen publicadas; ni la zona, ni el tipo, ni
+     *     el precio que buscaba cada uno lo impiden (RN-03). Se crea como mucho un match por me
+     *     gusta: el directo si existe y, si no, la primera cadena por antigüedad de su
      *     me gusta más reciente. `match` es el match creado (`type` 2 o 3,
      *     `status: open`, participantes en `pending`, sin `chatId`); si no, `null`.
      *     Un mismo conjunto de viviendas nunca forma dos matches: los me gusta
@@ -1266,8 +1266,10 @@ export interface components {
       };
       photos: components['schemas']['Photo'][];
     };
-    /** @description Tarjeta de descubrimiento (`discoverHomes`) = forma pública de la vivienda más la compensación estimada. */
+    /** @description Tarjeta de descubrimiento (`discoverHomes`) = forma pública de la vivienda más la compensación estimada y si encaja con lo que busca su dueño. */
     DiscoveryCard: components['schemas']['HomePublic'] & {
+      /** @description Si la vivienda del usuario encaja con lo que busca el dueño de esta (zona, filtros y precio). Con `false` se le puede dar «Me gusta» igual. No se dice qué busca. `null` en modo `seeker` (sin vivienda publicada). */
+      fitsOwnerSearch: boolean | null;
       /** @description Estimación orientativa de la compensación del usuario: `pay` (Tú pagas), `receive` (Tú recibes) o `fair` (Cambio justo: la diferencia no supera el 1 % del mayor de los dos valores). `amountCents` es siempre el importe exacto de la diferencia. `null` en modo `seeker` (sin vivienda publicada). */
       compensation: {
         /** @enum {string} */
@@ -2132,7 +2134,6 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
-      422: components['responses']['Unprocessable'];
     };
   };
   getHomeSearchPreferences: {
@@ -2194,7 +2195,6 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       404: components['responses']['NotFound'];
-      422: components['responses']['Unprocessable'];
     };
   };
   deleteHomeSearchPreferences: {
@@ -2267,15 +2267,6 @@ export interface operations {
       403: components['responses']['Forbidden'];
       /** @description `homeId` ajeno, inexistente o de una vivienda propia no publicada (no se distinguen) */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['Problem'];
-        };
-      };
-      /** @description El usuario no ha definido preferencias de búsqueda (las de la vivienda o las suyas por defecto) (`code: SEARCH_PREFERENCES_REQUIRED`) */
-      422: {
         headers: {
           [name: string]: unknown;
         };

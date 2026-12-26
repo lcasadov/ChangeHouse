@@ -36,9 +36,11 @@ import type {
   LastAction,
   MatchLookup,
 } from '../src/application/decision/decision-repository.js';
+import { positionOf } from '../src/application/discovery/discovery-cursor.js';
 import type {
   CandidateQuery,
   DiscoveryCandidate,
+  DiscoveryPosition,
   DiscoveryRepository,
 } from '../src/application/discovery/discovery-repository.js';
 import type { HomeRepository, ModerationListing } from '../src/application/home/home-repository.js';
@@ -121,7 +123,6 @@ import type { User } from '../src/domain/account/user.js';
 import { InvalidImageError } from '../src/domain/home/errors.js';
 import type { Home, HomeLocation, RelevantChange } from '../src/domain/home/home.js';
 import { firstFreePosition, type HomePhoto, MAX_PHOTOS } from '../src/domain/home/photo.js';
-import type { PriceRange } from '../src/domain/matching/compensation.js';
 import type { CycleHome } from '../src/domain/matching/cycle.js';
 import type { MatchState } from '../src/domain/matching/match.js';
 import type { Report } from '../src/domain/moderation/report.js';
@@ -543,9 +544,11 @@ export class InMemorySearchPreferencesRepository implements SearchPreferencesRep
   }
 }
 
-/** Orden de las tarjetas: de la publicada más recientemente a la más antigua; el id desempata. */
-function newestFirst(a: DiscoveryCandidate, b: DiscoveryCandidate): number {
-  return b.publishedAt.getTime() - a.publishedAt.getTime() || b.home.id.localeCompare(a.home.id);
+/** Orden de las tarjetas: las que encajan primero, de la más reciente a la más antigua; el id desempata. */
+function cardOrder(a: DiscoveryPosition, b: DiscoveryPosition): number {
+  return (
+    Number(b.fits) - Number(a.fits) || b.at.getTime() - a.at.getTime() || b.id.localeCompare(a.id)
+  );
 }
 
 /**
@@ -559,14 +562,9 @@ export class InMemoryDiscoveryRepository implements DiscoveryRepository {
   findCandidates(query: CandidateQuery): Promise<DiscoveryCandidate[]> {
     this.queries.push(query);
     const { after } = query;
-    const ordered = [...this.candidates].sort(newestFirst);
+    const ordered = [...this.candidates].sort((a, b) => cardOrder(positionOf(a), positionOf(b)));
     const rest = after
-      ? ordered.filter(
-          (candidate) =>
-            candidate.publishedAt.getTime() < after.at.getTime() ||
-            (candidate.publishedAt.getTime() === after.at.getTime() &&
-              candidate.home.id.localeCompare(after.id) < 0),
-        )
+      ? ordered.filter((candidate) => cardOrder(positionOf(candidate), after) > 0)
       : ordered;
     return Promise.resolve(rest.slice(0, query.limit));
   }
@@ -691,10 +689,9 @@ export class InMemoryDecisionUnitOfWork implements DecisionUnitOfWork {
 /**
  * Matches en memoria: busca los ciclos de 2 y 3 en los me gusta del almacén de decisiones y guarda
  * los matches con su clave única. `statusInTransaction` simula un cambio de estado que solo se ve
- * ya dentro de la transacción; `prices`, el precio que busca el dueño de cada vivienda.
+ * ya dentro de la transacción.
  */
 export class InMemoryMatchStore implements CycleCandidates, MatchWriter {
-  readonly prices = new Map<string, PriceRange>();
   readonly displayNames = new Map<string, string>();
   readonly statusInTransaction = new Map<string, HomeStatus>();
   readonly records: MatchRecord[] = [];
@@ -717,7 +714,6 @@ export class InMemoryMatchStore implements CycleCandidates, MatchWriter {
       status: this.statusInTransaction.get(homeId) ?? home.status,
       valueMinCents: home.valueMinCents,
       valueMaxCents: home.valueMaxCents,
-      prices: this.prices.get(homeId) ?? null,
     };
   }
 

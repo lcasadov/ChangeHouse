@@ -67,16 +67,12 @@ describe('putMine', () => {
     expect(backend.searchPreferences.mine).toMatchObject(sent);
   });
 
-  it('sin zona responde 422 SEARCH_PREFERENCES_INCOMPLETE: «incomplete» con el campo de la zona', async () => {
+  it('Scenario: Sin zona - se guarda y se devuelve sin zona', async () => {
     const backend = new FakeBackend({ searchPreferences: null });
-    backend.searchPreferences.rejectNextPut(422, {
-      code: 'SEARCH_PREFERENCES_INCOMPLETE',
-      errors: [{ field: 'municipalities', message: 'required' }],
-    });
 
-    expect(await failureOf(setup(backend).putMine(MADRID))).toMatchObject({
-      kind: 'incomplete',
-      fields: ['municipalities'],
+    expect(await setup(backend).putMine({ municipalities: [], filters: {} })).toEqual({
+      municipalities: [],
+      filters: {},
     });
   });
 

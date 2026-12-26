@@ -1,7 +1,6 @@
 import type { SearchFilters, SearchPreferencesInput } from '@changehouse/shared';
 
 import type { GeoPoint } from '../home/home.js';
-import { SearchPreferencesIncompleteError } from './errors.js';
 
 /** Lo que busca un usuario, por defecto o desde una vivienda concreta (RF-30 a RF-33, RN-03). */
 export interface SearchPreferences {
@@ -44,13 +43,10 @@ function distinctMunicipalities(municipalities: readonly string[]): string[] {
   });
 }
 
-/** Preferencias válidas a partir de la entrada ya validada en su forma; exige al menos una zona. */
+/** Preferencias válidas a partir de la entrada ya validada en su forma; sin ninguna zona se busca en toda España. */
 export function newSearchPreferences(input: SearchPreferencesInput): SearchPreferences {
   const municipalities = distinctMunicipalities(input.municipalities ?? []);
   const provinces = [...new Set(input.provinces)];
-  if (municipalities.length === 0 && provinces.length === 0 && input.center === undefined) {
-    throw new SearchPreferencesIncompleteError();
-  }
   return {
     center: input.center ?? null,
     radiusKm: input.radiusKm ?? null,

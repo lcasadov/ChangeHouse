@@ -36,7 +36,7 @@ export function factsOf(
 
 /**
  * El resumen que lee un lector de pantalla al llegar a la tarjeta: todo lo que ve quien mira, en el
- * orden en que importa (qué casa, cuánto cuesta el cambio y qué foto está viendo).
+ * orden en que importa (qué casa, cuánto cuesta el cambio, si encaja y qué foto está viendo).
  */
 export function cardSummary(t: TFunction, card: DiscoveryCard, position: number): string {
   const photos = photosOf(card);
@@ -47,6 +47,7 @@ export function cardSummary(t: TFunction, card: DiscoveryCard, position: number)
       .join(', '),
     card.compensation ? compensationText(t, card.compensation) : '',
     card.compensation ? t('discovery.compensation.disclaimer') : '',
+    card.fitsOwnerSearch === false ? t('discovery.fit.notice') : '',
     photos.length > 0 ? t('discovery.photos.position', { position, total: photos.length }) : '',
   ]
     .filter((part) => part !== '')

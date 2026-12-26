@@ -27,6 +27,10 @@ describe('zonesText', () => {
     expect(zonesText(t, { provinces: ['03', '12', '46'] })).toBe('Comunitat Valenciana');
   });
 
+  it('sin zona es toda España', () => {
+    expect(zonesText(t, { municipalities: [] })).toBe('toda España');
+  });
+
   it('distingue la provincia del municipio que se llama igual', () => {
     expect(zonesText(t, { provinces: ['29'], municipalities: ['Sevilla'] })).toBe(
       'Provincia de Málaga, Sevilla',

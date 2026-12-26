@@ -6,7 +6,6 @@ import { HomeNotFoundError } from '../../../application/home/errors.js';
 import { SearchPreferencesNotFoundError } from '../../../application/search-preferences/errors.js';
 import type { SearchPreferencesView } from '../../../application/search-preferences/search-preferences-views.js';
 import type { Role } from '../../../domain/account/role.js';
-import { SearchPreferencesIncompleteError } from '../../../domain/search-preferences/errors.js';
 import { buildApp } from '../app.js';
 import type { SearchPreferencesRouteOptions } from './search-preferences.js';
 
@@ -92,23 +91,6 @@ describe('GET y PUT /me/search-preferences', () => {
       'radiusKm',
     ]);
     expect(calls).toEqual([]);
-  });
-
-  it('Scenario: Sin zona - la regla de negocio responde 422 con su código', async () => {
-    const { app } = setup({ role: 'seeker', failWith: new SearchPreferencesIncompleteError() });
-
-    const response = await app.inject({
-      method: 'PUT',
-      url: '/v1/me/search-preferences',
-      headers: AUTH,
-      payload: { maxPriceCents: 0 },
-    });
-
-    expect(response.statusCode).toBe(422);
-    expect(response.json()).toMatchObject({
-      code: 'SEARCH_PREFERENCES_INCOMPLETE',
-      errors: [{ field: 'municipalities' }],
-    });
   });
 
   it('el GET devuelve las preferencias del usuario autenticado', async () => {

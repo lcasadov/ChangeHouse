@@ -48,6 +48,7 @@ export function discoveryCard(
       position: index + 1,
     })),
     compensation: { kind: 'pay', amountCents: 1_200_000 },
+    fitsOwnerSearch: true,
     ...rest,
   };
 }
@@ -60,8 +61,8 @@ interface Rejection {
 
 /**
  * El descubrimiento con las reglas de `discoverHomes` que ve la interfaz: modo `seeker` sin
- * compensación, `homeId` obligatorio con varias viviendas publicadas (400), vivienda ajena o no
- * publicada (404), búsqueda sin preferencias (422) y paginación por cursor opaco.
+ * compensación ni encaje, `homeId` obligatorio con varias viviendas publicadas (400), vivienda ajena o no
+ * publicada (404) y paginación por cursor opaco.
  */
 export class FakeDiscovery {
   /** Las tarjetas que se ofrecen desde cualquier vivienda salvo que haya una lista propia. */
@@ -77,7 +78,6 @@ export class FakeDiscovery {
   constructor(
     cards: readonly DiscoveryCard[],
     private readonly ownHomes: () => readonly Home[],
-    private readonly hasPreferences: () => boolean,
     /** Lo ya decidido (me gusta o descartado) desde esa vivienda, o desde la cuenta con `null`, no se vuelve a ofrecer. */
     private readonly isDecided: (viewer: string | null, cardId: string) => boolean = () => false,
   ) {
@@ -104,7 +104,7 @@ export class FakeDiscovery {
     return [...this.cards, ...[...this.byHome.values()].flat()].some((card) => card.id === homeId);
   }
 
-  /** La vivienda ofrecida con ese identificador, sin la compensación (la forma de `HomePublic`). */
+  /** La vivienda ofrecida con ese identificador, sin lo que depende de quien mira (la forma de `HomePublic`). */
   publicCard(homeId: string): components['schemas']['HomePublic'] | undefined {
     const all = [...this.cards, ...[...this.byHome.values()].flat()];
     const card: Partial<DiscoveryCard> | undefined = all.find(
@@ -113,6 +113,7 @@ export class FakeDiscovery {
     if (!card) return undefined;
     const home = { ...card };
     delete home.compensation;
+    delete home.fitsOwnerSearch;
     return home as components['schemas']['HomePublic'];
   }
 
@@ -124,6 +125,7 @@ export class FakeDiscovery {
     if (!card) return null;
     const home: Partial<DiscoveryCard> = { ...card };
     delete home.compensation;
+    delete home.fitsOwnerSearch;
     return json(200, this.detailAddress ? { ...home, address: this.detailAddress } : home);
   }
 
@@ -138,7 +140,6 @@ export class FakeDiscovery {
       this.pageRejection = null;
       return problem(pageRejection.status, pageRejection.extra);
     }
-    if (!this.hasPreferences()) return problem(422, { code: 'SEARCH_PREFERENCES_REQUIRED' });
 
     const published = this.ownHomes().filter((home) => home.status === 'published');
     const requested = search.get('homeId');
@@ -161,7 +162,13 @@ export class FakeDiscovery {
     const viewer = seeker ? null : (homeId ?? null);
     const page = window.filter((card) => !this.isDecided(viewer, card.id));
     return json(200, {
-      items: seeker ? page.map((card) => ({ ...card, compensation: null as Compensation })) : page,
+      items: seeker
+        ? page.map((card) => ({
+            ...card,
+            compensation: null as Compensation,
+            fitsOwnerSearch: null,
+          }))
+        : page,
       nextCursor: end < available.length ? String(end) : null,
     });
   }

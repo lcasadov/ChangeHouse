@@ -41,8 +41,9 @@ test.describe('alta de una vivienda con el asistente', () => {
     await expect(page.getByRole('heading', { name: 'Características' })).toBeVisible();
     await page.getByLabel('Superficie útil (m²)').fill('80');
     await page.getByLabel('Superficie construida (m²)').fill('95');
-    await page.getByLabel('Dormitorios').fill('3');
-    await page.getByLabel('Baños').fill('2');
+    // «Explorar» sigue montada debajo y su filtro rápido también se llama «Dormitorios»
+    await page.getByRole('textbox', { name: 'Dormitorios' }).fill('3');
+    await page.getByRole('textbox', { name: 'Baños' }).fill('2');
     await page.getByRole('checkbox', { name: 'Tiene ascensor' }).click();
     await page.getByRole('button', { name: next }).click();
 

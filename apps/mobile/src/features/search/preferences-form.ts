@@ -1,10 +1,10 @@
 import { validateSearchPreferences } from '@changehouse/shared';
 
 import { decimalFieldText, euroFieldText, parseDecimal, parseEuros } from '../homes/home-form';
-import { fromApi, hasZone, type Preferences, withFilters, withPrices } from './preferences';
+import { fromApi, NO_PREFERENCES, type Preferences, withFilters, withPrices } from './preferences';
 import type { SearchPreferences, SearchPreferencesApiError } from './search-preferences-api';
 
-/** Lo que se edita en la hoja, el primer uso y las preferencias de una vivienda. */
+/** Lo que se edita en la hoja y en las preferencias de una vivienda. */
 export interface PreferencesForm {
   /** Zona y filtros estructurados: lo que no se escribe a mano. */
   draft: Preferences;
@@ -22,18 +22,13 @@ export type FormErrors = Partial<Record<FormField, true>>;
 
 export type BuildResult = { ok: true; input: Preferences } | { ok: false; errors: FormErrors };
 
-const EMPTY: Preferences = {
-  municipalities: [],
-  filters: {},
-};
-
 const priceText = (cents: number | undefined) => (cents === undefined ? '' : euroFieldText(cents));
 
 /** El formulario para unas preferencias guardadas, o vacío si no las hay. */
 export function formFromPreferences(
   saved: Preferences | SearchPreferences | null,
 ): PreferencesForm {
-  if (!saved) return { draft: EMPTY, minPrice: '', maxPrice: '', minUsefulM2: '' };
+  if (!saved) return { draft: NO_PREFERENCES, minPrice: '', maxPrice: '', minUsefulM2: '' };
   const draft = fromApi(saved);
   return {
     draft,
@@ -61,8 +56,6 @@ const fieldOfApi = (field: string): FormField => API_FIELDS[field] ?? 'general';
  */
 export function buildInput(form: PreferencesForm): BuildResult {
   const errors: FormErrors = {};
-  if (!hasZone(form.draft)) errors.zone = true;
-
   const minPriceCents = parseEuros(form.minPrice);
   const maxPriceCents = parseEuros(form.maxPrice);
   if (Number.isNaN(minPriceCents)) errors.minPrice = true;
@@ -90,8 +83,7 @@ export function buildInput(form: PreferencesForm): BuildResult {
 /** Los campos que la API señaló al rechazar el guardado, para mostrar cada error junto a su campo. */
 export function errorsFromApi(error: SearchPreferencesApiError): FormErrors {
   const errors: FormErrors = {};
-  if (error.kind === 'incomplete') errors.zone = true;
-  if (error.kind === 'invalid' || error.kind === 'incomplete') {
+  if (error.kind === 'invalid') {
     for (const field of error.fields) errors[fieldOfApi(field)] = true;
   }
   return Object.keys(errors).length > 0 ? errors : { general: true };

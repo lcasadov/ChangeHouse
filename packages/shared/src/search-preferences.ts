@@ -34,9 +34,8 @@ export type SearchFilters = z.infer<typeof searchFiltersSchema>;
 
 /**
  * `SearchPreferences` (RF-30 a RF-33, RN-03). Valida la forma: un centro sin radio, o un radio
- * sin centro, es un 400. Que exista al menos una zona (provincia, municipio o centro con radio) es una regla
- * de negocio (422 `SEARCH_PREFERENCES_INCOMPLETE`) y la comprueba el caso de uso. El rango de precio
- * es opcional por los dos lados: un límite omitido no limita.
+ * sin centro, es un 400. Todo es opcional: sin ninguna zona (provincia, municipio o centro con
+ * radio) se busca en toda España, y un límite de precio omitido no limita.
  */
 export const searchPreferencesSchema = z
   .strictObject({
