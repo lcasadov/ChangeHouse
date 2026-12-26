@@ -60,10 +60,19 @@ exterior, salón, cocina y dormitorio. Las fotos son 144, así que se repiten en
 viviendas en combinaciones distintas. Se puede repetir sin duplicar nada. Las
 viviendas de prueba de una versión anterior, con dibujos, se actualizan solas.
 
+Después completa **cada ciudad** de esos datos hasta 40 viviendas: 3.400 más, en 89
+municipios. Las crea en bloque, directamente en PostgreSQL, y tarda menos de un minuto.
+
+- Sus cuentas son el municipio sin espacios ni tildes y un número: `gandia1`,
+  `alcaladehenares5`, `sansebastiandelosreyes12`… Ninguna tiene «me gusta».
+- En cada ciudad, una de cada cuatro busca en las cuatro comunidades y a cualquier precio.
+- Comparten los ficheros de las fotos con las cuentas escritas a mano. No borres fotos de
+  una cuenta de prueba: dejarían de verse en las demás viviendas que las usan.
+
 Para entrar, el email es `<cuenta>@demo.changehouse.test` y la contraseña de
 todas, `demo-1234`. El administrador es `admin@demo.changehouse.test`.
 
-Hay 40 cuentas en cada comunidad. La lista completa está al final, en «Cuentas de
+La lista de las 160 cuentas con nombre propio está al final, en «Cuentas de
 prueba».
 
 Las que están «Sin «me gusta»» no lo han dado ni recibido: úsalas para probar a
