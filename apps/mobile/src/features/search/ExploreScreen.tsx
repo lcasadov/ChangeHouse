@@ -1,4 +1,5 @@
 import { useTheme } from '@changehouse/ui';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
@@ -6,13 +7,15 @@ import { ScrollView } from 'react-native';
 import { FormScreen, Notice, Screen, Text } from '../../ui';
 import { useMe } from '../account/use-me';
 import { DiscoveryFeed } from '../discovery/DiscoveryFeed';
+import { useSearchOrigin } from '../discovery/use-search-origin';
+import { homeRoutes } from '../homes/home-routes';
 import { LoadingView } from '../session/LoadingView';
 import { SectionPlaceholder } from '../shell/SectionPlaceholder';
 import { FilterChips } from './FilterChips';
 import { hasZone, NO_PREFERENCES, type Preferences } from './preferences';
 import { PreferencesSheet } from './PreferencesSheet';
 import { useAutosavedPreferences } from './use-autosaved-preferences';
-import { useMyPreferences } from './use-search-preferences';
+import { useHomePreferences, useMyPreferences } from './use-search-preferences';
 import { ZonePicker } from './ZonePicker';
 
 /** Roles que buscan vivienda; la administración y las agencias no tienen preferencias de búsqueda. */
@@ -41,6 +44,14 @@ function SearchHome({ saved }: Readonly<{ saved: Preferences }>) {
   const { preferences, change } = autosaved;
   // Las tarjetas dependen de lo guardado en la API, no de lo que se está escribiendo
   const searchKey = useMemo(() => JSON.stringify(saved), [saved]);
+  const router = useRouter();
+  const origin = useSearchOrigin();
+  // Una vivienda con preferencias propias no busca con estas: se cambian en su ficha
+  const own = useHomePreferences(origin.homeId).data ?? null;
+  const openFilters = (mode: SheetMode) => {
+    if (own && origin.homeId) router.push(homeRoutes.detail(origin.homeId));
+    else setSheet(mode);
+  };
 
   return (
     <Screen>
@@ -52,7 +63,11 @@ function SearchHome({ saved }: Readonly<{ saved: Preferences }>) {
           paddingVertical: theme.space[3],
         }}
       >
-        <ZonePicker preferences={preferences} onChange={change} />
+        <ZonePicker
+          preferences={preferences}
+          onChange={change}
+          emptyText={own ? t('search.zone.ownSearch') : undefined}
+        />
         <FilterChips
           preferences={preferences}
           onChange={change}
@@ -62,16 +77,17 @@ function SearchHome({ saved }: Readonly<{ saved: Preferences }>) {
         />
         <StatusLine status={autosaved.status} />
         <DiscoveryFeed
+          origin={origin}
           searchKey={searchKey}
           onWidenZone={
-            hasZone(saved)
+            hasZone(own ?? saved)
               ? () => {
-                  setSheet('zone');
+                  openFilters('zone');
                 }
               : undefined
           }
           onAdjustCompensation={() => {
-            setSheet('filters');
+            openFilters('filters');
           }}
         />
       </ScrollView>

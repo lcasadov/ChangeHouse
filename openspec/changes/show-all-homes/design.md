@@ -21,6 +21,9 @@ de publicación y el id.
    consultas, primero las que encajan y luego el resto, que complica el cursor igual.
 2. **El orden es `fits`, fecha e id**, los tres descendentes, y el cursor del
    descubrimiento lleva los tres. Un cursor antiguo responde 400; solo vive en memoria.
+   El encaje se calcula en cada petición: si un dueño cambia lo que busca mientras alguien
+   pagina, una vivienda puede repetirse (la app la descarta) u omitirse hasta la búsqueda
+   siguiente. Se acepta: fijar el orden exigiría guardar el listado de cada persona.
 3. **Mi precio sigue filtrando** en el dominio, igual para dueños y buscadores.
 4. **`fitsOwnerSearch` es booleano o `null`** (`null` sin vivienda publicada). No dice qué
    parte no encaja: revelaría lo que busca el dueño.

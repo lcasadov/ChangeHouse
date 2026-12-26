@@ -43,14 +43,22 @@ export function useDiscoveryFeed({ homeId, searchKey, enabled }: Readonly<Discov
   });
 }
 
-/** La tarjeta que ya se ha cargado en alguna página del descubrimiento, si la hay. */
+/**
+ * La tarjeta que ya se ha cargado en alguna página del descubrimiento, si la hay. La compensación y
+ * el encaje cambian con la vivienda desde la que se busca: manda la búsqueda que está en pantalla.
+ */
 export function useCachedCard(homeId: string): DiscoveryCard | undefined {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const feeds = queryClient.getQueriesData<InfiniteData<DiscoveryPage>>({
-    queryKey: [DISCOVERY_QUERY_KEY, user?.uid],
-  });
-  return feeds.flatMap(([, data]) => uniqueCards(data?.pages)).find((card) => card.id === homeId);
+  const find = (type: 'active' | 'all') =>
+    queryClient
+      .getQueriesData<InfiniteData<DiscoveryPage>>({
+        queryKey: [DISCOVERY_QUERY_KEY, user?.uid],
+        type,
+      })
+      .flatMap(([, data]) => uniqueCards(data?.pages))
+      .find((card) => card.id === homeId);
+  return find('active') ?? find('all');
 }
 
 /** El detalle público de una vivienda ajena: la tarjeta ya cargada o, si no, lo que diga la API. */

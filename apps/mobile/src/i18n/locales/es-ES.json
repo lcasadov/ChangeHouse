@@ -1002,7 +1002,8 @@
       "point": "Un punto elegido (radio de {{km}} km)",
       "radius": "Radio de búsqueda",
       "radiusOption": "{{km}} km",
-      "everywhere": "Buscas en toda España. Elige una zona si quieres acotarla."
+      "everywhere": "Buscas en toda España. Elige una zona si quieres acotarla.",
+      "ownSearch": "Esta vivienda busca con sus propias preferencias. Puedes cambiarlas en «Mis casas»."
     },
     "chips": {
       "label": "Filtros rápidos",

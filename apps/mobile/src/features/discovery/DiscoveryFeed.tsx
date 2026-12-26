@@ -1,11 +1,10 @@
 import { contentMaxWidth, useTheme } from '@changehouse/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Notice } from '../../ui';
 import { useAuth } from '../auth/AuthProvider';
-import { useMyHomes } from '../homes/use-homes';
 import { CardDeck } from './CardDeck';
 import { useDecidedIds } from './decided-cards';
 import { DiscoveryApiError } from './discovery-api';
@@ -15,8 +14,11 @@ import { FeedPlaceholder } from './FeedPlaceholder';
 import { HomeSelector } from './HomeSelector';
 import { SeekerNotice } from './SeekerNotice';
 import { useDiscoveryFeed } from './use-discovery-feed';
+import type { SearchOrigin } from './use-search-origin';
 
 export interface DiscoveryFeedProps {
+  /** Mis viviendas publicadas y desde cuál se busca. */
+  origin: SearchOrigin;
   /** Cambia cuando cambian las preferencias guardadas: otra búsqueda desde la primera tarjeta. */
   searchKey: string;
   /** Abre los filtros para ampliar la zona; sin ella, ya se busca en toda España. */
@@ -31,6 +33,7 @@ export interface DiscoveryFeedProps {
  * buscador, con el aviso fijo para publicar la suya.
  */
 export function DiscoveryFeed({
+  origin,
   searchKey,
   onWidenZone,
   onAdjustCompensation,
@@ -38,16 +41,10 @@ export function DiscoveryFeed({
   const { t } = useTranslation();
   const theme = useTheme();
   const { height } = useWindowDimensions();
-  const homes = useMyHomes();
+  const { homes, published, homeId, choose } = origin;
   const { user } = useAuth();
-  const published = useMemo(
-    () => (homes.data ?? []).filter((home) => home.status === 'published'),
-    [homes.data],
-  );
-  const [chosen, setChosen] = useState<string | null>(null);
   // Cada reintento es una consulta nueva: no depende de qué hizo fallar a la anterior
   const [attempt, setAttempt] = useState(0);
-  const homeId = published.find((home) => home.id === chosen)?.id ?? published[0]?.id;
   const feed = useDiscoveryFeed({
     homeId,
     searchKey: `${searchKey}#${String(attempt)}`,
@@ -101,7 +98,7 @@ export function DiscoveryFeed({
           action={{
             label: t('discovery.errors.retry'),
             onPress: () => {
-              setChosen(null);
+              choose(null);
               homes.refetch().catch(() => undefined);
               retry();
             },
@@ -134,7 +131,7 @@ export function DiscoveryFeed({
           homes={published}
           value={homeId}
           onChange={(id) => {
-            setChosen(id);
+            choose(id);
             // Elegir la que ya estaba elegida tras un fallo repite la búsqueda
             if (id === homeId) retry();
           }}
