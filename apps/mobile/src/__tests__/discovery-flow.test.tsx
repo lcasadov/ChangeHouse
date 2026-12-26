@@ -427,6 +427,36 @@ describe('Elegir la vivienda desde la que se busca', () => {
   });
 });
 
+describe('Vivienda que no encaja con lo que busca su dueño', () => {
+  it('Scenario: No encaja por el precio - la tarjeta y el detalle avisan, y se le puede dar «Me gusta»', async () => {
+    const backend = await open({
+      cards: [discoveryCard({ ...withArea('Zona 1'), fitsOwnerSearch: false })],
+    });
+    await cardWith('Zona 1');
+    expect(screen.getByText(d.fit.notice)).toBeTruthy();
+
+    await fireEvent.press(await cardWith('Zona 1'));
+    expect(await screen.findByText(d.fit.detail)).toBeTruthy();
+    await fireEvent.press(button(d.detail.back));
+    await cardWith('Zona 1');
+    await fireEvent.press(button(d.actions.like));
+
+    await waitFor(() => {
+      expect(backend.requestsTo('POST', '/me/likes')).toHaveLength(1);
+    });
+  });
+
+  it('Scenario: Encaja - ni la tarjeta ni el detalle avisan', async () => {
+    await open({ cards: [discoveryCard({ ...withArea('Zona 1'), fitsOwnerSearch: true })] });
+
+    await fireEvent.press(await cardWith('Zona 1'));
+
+    expect(await screen.findByText(d.detail.location.note)).toBeTruthy();
+    expect(screen.queryByText(d.fit.notice)).toBeNull();
+    expect(screen.queryByText(d.fit.detail)).toBeNull();
+  });
+});
+
 describe('Sin más viviendas', () => {
   it('Scenario: Sin más viviendas - sugiere ampliar la zona o el precio con acceso a los filtros', async () => {
     await open({ cards: [] });
@@ -449,6 +479,17 @@ describe('Sin más viviendas', () => {
 
     expect(await screen.findByRole('header', { name: s.sheet.title })).toBeTruthy();
     expect(screen.getAllByLabelText(s.bar.label)).toHaveLength(2);
+  });
+
+  it('sin zona no propone ampliarla: solo ajustar el precio', async () => {
+    await open({ cards: [], preferences: null });
+    await screen.findByRole('header', { name: d.end.title });
+
+    expect(screen.getByText(d.end.descriptionAnywhere)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: d.end.widenZone })).toBeNull();
+    await fireEvent.press(button(d.end.adjustPrice));
+
+    expect(await screen.findByRole('header', { name: s.sheet.title })).toBeTruthy();
   });
 
   it('al pasar la última tarjeta aparece el estado vacío', async () => {
@@ -558,23 +599,6 @@ describe('Paginación', () => {
 });
 
 describe('Errores', () => {
-  it('Scenario: Sin preferencias - el 422 lleva al paso de la zona y, al guardarla, a las tarjetas', async () => {
-    const backend = await open({ cards: zoneCards(1) });
-    await cardWith('Zona 1');
-    backend.discovery.rejectNext(422, { code: 'SEARCH_PREFERENCES_REQUIRED' });
-    await fireEvent.press(button(s.chips.garage));
-
-    expect(
-      await screen.findByRole('header', { name: s.firstUse.title }, SAVE_TIMEOUT),
-    ).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText(s.bar.label), 'getaf');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Getafe' }));
-    await fireEvent.press(button(s.firstUse.action));
-
-    expect(await cardWith('Zona 1')).toBeTruthy();
-    expect(screen.queryByRole('header', { name: s.firstUse.title })).toBeNull();
-  });
-
   it('un fallo de red se explica con una acción y reintentar carga las tarjetas', async () => {
     const backend = new FakeBackend({
       registered: true,

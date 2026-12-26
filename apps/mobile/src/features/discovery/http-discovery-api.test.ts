@@ -57,7 +57,6 @@ describe('list', () => {
     [{ status: 400, extra: { code: 'HOME_ID_REQUIRED' } }, 'home-required'],
     [{ status: 400, extra: {} }, 'invalid'],
     [{ status: 404, extra: {} }, 'not-found'],
-    [{ status: 422, extra: { code: 'SEARCH_PREFERENCES_REQUIRED' } }, 'preferences-required'],
     [{ status: 422, extra: { code: 'OTRO' } }, 'server'],
     [{ status: 500, extra: {} }, 'server'],
   ] as const)('traduce la respuesta %j a %s', async (rejection, kind) => {

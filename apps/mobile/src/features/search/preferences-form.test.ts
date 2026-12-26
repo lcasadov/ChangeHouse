@@ -71,12 +71,10 @@ describe('buildInput', () => {
     expect(result.ok && result.input.filters).not.toHaveProperty('minUsefulM2');
   });
 
-  it('sin zona señala la zona y no valida más', () => {
-    const form = formFromPreferences(null);
-
-    expect(buildInput(form)).toEqual({
-      ok: false,
-      errors: { zone: true },
+  it('Scenario: Sin zona - es una búsqueda válida', () => {
+    expect(buildInput(formFromPreferences(null))).toEqual({
+      ok: true,
+      input: { municipalities: [], filters: {} },
     });
   });
 
@@ -122,14 +120,13 @@ describe('buildInput', () => {
 
 describe('errorsFromApi', () => {
   it.each([
-    [new SearchPreferencesApiError('incomplete', ['municipalities']), { zone: true }],
+    [new SearchPreferencesApiError('invalid', ['municipalities']), { zone: true }],
     [new SearchPreferencesApiError('invalid', ['maxPriceCents']), { maxPrice: true }],
     [new SearchPreferencesApiError('invalid', ['minPriceCents']), { minPrice: true }],
     [new SearchPreferencesApiError('invalid', ['filters.minUsefulM2']), { minUsefulM2: true }],
     [new SearchPreferencesApiError('invalid', ['radiusKm']), { radius: true }],
     [new SearchPreferencesApiError('invalid', ['center']), { zone: true }],
     [new SearchPreferencesApiError('invalid', ['body']), { general: true }],
-    [new SearchPreferencesApiError('incomplete'), { zone: true }],
     [new SearchPreferencesApiError('server'), { general: true }],
     [new SearchPreferencesApiError('network'), { general: true }],
   ])('%s', (error, expected) => {

@@ -15,8 +15,7 @@ interface Rejection {
 
 /**
  * Las preferencias de búsqueda con las reglas de la API (`docs/api/openapi.yaml`): forma validada con
- * el mismo esquema Zod compartido (400), zona obligatoria (422), reemplazo del documento entero y
- * vivienda ajena o inexistente (404).
+ * el mismo esquema Zod compartido (400), reemplazo del documento entero y vivienda ajena o inexistente (404).
  */
 export class FakeSearchPreferences {
   /** Las del usuario, o `null` mientras no las haya guardado. */
@@ -85,16 +84,6 @@ export class FakeSearchPreferences {
       });
     }
     const saved = result.data;
-    const hasZone =
-      (saved.municipalities?.length ?? 0) > 0 ||
-      (saved.provinces?.length ?? 0) > 0 ||
-      (saved.center !== undefined && saved.radiusKm !== undefined);
-    if (!hasZone) {
-      return problem(422, {
-        code: 'SEARCH_PREFERENCES_INCOMPLETE',
-        errors: [{ field: 'municipalities', message: 'required' }],
-      });
-    }
     const stored = { ...saved, filters: saved.filters ?? {} };
     store(stored);
     return json(200, stored);
