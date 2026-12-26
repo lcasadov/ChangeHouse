@@ -130,13 +130,9 @@ afterAll(async () => {
 });
 
 describe('DrizzleCycleCandidates', () => {
-  it('con la arista de vuelta devuelve el ciclo de dos en orden, con estado, valor y las preferencias efectivas de cada dueño', async () => {
+  it('con la arista de vuelta devuelve el ciclo de dos en orden, con el estado y el valor de cada vivienda', async () => {
     const mine = await home(ME, 200_000);
     const theirs = await home(OTHER, 212_000, 'paused');
-    await preferences(ME, null, { max: 230_000 });
-    // Las propias de la vivienda sustituyen a las del usuario
-    await preferences(OTHER, null, { min: 1, max: 1 });
-    await preferences(OTHER, theirs, { min: 150_000, max: 210_000 });
     await like(theirs, mine);
     await like(mine, theirs);
 
@@ -150,7 +146,6 @@ describe('DrizzleCycleCandidates', () => {
           status: 'published',
           valueMinCents: euros(200_000),
           valueMaxCents: euros(200_000),
-          prices: { minPriceCents: null, maxPriceCents: euros(230_000) },
         },
         {
           homeId: theirs,
@@ -158,22 +153,17 @@ describe('DrizzleCycleCandidates', () => {
           status: 'paused',
           valueMinCents: euros(212_000),
           valueMaxCents: euros(212_000),
-          prices: { minPriceCents: euros(150_000), maxPriceCents: euros(210_000) },
         },
       ],
     ]);
   });
 
-  it('sin la arista de vuelta no hay ciclo, y sin preferencias no hay precios', async () => {
+  it('sin la arista de vuelta no hay ciclo', async () => {
     const mine = await home(ME, 200_000);
     const theirs = await home(OTHER, 212_000);
     await like(mine, theirs);
 
     expect(await cycles.findCycles(mine, theirs)).toEqual([]);
-
-    await like(theirs, mine);
-    const [cycle] = await cycles.findCycles(mine, theirs);
-    expect(cycle?.map((member) => member.prices)).toEqual([null, null]);
   });
 });
 

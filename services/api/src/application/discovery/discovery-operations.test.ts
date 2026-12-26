@@ -10,14 +10,13 @@ import {
   makeUser,
 } from '../../../test/fakes.js';
 import { type Home, newDraft } from '../../domain/home/home.js';
-import type { PriceRange } from '../../domain/matching/compensation.js';
 import { newSearchPreferences } from '../../domain/search-preferences/search-preferences.js';
 import { HomeNotFoundError } from '../home/errors.js';
-import { decodeCursor } from '../moderation/cursor.js';
 import { searchPreferencesOperations } from '../search-preferences/search-preferences-operations.js';
+import { decodePosition } from './discovery-cursor.js';
 import { discoveryOperations } from './discovery-operations.js';
 import type { DiscoveryCandidate } from './discovery-repository.js';
-import { HomeIdRequiredError, SearchPreferencesRequiredError } from './errors.js';
+import { HomeIdRequiredError } from './errors.js';
 
 const NOW = new Date('2026-10-19T10:00:00.000Z');
 const ME = 'user-me';
@@ -48,9 +47,6 @@ const MY_PREFERENCES = {
   minPriceCents: euros(150_000),
   maxPriceCents: euros(230_000),
 };
-/** El otro dueño busca a cualquier precio. */
-const ANY_PRICE: PriceRange = { minPriceCents: null, maxPriceCents: null };
-
 /** Una vivienda completa con un valor fijo (mínimo = máximo) en euros. */
 function homeWorth(id: string, ownerId: string, valueEuros: number, changes: Partial<Home> = {}) {
   const draft = newDraft({
@@ -65,15 +61,15 @@ function homeWorth(id: string, ownerId: string, valueEuros: number, changes: Par
   return { ...draft, status: 'published' as const, publishedAt: NOW, ...changes };
 }
 
-/** Candidata publicada el día `day` de octubre, con el valor y el precio que busca su dueño. */
+/** Candidata publicada el día `day` de octubre; `fitsOwner`: si mi vivienda encaja con lo que busca su dueño. */
 function candidate(
   id: string,
   valueEuros: number,
   day: number,
-  ownerPrices: PriceRange | null = ANY_PRICE,
+  fitsOwner: boolean | null = true,
 ): DiscoveryCandidate {
   const publishedAt = new Date(`2026-10-${String(day).padStart(2, '0')}T08:00:00.000Z`);
-  return { home: homeWorth(id, OTHER, valueEuros), publishedAt, ownerPrices };
+  return { home: homeWorth(id, OTHER, valueEuros), publishedAt, fitsOwner };
 }
 
 function setup() {
@@ -121,6 +117,7 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
     expect(page.items[0]).toMatchObject({
       id: 'leganes',
       compensation: { kind: 'pay', amountCents: euros(20_000) },
+      fitsOwnerSearch: true,
     });
     expect(page.nextCursor).toBeNull();
     expect(fixture.candidates.queries[0]).toMatchObject({
@@ -140,16 +137,47 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
     expect(page.items).toEqual([]);
   });
 
-  it('Scenario: Mi vivienda fuera de su rango - una candidata que me encaja pero cuyo dueño busca más caro que la mía no aparece', async () => {
+  it('Scenario: Mi vivienda fuera de su rango - aparece con su diferencia, marcada como que no encaja', async () => {
     const fixture = setup();
     await asOwner(fixture);
+    fixture.candidates.candidates.push(candidate('exigente', 220_000, 10, false));
+
+    const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 });
+
+    expect(page.items[0]).toMatchObject({
+      id: 'exigente',
+      fitsOwnerSearch: false,
+      compensation: { kind: 'pay', amountCents: euros(20_000) },
+    });
+  });
+
+  it('Scenario: No encaja por el precio - con un ático de 900.000 € aparecen viviendas de cualquier tipo y valor, y la tarjeta no dice qué busca su dueño', async () => {
+    const fixture = setup();
+    fixture.homes.homes.set(MY_HOME, homeWorth(MY_HOME, ME, 900_000, { type: 'atico' }));
     fixture.candidates.candidates.push(
-      candidate('exigente', 220_000, 10, { ...ANY_PRICE, minPriceCents: euros(210_000) }),
+      candidate('estudio', 90_000, 10, false),
+      candidate('piso', 240_000, 9, false),
     );
 
     const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 });
 
-    expect(page.items).toEqual([]);
+    expect(ids(page)).toEqual(['estudio', 'piso']);
+    expect(page.items[0]).not.toHaveProperty('ownerPrices');
+    expect(fixture.candidates.queries[0]).toMatchObject({ originValueCents: euros(900_000) });
+  });
+
+  it('Scenario: Orden - la que encaja va antes aunque sea más antigua', async () => {
+    const fixture = setup();
+    await asOwner(fixture);
+    fixture.candidates.candidates.push(
+      candidate('nueva', 220_000, 12, false),
+      candidate('encaja', 220_000, 3),
+    );
+
+    expect(ids(await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 }))).toEqual([
+      'encaja',
+      'nueva',
+    ]);
   });
 
   it('Scenario: Todos los precios - sin precios puestos aparecen viviendas de cualquier valor con su diferencia', async () => {
@@ -217,11 +245,11 @@ describe('discoverHomes desde una vivienda propia publicada', () => {
     expect(page.items[0]?.compensation).toEqual({ kind: 'pay', amountCents: euros(20_000) });
   });
 
-  it('una candidata sin preferencias de su dueño o sin rango de valor no es compatible', async () => {
+  it('con un precio puesto, una candidata sin rango de valor no aparece', async () => {
     const fixture = setup();
     await asOwner(fixture);
     const unvalued = candidate('sin-valor', 200_000, 11);
-    fixture.candidates.candidates.push(candidate('sin-preferencias', 200_000, 10, null), {
+    fixture.candidates.candidates.push({
       ...unvalued,
       home: { ...unvalued.home, valueMaxCents: null },
     });
@@ -288,7 +316,7 @@ describe('paginación', () => {
     let cursor: string | null = null;
     let pages = 0;
     do {
-      const after = cursor === null ? undefined : (decodeCursor(cursor) ?? undefined);
+      const after = cursor === null ? undefined : (decodePosition(cursor) ?? undefined);
       const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, after, limit: 2 });
       seen.push(...ids(page));
       cursor = page.nextCursor;
@@ -303,6 +331,25 @@ describe('paginación', () => {
       'compatible-1',
     ]);
     expect(pages).toBe(3);
+  });
+
+  it('la paginación pasa de las que encajan a las demás sin repetir ni saltarse ninguna', async () => {
+    const fixture = setup();
+    await asOwner(fixture);
+    for (let day = 1; day <= 6; day += 1) {
+      fixture.candidates.candidates.push(candidate(`c${String(day)}`, 210_000, day, day % 2 === 0));
+    }
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const after = cursor === null ? undefined : (decodePosition(cursor) ?? undefined);
+      const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, after, limit: 2 });
+      seen.push(...ids(page));
+      cursor = page.nextCursor;
+    } while (cursor !== null && seen.length < 20);
+
+    expect(seen).toEqual(['c6', 'c4', 'c2', 'c5', 'c3', 'c1']);
   });
 
   it('la última página completa no devuelve cursor si no queda ninguna compatible', async () => {
@@ -362,7 +409,7 @@ describe('paginación', () => {
     for (let round = 0; round < 50 && cursor !== null; round += 1) {
       const page = await fixture.discoverHomes(ME, {
         homeId: MY_HOME,
-        after: decodeCursor(cursor) ?? undefined,
+        after: decodePosition(cursor) ?? undefined,
         limit: 2,
       });
       found.push(...ids(page));
@@ -375,7 +422,7 @@ describe('paginación', () => {
   it('el cursor recibido se pasa a la fase 1 como posición de partida', async () => {
     const fixture = setup();
     await asOwner(fixture);
-    const after = { at: new Date('2026-10-05T00:00:00.000Z'), id: 'x' };
+    const after = { fits: true, at: new Date('2026-10-05T00:00:00.000Z'), id: 'x' };
 
     await fixture.discoverHomes(ME, { homeId: MY_HOME, after, limit: 20 });
 
@@ -433,14 +480,15 @@ describe('vivienda desde la que se busca', () => {
     ).rejects.toBeInstanceOf(HomeNotFoundError);
   });
 
-  it('sin preferencias efectivas para la vivienda es un 422', async () => {
+  it('Scenario: Cuenta nueva - sin preferencias guardadas se busca sin zona ni filtros', async () => {
     const fixture = setup();
     fixture.homes.homes.set(MY_HOME, homeWorth(MY_HOME, ME, 200_000));
+    fixture.candidates.candidates.push(candidate('cualquiera', 700_000, 10));
 
-    await expect(fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 })).rejects.toMatchObject({
-      code: 'SEARCH_PREFERENCES_REQUIRED',
-      kind: 'rule',
-    });
+    const page = await fixture.discoverHomes(ME, { homeId: MY_HOME, limit: 20 });
+
+    expect(ids(page)).toEqual(['cualquiera']);
+    expect(fixture.candidates.queries[0]?.preferences).toEqual(newSearchPreferences({}));
   });
 });
 
@@ -485,7 +533,7 @@ describe('modo seeker (sin vivienda publicada)', () => {
 
     const first = await fixture.discoverHomes(ME, { limit: 2 });
     const second = await fixture.discoverHomes(ME, {
-      after: decodeCursor(first.nextCursor ?? '') ?? undefined,
+      after: decodePosition(first.nextCursor ?? '') ?? undefined,
       limit: 2,
     });
 
@@ -515,7 +563,7 @@ describe('modo seeker (sin vivienda publicada)', () => {
 
     const page = await fixture.discoverHomes(ME, { limit: 1 });
     const next = await fixture.discoverHomes(ME, {
-      after: decodeCursor(page.nextCursor ?? '') ?? undefined,
+      after: decodePosition(page.nextCursor ?? '') ?? undefined,
       limit: 1,
     });
 
@@ -540,12 +588,17 @@ describe('modo seeker (sin vivienda publicada)', () => {
     expect(ids(await fixture.discoverHomes(ME, { limit: 20 }))).toEqual(['sin-valor']);
   });
 
-  it('sin preferencias por defecto es un 422', async () => {
+  it('Scenario: Cuenta nueva - sin preferencias ni vivienda ve cualquiera, sin compensación ni aviso', async () => {
     const fixture = setup();
+    fixture.candidates.candidates.push(candidate('cualquiera', 700_000, 10, null));
 
-    await expect(fixture.discoverHomes(ME, { limit: 20 })).rejects.toBeInstanceOf(
-      SearchPreferencesRequiredError,
-    );
+    const page = await fixture.discoverHomes(ME, { limit: 20 });
+
+    expect(page.items[0]).toMatchObject({
+      id: 'cualquiera',
+      compensation: null,
+      fitsOwnerSearch: null,
+    });
   });
 });
 

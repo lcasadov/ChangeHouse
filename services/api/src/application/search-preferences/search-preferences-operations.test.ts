@@ -5,7 +5,6 @@ import {
   InMemorySearchPreferencesRepository,
 } from '../../../test/fakes.js';
 import { newDraft } from '../../domain/home/home.js';
-import { SearchPreferencesIncompleteError } from '../../domain/search-preferences/errors.js';
 import { HomeNotFoundError } from '../home/errors.js';
 import { SearchPreferencesNotFoundError } from './errors.js';
 import { searchPreferencesOperations } from './search-preferences-operations.js';
@@ -100,13 +99,16 @@ describe('preferencias por defecto del usuario', () => {
     });
   });
 
-  it('Scenario: Sin zona - no guarda nada y falla con la regla de negocio', async () => {
-    const { putMySearchPreferences, preferences } = setup();
+  it('Scenario: Sin zona - se guardan sin zona y se devuelven igual', async () => {
+    const { putMySearchPreferences, getMySearchPreferences } = setup();
 
-    await expect(putMySearchPreferences(OWNER, PRICES)).rejects.toThrow(
-      SearchPreferencesIncompleteError,
-    );
-    expect(preferences.rows).toHaveLength(0);
+    await putMySearchPreferences(OWNER, PRICES);
+
+    expect(await getMySearchPreferences(OWNER)).toEqual({
+      ...PRICES,
+      municipalities: [],
+      filters: {},
+    });
   });
 
   it('sin preferencias guardadas la consulta es un 404', async () => {
@@ -170,12 +172,12 @@ describe('preferencias de una vivienda', () => {
     });
   });
 
-  it('Scenario: Sin zona - las de una vivienda también exigen zona', async () => {
+  it('Scenario: Sin zona - las de una vivienda también se guardan sin zona', async () => {
     const { putHomeSearchPreferences } = setup();
 
-    await expect(putHomeSearchPreferences(OWNER, HOME, PRICES)).rejects.toThrow(
-      SearchPreferencesIncompleteError,
-    );
+    expect(await putHomeSearchPreferences(OWNER, HOME, PRICES)).toMatchObject({
+      municipalities: [],
+    });
   });
 
   it('sin preferencias propias la consulta es un 404', async () => {

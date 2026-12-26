@@ -277,7 +277,7 @@ describe('migraciones', () => {
     expect(left?.total).toBe('1');
   });
 
-  it('search_preferences exige una zona, centro y radio juntos, radio entre 0 y 200 km y un precio no negativo cuyo mínimo no supere al máximo', async () => {
+  it('search_preferences admite ir sin zona y exige centro y radio juntos, radio entre 0 y 200 km y un precio no negativo cuyo mínimo no supere al máximo', async () => {
     const target = openSql(urlFor(EMPTY_DB));
     const user = '0199c1a2-0000-7000-8000-0000000000e1';
     await target`INSERT INTO users (id, firebase_uid, email, display_name)
@@ -292,7 +292,8 @@ describe('migraciones', () => {
         ${zone.centre ? target`ST_SetSRID(ST_MakePoint(-3.7, 40.4), 4326)::geography` : null},
         ${zone.radius ?? null}, ${zone.municipalities ?? []}, ${zone.municipalities ?? []}, ${min}, ${max})`;
 
-    await expect(insert({})).rejects.toThrow(/search_preferences_has_zone/);
+    await insert({});
+    await target`DELETE FROM search_preferences WHERE user_id = ${user}`;
     await expect(insert({ centre: true, municipalities: ['a'] })).rejects.toThrow(
       /search_preferences_center_with_radius/,
     );
