@@ -12,7 +12,7 @@
   "explore": {
     "empty": {
       "title": "Aquí verás las casas con las que puedes cambiar",
-      "description": "Cuando publiques tu casa y elijas dónde quieres vivir, te mostraremos viviendas compatibles con una foto grande y lo que te costaría el cambio."
+      "description": "Cuando publiques tu casa y elijas dónde quieres vivir, te mostraremos viviendas compatibles con sus fotos, su precio y dónde están."
     }
   },
   "discovery": {
@@ -655,7 +655,7 @@
   "auth": {
     "welcome": {
       "title": "Cambia de casa sin vender primero",
-      "subtitle": "Publica tu casa, descubre la de otras personas y mira al momento cuánto te costaría el cambio.",
+      "subtitle": "Publica tu casa, descubre la de otras personas con sus fotos, su precio y dónde están.",
       "signUp": "Empezar",
       "signIn": "Ya tengo cuenta"
     },

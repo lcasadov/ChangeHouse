@@ -28,14 +28,14 @@
       "key": "T1",
       "id": 559,
       "parent": 558,
-      "state": "in_progress",
+      "state": "done",
       "est": 2
     },
     {
       "key": "F1",
       "id": 560,
       "parent": 558,
-      "state": "in_progress",
+      "state": "done",
       "est": 3
     }
   ],
