@@ -634,7 +634,19 @@ const MORE_PEOPLE = Object.keys(COMMUNITIES)
     );
   });
 
-export const PEOPLE = Object.freeze([...FIRST_PEOPLE, ...MORE_PEOPLE]);
+/**
+ * Buscan a cualquier precio la primera persona en serie de cada tipo de vivienda y comunidad que busca
+ * en Madrid: así una casa mucho más cara también encaja con alguien en las cuatro comunidades.
+ */
+const openTo = new Set();
+const withPriceLimits = (person) => {
+  const group = `${person.community}:${person.home.type}`;
+  if (!person.wants.includes(M) || openTo.has(group)) return person;
+  openTo.add(group);
+  return { ...person, anyPrice: true };
+};
+
+export const PEOPLE = Object.freeze([...FIRST_PEOPLE, ...MORE_PEOPLE.map(withPriceLimits)]);
 
 /**
  * Permutas ya formadas: cada persona da «me gusta» a la siguiente y la última, a la primera.
@@ -677,15 +689,18 @@ export const EXCHANGES = Object.freeze([
 /** Provincias donde busca una persona: todas las de cada comunidad que quiere. */
 export const provincesOf = (person) => person.wants.flatMap((name) => COMMUNITIES[name]);
 
-/** Precio desde y hasta que busca una persona, en euros. */
-export const priceRangeOf = ({ home }) => ({
-  min: Math.max(0, home.euros - PRICE_MARGIN_EUROS),
-  max: home.euros + PRICE_MARGIN_EUROS,
-});
+/** Precio desde y hasta que busca una persona, en euros; `null` si busca a cualquiera. */
+export const priceRangeOf = ({ home, anyPrice = false }) =>
+  anyPrice
+    ? null
+    : {
+        min: Math.max(0, home.euros - PRICE_MARGIN_EUROS),
+        max: home.euros + PRICE_MARGIN_EUROS,
+      };
 
 const accepts = (person, other) => {
-  const { min, max } = priceRangeOf(person);
-  return other.home.euros >= min && other.home.euros <= max;
+  const price = priceRangeOf(person);
+  return price === null || (other.home.euros >= price.min && other.home.euros <= price.max);
 };
 
 /** Dos viviendas encajan si cada persona busca donde está la otra y a su precio. */

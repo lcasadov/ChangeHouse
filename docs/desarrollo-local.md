@@ -68,9 +68,22 @@ prueba».
 
 Las que están «Sin «me gusta»» no lo han dado ni recibido: úsalas para probar a
 mano. Cada persona busca en toda su comunidad y en una, dos o las tres restantes, a
-un precio de hasta 150.000 € más o menos que el de su casa. Dos personas solo se ven
-si cada una busca en la comunidad de la otra: `yo` busca en las cuatro. Quién busca
-dónde está en `scripts/demo/catalog.mjs` (`wants`).
+un precio de hasta 150.000 € más o menos que el de su casa. Quién busca dónde está en
+`scripts/demo/catalog.mjs` (`wants`).
+
+En **Explorar** salen todas las casas que cumplen lo que busca cada cuenta. Primero van las
+de dueños que buscan una como la tuya; en el resto, la tarjeta avisa de que tu casa no
+encaja, pero puedes darle «me gusta» igual: si te lo devuelven, hay match.
+
+Estas personas buscan a cualquier precio, también en Madrid, así que una casa cara encaja
+con ellas:
+
+| Comunidad | Cuentas |
+| --- | --- |
+| Comunidad de Madrid | `adrian`, `alba`, `alicia`, `alvaro`, `beatriz`, `blanca`, `bruno` |
+| Cataluña | `agnes`, `albert`, `arlet`, `berta`, `blai`, `esteve`, `gemma` |
+| Comunitat Valenciana | `adela`, `aitana`, `angela`, `batiste`, `boro`, `carles`, `fani` |
+| Andalucía | `alejandra`, `araceli`, `candela`, `cayetana`, `encarna`, `fatima`, `gloria` |
 
 ## Pruebas manuales
 
@@ -109,7 +122,7 @@ modo incógnito, o el PC y el móvil.
 
 ### 3. Buscar por comunidad, provincia o municipio
 
-1. Como `yo@…`, en **Explorar**, quita las zonas elegidas tocándolas.
+1. Como `yo@…`, en **Explorar**, quita las zonas elegidas tocándolas: sin ninguna, buscas en toda España.
 2. Abre **Comunidad o provincia**, elige «Comunitat Valenciana» y **Toda la comunidad**.
    Verás viviendas de Alicante, Castellón y Valencia.
 3. Ábrelo otra vez, entra en «Comunitat Valenciana» → «Alicante» y marca «Benidorm»: la zona

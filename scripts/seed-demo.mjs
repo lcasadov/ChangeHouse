@@ -281,8 +281,7 @@ for (const config of PEOPLE) {
   await api(person, 'PUT', '/me/search-preferences', {
     provinces: provincesOf(config),
     filters: {},
-    minPriceCents: price.min * 100,
-    maxPriceCents: price.max * 100,
+    ...(price && { minPriceCents: price.min * 100, maxPriceCents: price.max * 100 }),
   });
   people[config.key] = { person, homeId };
   log(`✓ ${config.name} (${config.community}): ${config.home.type} publicado`);
