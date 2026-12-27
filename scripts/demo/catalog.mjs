@@ -44,7 +44,7 @@ export const PLACES = new Map(
 );
 
 /** `place` es el `placeId` del lugar, sin el prefijo; `[m² útiles, dormitorios, baños]` y precio en euros. */
-const home = (
+export const home = (
   type,
   place,
   euros,
@@ -83,7 +83,7 @@ const walkUp = (floor, features) => ({ floor, hasLift: false, features });
 const likesYou = { likesYou: true };
 
 /** Las escritas a mano. `likesYou`: ya ha dado «me gusta» a la vivienda de `yo`; al devolvérselo hay match. */
-const FIRST_PEOPLE = [
+export const FIRST_PEOPLE = [
   // Madrid
   one(
     'yo',
@@ -493,7 +493,7 @@ const FIRST_PEOPLE = [
 ];
 
 /** Nombres de las personas en serie, por comunidad y en el orden de sus lugares de `DEMO_PLACES`. */
-const MORE_NAMES = {
+export const MORE_NAMES = {
   [M]: 'Adrián Alba Alicia Álvaro Beatriz Blanca Bruno Carlos Celia César Clemente Daniela Diego Emma Esther Fabio Félix Gema Gonzalo Irene Iván Julia Leo Lidia Lorena Mario Marina Miriam Noelia Olga Óscar',
   [C]: 'Aina Albert Agnès Anna Arlet Berta Biel Blai Carla Cesc Dídac Esteve Eudald Ferran Gemma Gerard Guillem Helena Iolanda Ivet Jana Joan Judit Joaquima Lluc Mireia Martí Maria Meritxell Miquel Mariona',
   [V]: 'Adela Aitana Alfons Àngela Batiste Begoña Boro Carles Consuelo Desirée Eloi Enric Ernest Fani Ferrante Gabriel Isabel Jaume Joana Joaquim Josefa Lledó Llúcia Marc Mercedes Nela Nando Pasqual Pau Quim Remei',
@@ -501,7 +501,7 @@ const MORE_NAMES = {
 };
 
 /** Lo que cambia de un tipo de vivienda a otro: precio y metros de partida, distribución y extras. */
-const TEMPLATES = [
+export const TEMPLATES = [
   {
     type: 'piso',
     euros: 205_000,
@@ -593,13 +593,13 @@ const photosOf = (type, index) => {
   ];
 };
 
-const keyOf = (name) =>
+export const keyOf = (name) =>
   name
     .normalize('NFD')
     .replaceAll(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-const communityOf = (place) => {
+export const communityOf = (place) => {
   const code = provinceOfAddress(place.formatted);
   return Object.keys(COMMUNITIES).find((name) => COMMUNITIES[name].includes(code));
 };
@@ -651,7 +651,7 @@ const withPriceLimits = (person) => {
 const WITH_FIREPLACE = new Set(['chalet', 'adosado', 'pareado', 'casa', 'atico']);
 
 /** La energía de la calefacción cambia de una casa a la siguiente; una de cada tres tiene armarios. */
-const withComforts = (person, index) => {
+export const withComforts = (person, index) => {
   const { home: details } = person;
   const features = {
     ...details.features,
