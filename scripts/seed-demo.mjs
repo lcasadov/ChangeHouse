@@ -39,7 +39,7 @@ import {
   priceRangeOf,
   provincesOf,
 } from './demo/catalog.mjs';
-import { asBulk, CITY_PEOPLE, HOMES_PER_CITY, idOf } from './demo/cities.mjs';
+import { asBulk, CITY_PEOPLE, HOMES_PER_CITY } from './demo/cities.mjs';
 import { publishPhotos } from './demo/cloud-photos.mjs';
 import { loadCities } from './demo/load-cities.mjs';
 import { targetOf } from './demo/target.mjs';
@@ -347,7 +347,10 @@ async function publishInBulk() {
   const active = new Set(likesOf().flatMap(({ from, to }) => [from, to]));
   for (const { key, name } of PEOPLE.filter((person) => active.has(person.key))) {
     const person = await register(key, name);
-    people[key] = { person, homeId: idOf('home', key) };
+    // La que tenga: si la dio de alta desde la app, su identificador no es el calculado
+    const [home] = await api(person, 'GET', '/me/homes');
+    if (!home) throw new Error(`La cuenta ${key} no tiene vivienda`);
+    people[key] = { person, homeId: home.id };
   }
 }
 

@@ -136,3 +136,7 @@ export function asBulk(person, order) {
     publishedAt: LAST_PUBLISHED_AT + (PEOPLE.length - order) * MINUTE_MS,
   };
 }
+
+/** Dónde va la foto de una vivienda cargada en bloque: la misma ruta que le daría la API. */
+export const photoPathOf = (key, index) =>
+  `homes/${idOf('home', key)}/${idOf(`photo-${index}`, key)}.webp`;

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { validateHomeInput } from '../packages/shared/dist/index.js';
 import { COMMUNITIES, PEOPLE, PLACES, priceRangeOf } from './demo/catalog.mjs';
-import { asBulk, CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf } from './demo/cities.mjs';
+import { asBulk, CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf, photoPathOf } from './demo/cities.mjs';
 
 const byCity = (people) => Map.groupBy(people, cityOf);
 const unique = (values) => new Set(values).size;
@@ -105,4 +105,12 @@ test('en bloque, las personas escritas a mano conservan sus fotos y su direcció
     assert.ok(person.publishedAt > newest);
   }
   assert.equal(unique(bulk.map(({ publishedAt }) => publishedAt)), bulk.length);
+});
+
+test('en la nube, cada persona escrita a mano tiene sus propios ficheros de fotos', () => {
+  const paths = PEOPLE.flatMap(({ key, photos }) =>
+    photos.map((_, index) => photoPathOf(key, index)),
+  );
+  assert.equal(unique(paths), paths.length);
+  assert.ok(paths.every((path) => /^homes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/.test(path)));
 });
