@@ -31,6 +31,8 @@ test('corrige también una cadena sin cifrado, y repetirlo no cambia nada', () =
   const secure = secureDatabaseUrl(NEON.split('?')[0]);
   assert.equal(secure, secureDatabaseUrl(NEON));
   assert.equal(secureDatabaseUrl(`${secure}\n`), secure);
+  // La API rechaza cualquier `ssl`, porque podría contradecir a `sslmode`
+  assert.equal(secureDatabaseUrl(`${NEON}&ssl=false`), secure);
 });
 
 test('rechaza lo que no es una cadena de conexión completa, sin mostrarla', () => {
