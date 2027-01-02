@@ -27,14 +27,15 @@ que no lo indexen.
 Los datos de prueba cargados en un entorno accesible desde internet SHALL usar
 contraseñas propias de ese entorno, guardadas en el gestor de secretos, y la del
 administrador SHALL ser distinta de las demás. La carga MUST NOT usar en la nube la
-contraseña de los datos locales ni dejar abierto el acceso a la base de datos.
+contraseña de los datos locales. La conexión a una base de datos accesible desde internet
+SHALL ir cifrada y comprobar el certificado del servidor.
 
 #### Scenario: Contraseña local rechazada en la nube
 - **GIVEN** la carga apuntando a un proyecto de Google Cloud
 - **WHEN** se le da la contraseña local, o la misma para el administrador y los demás
 - **THEN** falla antes de crear ninguna cuenta
 
-#### Scenario: Acceso a la base de datos cerrado al terminar
-- **GIVEN** una carga de datos en DES
-- **WHEN** termina, bien o con error
-- **THEN** la base de datos deja de aceptar conexiones desde la IP de quien la lanzó
+#### Scenario: Conexión a la base de datos autenticada
+- **GIVEN** una cadena de conexión sin cifrado o que no comprueba el certificado
+- **WHEN** se prepara el entorno
+- **THEN** se corrige para exigir la comprobación del certificado antes de usarla

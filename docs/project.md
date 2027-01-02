@@ -290,7 +290,7 @@ Reglas de dependencia:
 
 | Variable | Valor | Ejemplo |
 |---|---|---|
-| `$DB` | PostgreSQL 17 + PostGIS (Cloud SQL). Chat en Cloud Firestore | Motor de datos y versión |
+| `$DB` | PostgreSQL 17 + PostGIS (Cloud SQL en PROD; Neon, plan gratuito, en DES). Chat en Cloud Firestore | Motor de datos y versión |
 | `$ORM` | Drizzle ORM | Capa de acceso a datos, o `ninguno` |
 | `$MIGRATION_TOOL` | drizzle-kit; migraciones en `db/migrations`, aplicadas con `pnpm db:migrate` (se crea con la primera tabla) | Herramienta de migraciones de esquema |
 

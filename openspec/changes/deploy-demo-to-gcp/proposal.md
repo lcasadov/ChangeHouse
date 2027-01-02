@@ -20,6 +20,8 @@ que está publicada en la documentación.
 - Los **datos de prueba** se pueden cargar en DES con contraseñas propias del entorno,
   distintas para el administrador y guardadas en Secret Manager.
 - DES **no se indexa** en buscadores.
+- La base de datos de DES está en **Neon**, en su plan gratuito, para que la demo no tenga
+  gasto fijo. PROD sigue en Cloud SQL. Lo pidió el usuario al ver el coste mensual.
 
 ## Capabilities
 
@@ -34,7 +36,8 @@ Ninguna.
 ## Impact
 
 - **Infraestructura**: `infra/gcp/`, `.github/workflows/deploy.yml`, imagen de la API.
-- **Coste**: Cloud SQL tiene un gasto fijo mensual; el presupuesto avisa, no corta.
+- **Coste**: DES, entre 0 y 1 $ al mes con pocas visitas, aunque exige facturación abierta;
+  PROD, el gasto fijo de Cloud SQL. El presupuesto avisa, no corta.
 - **Contrato de la API y base de datos**: sin cambios.
 
 ## Trazabilidad
