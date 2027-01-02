@@ -1,11 +1,13 @@
-// Publica las fotos de las personas escritas a mano en el bucket de un entorno de Google Cloud, procesadas
-// igual que las de la API. Cada vivienda tiene sus propios ficheros: si su dueño borra una foto, las de las
-// demás personas escritas a mano siguen ahí.
+// Publica las fotos de las viviendas de prueba en el bucket de un entorno de Google Cloud, procesadas igual
+// que las de la API. Cada vivienda tiene sus propios ficheros, porque la API borra el fichero al borrar la
+// foto o la cuenta. Cada imagen se sube una vez; las demás son copias que hace Cloud Storage.
 import { SharpImageProcessor } from '../../services/api/dist/infrastructure/images/sharp-image-processor.js';
 import { photoJpeg } from '../media/pexels.mjs';
-import { photoPathOf } from './cities.mjs';
+import { photoFilesOf } from './cities.mjs';
 
-const PARALLEL = 4;
+const PARALLEL_UPLOADS = 4;
+const PARALLEL_COPIES = 20;
+const STORAGE = 'https://storage.googleapis.com';
 const BOUNDARY = 'changehouse-demo';
 
 async function upload(path, { data, contentType }, { bucket, accessToken }) {
@@ -21,41 +23,73 @@ async function upload(path, { data, contentType }, { bucket, accessToken }) {
     data,
     Buffer.from(`\r\n--${BOUNDARY}--`),
   ]);
-  const response = await fetch(
-    `https://storage.googleapis.com/upload/storage/v1/b/${bucket}/o?uploadType=multipart`,
-    {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${accessToken}`,
-        'content-type': `multipart/related; boundary=${BOUNDARY}`,
-      },
-      body,
+  const response = await fetch(`${STORAGE}/upload/storage/v1/b/${bucket}/o?uploadType=multipart`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      'content-type': `multipart/related; boundary=${BOUNDARY}`,
     },
-  );
+    body,
+  });
   if (!response.ok)
     throw new Error(`No se pudo subir ${path}: ${response.status} ${await response.text()}`);
 }
 
-/** Las rutas de las fotos de cada persona, en orden, ya publicadas. Cada original se procesa una vez. */
-export async function publishPhotos(people, options) {
-  const all = people.flatMap(({ key, photos }) =>
-    photos.map((photoId, index) => ({ photoId, path: photoPathOf(key, index) })),
+const objectUrl = (bucket, path) => `/b/${bucket}/o/${encodeURIComponent(path)}`;
+
+async function copy(from, to, { bucket, accessToken }) {
+  const response = await fetch(
+    `${STORAGE}/storage/v1${objectUrl(bucket, from)}/rewriteTo${objectUrl(bucket, to)}`,
+    { method: 'POST', headers: { authorization: `Bearer ${accessToken}` } },
   );
-  const pending = [...Map.groupBy(all, ({ photoId }) => photoId)];
-  const processor = new SharpImageProcessor();
+  if (!response.ok)
+    throw new Error(`No se pudo copiar ${to}: ${response.status} ${await response.text()}`);
+  if (!(await response.json()).done) throw new Error(`La copia de ${to} no ha terminado`);
+}
+
+/** Los ficheros que ya están en el bucket: al repetir la carga no se vuelven a publicar. */
+async function published({ bucket, accessToken }) {
+  const names = new Set();
+  let pageToken = '';
+  do {
+    const query = new URLSearchParams({ prefix: 'homes/', fields: 'items(name),nextPageToken' });
+    if (pageToken) query.set('pageToken', pageToken);
+    const response = await fetch(`${STORAGE}/storage/v1/b/${bucket}/o?${query}`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok)
+      throw new Error(`No se pudo leer el bucket: ${response.status} ${await response.text()}`);
+    const page = await response.json();
+    for (const { name } of page.items ?? []) names.add(name);
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return names;
+}
+
+async function inParallel(items, workers, task) {
+  const pending = [...items];
   await Promise.all(
-    Array.from({ length: PARALLEL }, async () => {
-      for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-        const [photoId, uses] = next;
-        const image = await processor.process(await photoJpeg(photoId, options.width));
-        for (const { path } of uses) await upload(path, image, options);
-      }
+    Array.from({ length: workers }, async () => {
+      while (pending.length > 0) await task(pending.pop());
     }),
   );
-  return new Map(
-    people.map(({ key, photos }) => [
-      key,
-      photos.map((_, index) => ({ storage_path: photoPathOf(key, index) })),
-    ]),
-  );
+}
+
+/** Publica las fotos que falten de esas personas, cada una en la ruta que da `photoPathOf`. */
+export async function publishPhotos(people, options) {
+  const ready = await published(options);
+  const groups = [...Map.groupBy(photoFilesOf(people), ({ photoId }) => photoId)];
+  const processor = new SharpImageProcessor();
+  const copies = [];
+  await inParallel(groups, PARALLEL_UPLOADS, async ([photoId, files]) => {
+    const missing = files.map(({ path }) => path).filter((path) => !ready.has(path));
+    let source = files.find(({ path }) => ready.has(path))?.path;
+    if (source === undefined) {
+      source = missing.shift();
+      const image = await processor.process(await photoJpeg(photoId, options.width));
+      await upload(source, image, options);
+    }
+    copies.push(...missing.map((path) => [source, path]));
+  });
+  await inParallel(copies, PARALLEL_COPIES, ([from, to]) => copy(from, to, options));
 }

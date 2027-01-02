@@ -140,3 +140,14 @@ export function asBulk(person, order) {
 /** Dónde va la foto de una vivienda cargada en bloque: la misma ruta que le daría la API. */
 export const photoPathOf = (key, index) =>
   `homes/${idOf('home', key)}/${idOf(`photo-${index}`, key)}.webp`;
+
+const PHOTOS = new Map(PEOPLE.map(({ key, photos }) => [key, photos]));
+
+/** Cada foto de cada vivienda: la imagen de Pexels y el fichero propio en que se publica. */
+export const photoFilesOf = (people) =>
+  people.flatMap(({ key, photosFrom }) =>
+    photosFrom.map((from, index) => ({
+      photoId: PHOTOS.get(from)[index],
+      path: photoPathOf(key, index),
+    })),
+  );

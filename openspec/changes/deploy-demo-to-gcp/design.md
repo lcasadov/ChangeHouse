@@ -22,6 +22,9 @@
    no cambia: la API solo lee `DATABASE_URL`. La cadena de conexión la guarda una persona en
    Secret Manager (`database-url`); `bootstrap.sh` la ajusta para usar la conexión directa,
    porque la API usa bloqueos consultivos, y para comprobar el certificado del servidor.
+9. **Cada vivienda tiene sus propios ficheros de fotos en la nube.** La API borra el fichero al
+   borrar la foto o la cuenta, así que compartirlo dejaría sin foto a otras viviendas. Cada
+   imagen se sube una vez y Cloud Storage hace las copias: unos 3 GB, menos de 0,10 $ al mes.
 
 ## Riesgos
 

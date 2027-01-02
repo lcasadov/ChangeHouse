@@ -1,9 +1,10 @@
 // Carga en bloque las viviendas en serie de `cities.mjs`: son miles, así que van directas a PostgreSQL en
-// vez de pasar por la API, y comparten los ficheros de las fotos ya subidas.
+// vez de pasar por la API. En local comparten los ficheros de las fotos ya subidas; en la nube, cada una
+// tiene los suyos.
 import { normalizeMunicipality } from '../../services/api/dist/domain/search-preferences/search-preferences.js';
 import { AddressCipher } from '../../services/api/dist/infrastructure/crypto/address-cipher.js';
 import { PLACES, priceRangeOf, provincesOf } from './catalog.mjs';
-import { idOf } from './cities.mjs';
+import { idOf, photoPathOf } from './cities.mjs';
 
 const BATCH = 200;
 const PARALLEL_ACCOUNTS = 20;
@@ -24,6 +25,16 @@ async function photosByKey(sql, domain, keys) {
     WHERE p.status = 'ready' AND u.email::text = ANY(${emails})
     ORDER BY u.email, p.position`;
   return Map.groupBy(rows, ({ key }) => key);
+}
+
+/** Las fotos de las que tiran esas viviendas; falla si alguna persona no las tiene todas. */
+async function sharedPhotos(sql, domain, people) {
+  const sources = [...new Set(people.flatMap(({ photosFrom }) => photosFrom))];
+  const photos = await photosByKey(sql, domain, sources);
+  for (const key of sources)
+    if ((photos.get(key)?.length ?? 0) < PHOTOS_PER_HOME)
+      throw new Error(`Faltan fotos de la cuenta ${key}`);
+  return photos;
 }
 
 const point = (sql, { lat, lng }) => sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography`;
@@ -64,7 +75,7 @@ const rowsOf = (person, userId, photos, versions) => {
       id: idOf(`photo-${index}`, key),
       home_id: homeId,
       status: 'ready',
-      storage_path: photos.get(from)[index].storage_path,
+      storage_path: photos ? photos.get(from)[index].storage_path : photoPathOf(key, index),
       position: index + 1,
       created_at: createdAt,
     })),
@@ -132,11 +143,11 @@ async function insertPeople(sql, people, { photos, versions, cipher, emailOf, ui
  * Crea las cuentas y viviendas que falten. `account(uid, email)` da de alta la cuenta en Firebase
  * Auth y devuelve su uid: el pedido o, si el email ya tenía cuenta, el suyo. Quien ya tiene
  * vivienda se queda como esté, porque puede haberla cambiado a mano, y quien eliminó su cuenta no
- * vuelve; a los demás se les enlaza con su cuenta de Auth y se les crea la vivienda. `ready` son las
- * fotos ya publicadas de cada persona; sin ellas, se leen de sus viviendas.
+ * vuelve; a los demás se les enlaza con su cuenta de Auth y se les crea la vivienda. Con `ownPhotos`,
+ * cada vivienda usa sus propios ficheros, ya publicados; sin él, los de las personas escritas a mano.
  */
 export async function loadCities(options) {
-  const { sql, people, photos: ready, domain, addressKey, versions, account, progress } = options;
+  const { sql, people, ownPhotos, domain, addressKey, versions, account, progress } = options;
   const emailOf = ({ key }) => `${key}@${domain}`;
   const uids = new Map();
   for (const group of batches(people, PARALLEL_ACCOUNTS))
@@ -157,11 +168,7 @@ export async function loadCities(options) {
     const user = known.get(key);
     return user === undefined || (user.deleted_at === null && !user.has_home);
   });
-  const sources = [...new Set(missing.flatMap(({ photosFrom }) => photosFrom))];
-  const photos = ready ?? (await photosByKey(sql, domain, sources));
-  for (const key of sources)
-    if ((photos.get(key)?.length ?? 0) < PHOTOS_PER_HOME)
-      throw new Error(`Faltan fotos de la cuenta ${key}`);
+  const photos = ownPhotos ? undefined : await sharedPhotos(sql, domain, missing);
 
   const cipher = AddressCipher.fromBase64(addressKey);
   let done = people.length - missing.length;

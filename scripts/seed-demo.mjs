@@ -298,14 +298,14 @@ async function accountWithUid(localId, email) {
   return users[0].localId;
 }
 
-/** Carga en bloque. Sin `photos`, usa las que ya publicaron las personas escritas a mano. */
-async function load(list, photos) {
+/** Carga en bloque. Con `ownPhotos`, cada vivienda usa sus propios ficheros, ya publicados. */
+async function load(list, { ownPhotos }) {
   const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => undefined });
   try {
     await loadCities({
       sql,
       people: list,
-      photos,
+      ownPhotos,
       domain: DOMAIN,
       addressKey: target.addressKey,
       versions: { terms: TERMS_VERSION, privacy: PRIVACY_VERSION },
@@ -337,13 +337,14 @@ async function publishThroughApi() {
 
 /** En la nube, en bloque; solo inician sesión quienes dan algún «me gusta» o están en una permuta. */
 async function publishInBulk() {
-  const photos = await publishPhotos(PEOPLE, {
+  const all = [...PEOPLE.map(asBulk), ...CITY_PEOPLE];
+  await publishPhotos(all, {
     bucket: target.publicBucket,
     accessToken: target.accessToken,
     width: PHOTO_WIDTH,
   });
   log('✓ Fotos publicadas');
-  await load([...PEOPLE.map(asBulk), ...CITY_PEOPLE], photos);
+  await load(all, { ownPhotos: true });
   const active = new Set(likesOf().flatMap(({ from, to }) => [from, to]));
   for (const { key, name } of PEOPLE.filter((person) => active.has(person.key))) {
     const person = await register(key, name);
@@ -366,7 +367,7 @@ for (const { from, to, exchange } of likesOf()) {
 }
 log(`✓ ${matches} permutas nuevas de ${EXCHANGES.length} preparadas`);
 
-if (!target.cloud) await load(CITY_PEOPLE);
+if (!target.cloud) await load(CITY_PEOPLE, { ownPhotos: false });
 log(`✓ ${HOMES_PER_CITY} viviendas en cada ciudad`);
 
 const inCommunity = (list, name) =>

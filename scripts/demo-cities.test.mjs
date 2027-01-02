@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { validateHomeInput } from '../packages/shared/dist/index.js';
 import { COMMUNITIES, PEOPLE, PLACES, priceRangeOf } from './demo/catalog.mjs';
-import { asBulk, CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf, photoPathOf } from './demo/cities.mjs';
+import { asBulk, CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf, photoFilesOf } from './demo/cities.mjs';
 
 const byCity = (people) => Map.groupBy(people, cityOf);
 const unique = (values) => new Set(values).size;
@@ -107,10 +107,15 @@ test('en bloque, las personas escritas a mano conservan sus fotos y su direcció
   assert.equal(unique(bulk.map(({ publishedAt }) => publishedAt)), bulk.length);
 });
 
-test('en la nube, cada persona escrita a mano tiene sus propios ficheros de fotos', () => {
-  const paths = PEOPLE.flatMap(({ key, photos }) =>
-    photos.map((_, index) => photoPathOf(key, index)),
+test('en la nube, ninguna vivienda comparte ficheros de fotos: borrar una no afecta a las demás', () => {
+  const people = [...PEOPLE.map(asBulk), ...CITY_PEOPLE];
+  const files = photoFilesOf(people);
+  assert.equal(files.length, people.length * 4);
+  assert.equal(unique(files.map(({ path }) => path)), files.length);
+  assert.ok(files.every(({ path }) => /^homes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/.test(path)));
+  // Las mismas imágenes que en local, aunque cada una en su fichero
+  assert.deepEqual(
+    new Set(files.map(({ photoId }) => photoId)),
+    new Set(PEOPLE.flatMap(({ photos }) => photos)),
   );
-  assert.equal(unique(paths), paths.length);
-  assert.ok(paths.every((path) => /^homes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/.test(path)));
 });
