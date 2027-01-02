@@ -64,8 +64,8 @@ gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/cloudsql.client
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
-gcloud projects remove-iam-policy-binding $P --member=serviceAccount:api@$P.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
-gcloud projects remove-iam-policy-binding $P --member=serviceAccount:api@$P.iam.gserviceaccount.com --role=roles/firebasecloudmessaging.admin
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:changehouse-api@$P.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:changehouse-api@$P.iam.gserviceaccount.com --role=roles/firebasecloudmessaging.admin
 ```
 
 La **API** puede además borrar cuentas de Auth con el rol propio `accountRemover` (solo

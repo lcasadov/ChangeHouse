@@ -236,3 +236,8 @@ test('la carga de datos exige un proyecto marcado como DES antes de crear nada',
 test('las credenciales que deja el inicio de sesión de CI no entran en la imagen', () => {
   assert.match(read('.dockerignore'), /^gha-creds-\*\.json$/m);
 });
+
+test('bootstrap.sh: los nombres de las cuentas de servicio son válidos en Google Cloud', () => {
+  const names = /^for SA in ([a-z -]+); do$/m.exec(read('infra/gcp/bootstrap.sh'))[1].split(' ');
+  for (const name of names) assert.match(name, /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/);
+});

@@ -160,11 +160,11 @@ gcloud secrets describe google-places-server-key >/dev/null 2>&1 || \
 GOOGLE_PLACES_WEB_KEY="$(gcloud services api-keys get-key-string "$(key_name places-web)" --format='value(keyString)')"
 
 echo "== Cuentas de servicio"
-for SA in api deployer; do
+for SA in changehouse-api deployer; do
   gcloud iam service-accounts describe "${SA}@${PROJECT}.iam.gserviceaccount.com" >/dev/null 2>&1 || \
-    gcloud iam service-accounts create "$SA" --display-name="ChangeHouse ${SA}"
+    gcloud iam service-accounts create "$SA" --display-name="$SA"
 done
-API_SA="api@${PROJECT}.iam.gserviceaccount.com"
+API_SA="changehouse-api@${PROJECT}.iam.gserviceaccount.com"
 DEPLOY_SA="deployer@${PROJECT}.iam.gserviceaccount.com"
 # Rol propio para enviar notificaciones: solo cloudmessaging.messages.create (no roles/firebasecloudmessaging.admin)
 if ! gcloud iam roles describe fcmSender --project="$PROJECT" >/dev/null 2>&1; then
