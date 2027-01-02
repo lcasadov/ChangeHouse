@@ -90,6 +90,19 @@ export function applyOrigins(config, origins) {
   return next;
 }
 
+const isRobots = (header) => header.key === 'X-Robots-Tag';
+
+/** Copia de `firebase.json` que pide a los buscadores que no indexen ninguna página (DES). */
+export function withNoIndex(config) {
+  const next = structuredClone(config);
+  for (const { headers } of next.hosting) {
+    const all = headers.find((rule) => rule.source === '**');
+    all.headers = all.headers.filter((header) => !isRobots(header));
+    all.headers.push({ key: 'X-Robots-Tag', value: 'noindex' });
+  }
+  return next;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = new URL('../firebase.json', import.meta.url);
   const origins = {
@@ -99,7 +112,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   };
   // En un despliegue sin API no hay formulario ni app que funcionen: mejor fallar que desplegar sin ella
   if (!origins.API_ORIGIN) throw new Error('Falta la variable API_ORIGIN');
-  const result = applyOrigins(JSON.parse(readFileSync(file, 'utf8')), origins);
+  const updated = applyOrigins(JSON.parse(readFileSync(file, 'utf8')), origins);
+  const result = process.env.NOINDEX === 'true' ? withNoIndex(updated) : updated;
   writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
   process.stdout.write('CSP de Hosting actualizada con los orígenes del entorno\n');
 }

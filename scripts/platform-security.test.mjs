@@ -141,3 +141,65 @@ test('.dockerignore excluye secretos y el historial', () => {
     assert.ok(lines.includes(pattern), pattern);
   }
 });
+
+const des = deploy.slice(deploy.indexOf('\n  des:'), deploy.indexOf('\n  prod:'));
+const prod = deploy.slice(deploy.indexOf('\n  prod:'));
+
+test('Scenario: Migraciones antes de la API - en DES y en PROD', () => {
+  for (const job of [des, prod]) {
+    const migrate = job.indexOf('gcloud run jobs deploy migrate');
+    assert.ok(migrate > 0, 'falta el job de migraciones');
+    assert.ok(migrate < job.indexOf('google-github-actions/deploy-cloudrun'));
+    // Espera el resultado: si la migración falla, el paso falla y la API no se publica
+    assert.match(job, /gcloud run jobs deploy migrate[\s\S]*?--execute-now --wait/);
+    assert.match(job, /PGPASSWORD=db-password:latest/);
+  }
+  const dockerfile = read('services/api/Dockerfile');
+  assert.match(dockerfile, /COPY .*db\/migrations/);
+});
+
+test('Scenario: La app usa la API del entorno - sin emuladores', () => {
+  for (const name of [
+    'PUBLIC_API_URL',
+    'PUBLIC_APP_URL',
+    'EXPO_PUBLIC_API_URL',
+    'EXPO_PUBLIC_LEGAL_BASE_URL',
+    'EXPO_PUBLIC_FIREBASE_PROJECT_ID',
+    'EXPO_PUBLIC_FIREBASE_API_KEY',
+    'EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN',
+    'EXPO_PUBLIC_FIREBASE_APP_ID',
+    'EXPO_PUBLIC_GOOGLE_PLACES_KEY',
+  ]) {
+    assert.match(des, new RegExp(`^\\s+${name}: `, 'm'), name);
+  }
+  assert.doesNotMatch(deploy, /EMULATOR/);
+  assert.match(des, /NOINDEX: 'true'/);
+});
+
+test('bootstrap.sh: la API arranca con sus variables, y los secretos no van en claro', () => {
+  const code = read('infra/gcp/bootstrap.sh');
+  for (const name of [
+    'DATABASE_URL',
+    'PGHOST',
+    'FIREBASE_PROJECT_ID',
+    'LANDING_ORIGIN',
+    'APP_ORIGIN',
+    'APP_PUBLIC_URL',
+    'STORAGE_PRIVATE_BUCKET',
+    'STORAGE_PUBLIC_BUCKET',
+  ]) {
+    assert.match(code, new RegExp(`--set-env-vars=[^\\n]*${name}=`), name);
+  }
+  for (const secret of ['PGPASSWORD', 'ADDRESS_ENCRYPTION_KEY', 'GOOGLE_PLACES_SERVER_KEY']) {
+    assert.match(code, new RegExp(`--set-secrets=[^\\n]*${secret}=`), secret);
+    assert.doesNotMatch(code, new RegExp(`--set-env-vars=[^\\n]*${secret}`), secret);
+  }
+});
+
+test('Scenario: Acceso a la base de datos cerrado al terminar', () => {
+  const code = read('infra/gcp/seed-demo.sh');
+  const close = code.indexOf('trap close_database EXIT');
+  assert.ok(close > 0 && close < code.indexOf('--authorized-networks='));
+  assert.match(code, /close_database\(\) \{[\s\S]*?--clear-authorized-networks/);
+  assert.doesNotMatch(code, /0\.0\.0\.0\/0/);
+});

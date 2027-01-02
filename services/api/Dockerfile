@@ -12,6 +12,9 @@ FROM node:24-slim
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
+# El job `migrate` del despliegue usa esta misma imagen: node migrate.mjs
+COPY --chown=node:node db/migrations ./migrations
+COPY --chown=node:node services/api/scripts/migrate-image.mjs ./migrate.mjs
 USER node
 EXPOSE 8080
 CMD ["node", "dist/main.js"]
