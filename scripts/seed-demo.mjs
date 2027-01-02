@@ -12,6 +12,9 @@
 // de fotos, les cambia los datos y las imágenes.
 //
 // Al final completa cada ciudad hasta 40 viviendas (`demo/cities.mjs`), en bloque y sin pasar por la API.
+//
+// En un proyecto de Google Cloud (`infra/gcp/seed-demo.sh`) todas las viviendas van en bloque: allí la API
+// resuelve las direcciones con Google y no conoce los lugares de prueba.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -36,8 +39,10 @@ import {
   priceRangeOf,
   provincesOf,
 } from './demo/catalog.mjs';
-import { CITY_PEOPLE, HOMES_PER_CITY } from './demo/cities.mjs';
+import { asBulk, CITY_PEOPLE, HOMES_PER_CITY, idOf } from './demo/cities.mjs';
+import { publishPhotos } from './demo/cloud-photos.mjs';
 import { loadCities } from './demo/load-cities.mjs';
+import { targetOf } from './demo/target.mjs';
 import { photoJpeg } from './media/pexels.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -59,13 +64,9 @@ function readEnv(file) {
 }
 
 const apiEnv = readEnv(join(ROOT, 'services/api/.env'));
-const API = `http://localhost:${apiEnv.PORT || '8080'}/v1`;
-const AUTH = `http://${apiEnv.FIREBASE_AUTH_EMULATOR_HOST || 'localhost:9099'}/identitytoolkit.googleapis.com/v1`;
-const DATABASE_URL =
-  apiEnv.DATABASE_URL || 'postgres://changehouse:changehouse@localhost:5432/changehouse';
-
-/** Contraseña de todas las cuentas de prueba. */
-const PASSWORD = 'demo-1234';
+const target = targetOf(process.env, apiEnv);
+const { api: API, auth: AUTH, databaseUrl: DATABASE_URL } = target;
+const ACCOUNTS = `${AUTH}/projects/${target.project}/accounts`;
 const DOMAIN = 'demo.changehouse.test';
 
 const PHOTO_WIDTH = 1600;
@@ -79,12 +80,12 @@ class HttpError extends Error {
   }
 }
 
-async function send(url, method, token, body) {
+async function send(url, method, headers, body) {
   const response = await fetch(url, {
     method,
     headers: {
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -94,34 +95,36 @@ async function send(url, method, token, body) {
   return text ? JSON.parse(text) : undefined;
 }
 
-const api = (person, method, path, body) => send(`${API}${path}`, method, person.idToken, body);
+const api = (person, method, path, body) =>
+  send(`${API}${path}`, method, { authorization: `Bearer ${person.idToken}` }, body);
 
-/**
- * Cuenta en el emulador de Auth con el email ya verificado; si ya existe, inicia sesión. Usa el token
- * del inicio de sesión, no el del alta (#386).
- */
-async function account(email) {
-  const credentials = { email, password: PASSWORD, returnSecureToken: true };
+const keyOfEmail = (email) => email.split('@')[0];
+
+/** Cuenta con el email ya verificado, por la API administrativa. Si ya existe, no cambia nada. */
+async function createAccount(email, localId) {
   try {
-    const created = await send(
-      `${AUTH}/accounts:signUp?key=fake-api-key`,
-      'POST',
-      undefined,
-      credentials,
-    );
-    // API administrativa del emulador (credencial `owner`): evita el aviso «Confirma tu email»
-    await send(`${AUTH}/projects/demo-changehouse/accounts:update`, 'POST', 'owner', {
-      localId: created.localId,
+    await send(ACCOUNTS, 'POST', target.adminHeaders, {
+      ...(localId && { localId }),
+      email,
+      password: target.passwordOf(keyOfEmail(email)),
       emailVerified: true,
     });
+    return true;
   } catch (error) {
-    if (!(error instanceof HttpError && error.message.includes('EMAIL_EXISTS'))) throw error;
+    if (!(error instanceof HttpError && /DUPLICATE_LOCAL_ID|EMAIL_EXISTS/.test(error.message)))
+      throw error;
+    return false;
   }
+}
+
+/** Cuenta de Auth y sesión iniciada. Usa el token del inicio de sesión, no el del alta (#386). */
+async function account(email) {
+  await createAccount(email);
   const session = await send(
-    `${AUTH}/accounts:signInWithPassword?key=fake-api-key`,
+    `${AUTH}/accounts:signInWithPassword?key=${target.apiKey}`,
     'POST',
-    undefined,
-    credentials,
+    {},
+    { email, password: target.passwordOf(keyOfEmail(email)), returnSecureToken: true },
   );
   return { uid: session.localId, idToken: session.idToken };
 }
@@ -285,19 +288,70 @@ await grantAdmin(adminEmail);
 // El rol se lee de la base de datos en cada petición, pero se renueva la sesión por si acaso
 admin = { ...admin, idToken: (await account(adminEmail)).idToken };
 
-const people = {};
-for (const config of PEOPLE) {
-  const person = await register(config.key, config.name);
-  const homeId = await publishedHome(person, admin, config);
-  const price = priceRangeOf(config);
-  await api(person, 'PUT', '/me/search-preferences', {
-    provinces: provincesOf(config),
-    filters: {},
-    ...(price && { minPriceCents: price.min * 100, maxPriceCents: price.max * 100 }),
+/** Cuenta con el uid pedido. Devuelve el que tiene: si el email ya tenía cuenta, el de esa. */
+async function accountWithUid(localId, email) {
+  if (await createAccount(email, localId)) return localId;
+  const { users = [] } = await send(`${ACCOUNTS}:lookup`, 'POST', target.adminHeaders, {
+    email: [email],
   });
-  people[config.key] = { person, homeId };
-  log(`✓ ${config.name} (${config.community}): ${config.home.type} publicado`);
+  if (users.length !== 1) throw new Error(`La cuenta ${email} no tiene el uid esperado`);
+  return users[0].localId;
 }
+
+/** Carga en bloque. Sin `photos`, usa las que ya publicaron las personas escritas a mano. */
+async function load(list, photos) {
+  const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => undefined });
+  try {
+    await loadCities({
+      sql,
+      people: list,
+      photos,
+      domain: DOMAIN,
+      addressKey: target.addressKey,
+      versions: { terms: TERMS_VERSION, privacy: PRIVACY_VERSION },
+      account: accountWithUid,
+      progress: (done) => log(`  ${done} de ${list.length} viviendas en bloque`),
+    });
+  } finally {
+    await sql.end();
+  }
+}
+
+const people = {};
+
+/** En local, cada persona publica su vivienda por la API. */
+async function publishThroughApi() {
+  for (const config of PEOPLE) {
+    const person = await register(config.key, config.name);
+    const homeId = await publishedHome(person, admin, config);
+    const price = priceRangeOf(config);
+    await api(person, 'PUT', '/me/search-preferences', {
+      provinces: provincesOf(config),
+      filters: {},
+      ...(price && { minPriceCents: price.min * 100, maxPriceCents: price.max * 100 }),
+    });
+    people[config.key] = { person, homeId };
+    log(`✓ ${config.name} (${config.community}): ${config.home.type} publicado`);
+  }
+}
+
+/** En la nube, en bloque; solo inician sesión quienes dan algún «me gusta» o están en una permuta. */
+async function publishInBulk() {
+  const photos = await publishPhotos(PEOPLE, {
+    bucket: target.publicBucket,
+    accessToken: target.accessToken,
+    width: PHOTO_WIDTH,
+  });
+  log('✓ Fotos publicadas');
+  await load([...PEOPLE.map(asBulk), ...CITY_PEOPLE], photos);
+  const active = new Set(likesOf().flatMap(({ from, to }) => [from, to]));
+  for (const { key, name } of PEOPLE.filter((person) => active.has(person.key))) {
+    const person = await register(key, name);
+    people[key] = { person, homeId: idOf('home', key) };
+  }
+}
+
+await (target.cloud ? publishInBulk() : publishThroughApi());
 
 let matches = 0;
 for (const { from, to, exchange } of likesOf()) {
@@ -309,43 +363,7 @@ for (const { from, to, exchange } of likesOf()) {
 }
 log(`✓ ${matches} permutas nuevas de ${EXCHANGES.length} preparadas`);
 
-/**
- * Cuenta con el uid pedido, por la API administrativa del emulador. Devuelve el uid que tiene: si el
- * email ya tenía cuenta, el de esa.
- */
-async function accountWithUid(localId, email) {
-  const accounts = `${AUTH}/projects/demo-changehouse/accounts`;
-  try {
-    await send(accounts, 'POST', 'owner', {
-      localId,
-      email,
-      password: PASSWORD,
-      emailVerified: true,
-    });
-    return localId;
-  } catch (error) {
-    if (!(error instanceof HttpError && /DUPLICATE_LOCAL_ID|EMAIL_EXISTS/.test(error.message)))
-      throw error;
-  }
-  const { users = [] } = await send(`${accounts}:lookup`, 'POST', 'owner', { email: [email] });
-  if (users.length !== 1) throw new Error(`La cuenta ${email} no tiene el uid esperado`);
-  return users[0].localId;
-}
-
-const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => undefined });
-try {
-  await loadCities({
-    sql,
-    people: CITY_PEOPLE,
-    domain: DOMAIN,
-    addressKey: apiEnv.ADDRESS_ENCRYPTION_KEY,
-    versions: { terms: TERMS_VERSION, privacy: PRIVACY_VERSION },
-    account: accountWithUid,
-    progress: (done) => log(`  ${done} de ${CITY_PEOPLE.length} viviendas por ciudad`),
-  });
-} finally {
-  await sql.end();
-}
+if (!target.cloud) await load(CITY_PEOPLE);
 log(`✓ ${HOMES_PER_CITY} viviendas en cada ciudad`);
 
 const inCommunity = (list, name) =>
@@ -358,7 +376,7 @@ const byCommunity = (list) =>
     .map((name) => `    ${name}: ${inCommunity(list, name)}`)
     .join('\n');
 log(`
-Listo. Entra con <nombre>@${DOMAIN} y la contraseña ${PASSWORD}
+Listo. Entra con <nombre>@${DOMAIN} y la contraseña ${target.cloud ? 'de Secret Manager (demo-password; la de admin, demo-admin-password)' : target.passwordOf()}
 
   Administrador: admin  (pestaña «Administración»)
   Tu cuenta:     yo

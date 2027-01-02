@@ -124,3 +124,15 @@ const cityPeople = cities.flatMap((people, cityIndex) => {
 });
 
 export const CITY_PEOPLE = Object.freeze(cityPeople.map(withComforts));
+
+/** Una persona escrita a mano con lo que necesita la carga en bloque: sus propias fotos y su dirección. */
+export function asBulk(person, order) {
+  const place = PLACES.get(person.home.place);
+  return {
+    ...person,
+    address: place.formatted,
+    exact: place.exact,
+    photosFrom: person.photos.map(() => person.key),
+    publishedAt: LAST_PUBLISHED_AT + (PEOPLE.length - order) * MINUTE_MS,
+  };
+}

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { validateHomeInput } from '../packages/shared/dist/index.js';
 import { COMMUNITIES, PEOPLE, PLACES, priceRangeOf } from './demo/catalog.mjs';
-import { CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf } from './demo/cities.mjs';
+import { asBulk, CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf } from './demo/cities.mjs';
 
 const byCity = (people) => Map.groupBy(people, cityOf);
 const unique = (values) => new Set(values).size;
@@ -94,4 +94,15 @@ test('en cada ciudad hay al menos cinco dueños que aceptan cualquier precio y z
 test('las ciudades se alternan por fecha: en la lista no salen 40 seguidas de la misma', () => {
   const newest = CITY_PEOPLE.toSorted((a, b) => b.publishedAt - a.publishedAt).slice(0, 40);
   assert.ok(byCity(newest).size >= 35);
+});
+
+test('en bloque, las personas escritas a mano conservan sus fotos y su dirección y salen primero', () => {
+  const bulk = PEOPLE.map(asBulk);
+  const newest = Math.max(...CITY_PEOPLE.map(({ publishedAt }) => publishedAt));
+  for (const [index, person] of bulk.entries()) {
+    assert.deepEqual(person.photosFrom, [person.key, person.key, person.key, person.key]);
+    assert.equal(person.address, PLACES.get(PEOPLE[index].home.place).formatted);
+    assert.ok(person.publishedAt > newest);
+  }
+  assert.equal(unique(bulk.map(({ publishedAt }) => publishedAt)), bulk.length);
 });
