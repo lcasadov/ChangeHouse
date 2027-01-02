@@ -8,6 +8,8 @@ PROJECT="${PROJECT:-changehouse-des}"
 REGION="europe-southwest1"
 case "$PROJECT" in *prod*) echo "Los datos de prueba no se cargan en PROD" >&2; exit 2 ;; esac
 cd "$(dirname "$0")/../.."
+# En Windows, gcloud termina las líneas con un retorno de carro
+gcloud() { command gcloud "$@" | tr -d '\r'; }
 export CLOUDSDK_CORE_PROJECT="$PROJECT"
 
 [ "$(gcloud projects describe "$PROJECT" --format='value(labels.env)')" = des ] || {

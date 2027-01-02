@@ -224,7 +224,7 @@ test('bootstrap.sh: la API solo lee sus secretos y DES solo se despliega desde d
 });
 
 test('la carga de datos exige un proyecto marcado como DES antes de crear nada', () => {
-  assert.match(read('infra/gcp/bootstrap.sh'), /--update-labels="env=\$\{ENV\}"/);
+  assert.match(read('infra/gcp/bootstrap.sh'), /PATCH "\$\{RESOURCE\}\?updateMask=labels" "\$LABELS"/);
   const seed = read('infra/gcp/seed-demo.sh');
   const guard = seed.indexOf('labels.env');
   assert.ok(guard > 0 && guard < seed.indexOf('gcloud secrets create'));

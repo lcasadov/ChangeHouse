@@ -5,6 +5,8 @@
 # y las variables BILLING_ACCOUNT y BUDGET_EUR (por defecto 50).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# En Windows, gcloud termina las líneas con un retorno de carro
+gcloud() { command gcloud "$@" | tr -d '\r'; }
 
 ENV="${1:?uso: bootstrap.sh des|prod}"
 case "$ENV" in des|prod) ;; *) echo "Entorno no válido: $ENV" >&2; exit 2 ;; esac
@@ -40,8 +42,6 @@ echo "== Proyecto ${PROJECT}"
 gcloud projects describe "$PROJECT" >/dev/null 2>&1 || gcloud projects create "$PROJECT" --name="ChangeHouse ${ENV^^}"
 gcloud billing projects link "$PROJECT" --billing-account="$BILLING_ACCOUNT"
 gcloud config set project "$PROJECT" >/dev/null
-# seed-demo.sh solo carga datos de prueba en un proyecto marcado como DES
-gcloud projects update "$PROJECT" --update-labels="env=${ENV}" >/dev/null
 
 echo "== APIs"
 gcloud services enable \
@@ -61,6 +61,10 @@ if ! google_api GET "$FIREBASE" >/dev/null 2>&1; then
   google_api POST "${FIREBASE}:addFirebase" '{}' >/dev/null
   wait_for google_api GET "$FIREBASE"
 fi
+# seed-demo.sh solo carga datos de prueba en un proyecto marcado como DES. Conserva las demás etiquetas
+RESOURCE="https://cloudresourcemanager.googleapis.com/v3/projects/${PROJECT}"
+LABELS="$(google_api GET "$RESOURCE" | node -p 'JSON.stringify({labels:{...JSON.parse(require("fs").readFileSync(0,"utf8")).labels,env:process.argv[1]}})' "$ENV")"
+google_api PATCH "${RESOURCE}?updateMask=labels" "$LABELS" >/dev/null
 # Dos sitios de Hosting: la landing (sitio por defecto) y la app web
 for SITE in "$PROJECT" "${PROJECT}-app"; do
   HOSTING="https://firebasehosting.googleapis.com/v1beta1/projects/${PROJECT}/sites"
