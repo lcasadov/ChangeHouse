@@ -37,6 +37,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | show-all-homes | E · Lanzamiento | add-region-search | Zona opcional, todas las viviendas con aviso y match recíproco sin condición de precio |
 | show-price-and-home-details | E · Lanzamiento | show-all-homes | Precio, municipio y provincia en la tarjeta; ficha con mapa, propietario y todas las características |
 | add-photo-viewer | E · Lanzamiento | show-price-and-home-details | Fotos a pantalla completa desde la ficha y el match |
+| deploy-demo-to-gcp | E · Lanzamiento | harden-security-followups | Demo en DES con direcciones web.app; necesita facturación abierta |
 
 <!-- catalogo:generado:inicio -->
 
@@ -44,12 +45,14 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
+| deploy-demo-to-gcp | 🔄 EN PROGRESO | 50 % | 2/4 | E · Lanzamiento |
 
 
-**Progreso global de los changes activos**: 0/0 (0 %)
+**Progreso global de los changes activos**: 2/4 (50 %)
 
 | estado | changes |
 |---|---|
+| 🔄 EN PROGRESO | 1 |
 | ✅ ARCHIVADO | 33 |
 
 ### Changes archivados
