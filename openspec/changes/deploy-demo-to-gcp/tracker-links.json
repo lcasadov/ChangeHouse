@@ -1,0 +1,64 @@
+{
+  "tracker": "github-issues",
+  "change": "deploy-demo-to-gcp",
+  "sprint": {
+    "path": "Sprint 03",
+    "created": false
+  },
+  "epic": {
+    "capability": "platform-security",
+    "id": 347,
+    "reused": true
+  },
+  "related_epics": [],
+  "feature": {
+    "id": 574,
+    "reused": false
+  },
+  "stories": [
+    {
+      "key": "Despliegue completo del entorno",
+      "id": 575,
+      "reused": false,
+      "prio": "P1"
+    },
+    {
+      "key": "Datos de prueba en un entorno publicado",
+      "id": 576,
+      "reused": false,
+      "prio": "P1"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T1",
+      "id": 577,
+      "parent": 575,
+      "state": "in_progress",
+      "est": 2
+    },
+    {
+      "key": "I1",
+      "id": 578,
+      "parent": 575,
+      "state": "in_progress",
+      "est": 5
+    },
+    {
+      "key": "T2",
+      "id": 579,
+      "parent": 576,
+      "state": "in_progress",
+      "est": 2
+    },
+    {
+      "key": "D1",
+      "id": 580,
+      "parent": 576,
+      "state": "in_progress",
+      "est": 5
+    }
+  ],
+  "bugs": [],
+  "pending": []
+}

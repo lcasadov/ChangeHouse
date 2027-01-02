@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { applyOrigins, cspOf, extendDirective, parseOrigin, withOrigins } from './hosting-csp.mjs';
+import {
+  applyOrigins,
+  cspOf,
+  extendDirective,
+  parseOrigin,
+  withNoIndex,
+  withOrigins,
+} from './hosting-csp.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
 
@@ -116,4 +123,18 @@ test('extendDirective añade orígenes a una directiva existente', () => {
     extendDirective(policy, 'connect-src', ['http://localhost:9099']),
     "default-src 'self'; connect-src 'self' http://localhost:9099",
   );
+});
+
+test('Scenario: DES fuera de los buscadores - noindex en la web y en la app, solo si se pide', () => {
+  const robots = (result) =>
+    result.hosting.map((site) =>
+      site.headers
+        .filter((rule) => rule.source === '**')
+        .flatMap((rule) => rule.headers)
+        .filter((header) => header.key === 'X-Robots-Tag')
+        .map((header) => header.value),
+    );
+  assert.deepEqual(robots(withNoIndex(config)), [['noindex'], ['noindex']]);
+  assert.deepEqual(robots(withNoIndex(withNoIndex(config))), [['noindex'], ['noindex']]);
+  assert.deepEqual(robots(config), [[], []]);
 });

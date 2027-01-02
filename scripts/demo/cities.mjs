@@ -124,3 +124,30 @@ const cityPeople = cities.flatMap((people, cityIndex) => {
 });
 
 export const CITY_PEOPLE = Object.freeze(cityPeople.map(withComforts));
+
+/** Una persona escrita a mano con lo que necesita la carga en bloque: sus propias fotos y su dirección. */
+export function asBulk(person, order) {
+  const place = PLACES.get(person.home.place);
+  return {
+    ...person,
+    address: place.formatted,
+    exact: place.exact,
+    photosFrom: person.photos.map(() => person.key),
+    publishedAt: LAST_PUBLISHED_AT + (PEOPLE.length - order) * MINUTE_MS,
+  };
+}
+
+/** Dónde va la foto de una vivienda cargada en bloque: la misma ruta que le daría la API. */
+export const photoPathOf = (key, index) =>
+  `homes/${idOf('home', key)}/${idOf(`photo-${index}`, key)}.webp`;
+
+const PHOTOS = new Map(PEOPLE.map(({ key, photos }) => [key, photos]));
+
+/** Cada foto de cada vivienda: la imagen de Pexels y el fichero propio en que se publica. */
+export const photoFilesOf = (people) =>
+  people.flatMap(({ key, photosFrom }) =>
+    photosFrom.map((from, index) => ({
+      photoId: PHOTOS.get(from)[index],
+      path: photoPathOf(key, index),
+    })),
+  );

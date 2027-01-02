@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { validateHomeInput } from '../packages/shared/dist/index.js';
 import { COMMUNITIES, PEOPLE, PLACES, priceRangeOf } from './demo/catalog.mjs';
-import { CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf } from './demo/cities.mjs';
+import { asBulk, CITY_PEOPLE, cityOf, HOMES_PER_CITY, idOf, photoFilesOf } from './demo/cities.mjs';
 
 const byCity = (people) => Map.groupBy(people, cityOf);
 const unique = (values) => new Set(values).size;
@@ -94,4 +94,28 @@ test('en cada ciudad hay al menos cinco dueños que aceptan cualquier precio y z
 test('las ciudades se alternan por fecha: en la lista no salen 40 seguidas de la misma', () => {
   const newest = CITY_PEOPLE.toSorted((a, b) => b.publishedAt - a.publishedAt).slice(0, 40);
   assert.ok(byCity(newest).size >= 35);
+});
+
+test('en bloque, las personas escritas a mano conservan sus fotos y su dirección y salen primero', () => {
+  const bulk = PEOPLE.map(asBulk);
+  const newest = Math.max(...CITY_PEOPLE.map(({ publishedAt }) => publishedAt));
+  for (const [index, person] of bulk.entries()) {
+    assert.deepEqual(person.photosFrom, [person.key, person.key, person.key, person.key]);
+    assert.equal(person.address, PLACES.get(PEOPLE[index].home.place).formatted);
+    assert.ok(person.publishedAt > newest);
+  }
+  assert.equal(unique(bulk.map(({ publishedAt }) => publishedAt)), bulk.length);
+});
+
+test('en la nube, ninguna vivienda comparte ficheros de fotos: borrar una no afecta a las demás', () => {
+  const people = [...PEOPLE.map(asBulk), ...CITY_PEOPLE];
+  const files = photoFilesOf(people);
+  assert.equal(files.length, people.length * 4);
+  assert.equal(unique(files.map(({ path }) => path)), files.length);
+  assert.ok(files.every(({ path }) => /^homes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/.test(path)));
+  // Las mismas imágenes que en local, aunque cada una en su fichero
+  assert.deepEqual(
+    new Set(files.map(({ photoId }) => photoId)),
+    new Set(PEOPLE.flatMap(({ photos }) => photos)),
+  );
 });

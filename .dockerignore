@@ -11,3 +11,4 @@ openspec
 **/.env*
 **/*.pem
 **/*-key.json
+gha-creds-*.json
