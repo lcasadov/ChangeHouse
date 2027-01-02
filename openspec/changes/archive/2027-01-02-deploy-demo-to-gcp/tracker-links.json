@@ -34,28 +34,28 @@
       "key": "T1",
       "id": 577,
       "parent": 575,
-      "state": "in_progress",
+      "state": "done",
       "est": 2
     },
     {
       "key": "I1",
       "id": 578,
       "parent": 575,
-      "state": "in_progress",
+      "state": "done",
       "est": 5
     },
     {
       "key": "T2",
       "id": 579,
       "parent": 576,
-      "state": "in_progress",
+      "state": "done",
       "est": 2
     },
     {
       "key": "D1",
       "id": 580,
       "parent": 576,
-      "state": "in_progress",
+      "state": "done",
       "est": 5
     }
   ],

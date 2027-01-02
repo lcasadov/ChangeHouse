@@ -37,7 +37,7 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | show-all-homes | E · Lanzamiento | add-region-search | Zona opcional, todas las viviendas con aviso y match recíproco sin condición de precio |
 | show-price-and-home-details | E · Lanzamiento | show-all-homes | Precio, municipio y provincia en la tarjeta; ficha con mapa, propietario y todas las características |
 | add-photo-viewer | E · Lanzamiento | show-price-and-home-details | Fotos a pantalla completa desde la ficha y el match |
-| deploy-demo-to-gcp | E · Lanzamiento | harden-security-followups | Demo en DES con direcciones web.app y base de datos en Neon; necesita facturación abierta |
+| deploy-demo-to-gcp | E · Lanzamiento | harden-security-followups | Demo en DES con direcciones web.app y base de datos en Neon |
 
 <!-- catalogo:generado:inicio -->
 
@@ -45,15 +45,13 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 
 | change | estado | % | completadas/total | fase |
 |---|---|---|---|---|
-| deploy-demo-to-gcp | 🔄 EN PROGRESO | 50 % | 2/4 | E · Lanzamiento |
 
 
-**Progreso global de los changes activos**: 2/4 (50 %)
+**Progreso global de los changes activos**: 0/0 (0 %)
 
 | estado | changes |
 |---|---|
-| 🔄 EN PROGRESO | 1 |
-| ✅ ARCHIVADO | 33 |
+| ✅ ARCHIVADO | 34 |
 
 ### Changes archivados
 
@@ -92,5 +90,6 @@ personas; la zona generada la reescribe `plan-sync` en cada operación.
 | 2026-12-26-show-all-homes | 6/6 | 2026-12-26 |
 | 2026-12-26-show-price-and-home-details | 9/9 | 2026-12-26 |
 | 2026-12-26-add-photo-viewer | 2/2 | 2026-12-26 |
+| 2027-01-02-deploy-demo-to-gcp | 4/4 | 2027-01-02 |
 
 <!-- catalogo:generado:fin -->
