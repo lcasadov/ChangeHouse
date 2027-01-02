@@ -63,14 +63,11 @@ jobs:
         if: steps.enabled.outputs.on == 'true'
         env:
           IMAGE: ${{ steps.push.outputs.digest }}
-        run: |
-          gcloud run jobs deploy migrate --image="$IMAGE" \
-            --region="${{ vars.GCP_REGION }}" --project="${{ vars.GCP_PROJECT_ID }}" \
-            --service-account="${{ vars.GCP_API_SERVICE_ACCOUNT }}" \
-            --set-cloudsql-instances="${{ vars.CLOUD_SQL_INSTANCE }}" \
-            --set-env-vars="DATABASE_URL=postgres:///changehouse,PGUSER=changehouse,PGHOST=/cloudsql/${{ vars.CLOUD_SQL_INSTANCE }}" \
-            --set-secrets="PGPASSWORD=db-password:latest" \
-            --command=node --args=migrate.mjs --max-retries=0 --execute-now --wait --quiet
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_API_SERVICE_ACCOUNT: ${{ vars.GCP_API_SERVICE_ACCOUNT }}
+          CLOUD_SQL_INSTANCE: ${{ vars.CLOUD_SQL_INSTANCE }}
+        run: ./infra/gcp/migrate.sh
       - name: Desplegar la API en Cloud Run
         if: steps.enabled.outputs.on == 'true'
         uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3
@@ -80,7 +77,6 @@ jobs:
           image: ${{ steps.push.outputs.digest }}
           flags: >-
             --service-account=${{ vars.GCP_API_SERVICE_ACCOUNT }}
-            --add-cloudsql-instances=${{ vars.CLOUD_SQL_INSTANCE }}
             --min-instances=0
       - if: steps.enabled.outputs.on == 'true'
         uses: ./.github/actions/setup
@@ -147,14 +143,11 @@ jobs:
       - name: Aplicar las migraciones
         env:
           IMAGE: ${{ env.TARGET }}
-        run: |
-          gcloud run jobs deploy migrate --image="$IMAGE" \
-            --region="${{ vars.GCP_REGION }}" --project="${{ vars.GCP_PROJECT_ID }}" \
-            --service-account="${{ vars.GCP_API_SERVICE_ACCOUNT }}" \
-            --set-cloudsql-instances="${{ vars.CLOUD_SQL_INSTANCE }}" \
-            --set-env-vars="DATABASE_URL=postgres:///changehouse,PGUSER=changehouse,PGHOST=/cloudsql/${{ vars.CLOUD_SQL_INSTANCE }}" \
-            --set-secrets="PGPASSWORD=db-password:latest" \
-            --command=node --args=migrate.mjs --max-retries=0 --execute-now --wait --quiet
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_API_SERVICE_ACCOUNT: ${{ vars.GCP_API_SERVICE_ACCOUNT }}
+          CLOUD_SQL_INSTANCE: ${{ vars.CLOUD_SQL_INSTANCE }}
+        run: ./infra/gcp/migrate.sh
       - uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3
         with:
           service: api
@@ -162,7 +155,6 @@ jobs:
           image: ${{ env.TARGET }}
           flags: >-
             --service-account=${{ vars.GCP_API_SERVICE_ACCOUNT }}
-            --add-cloudsql-instances=${{ vars.CLOUD_SQL_INSTANCE }}
             --min-instances=0
       # Las reglas son las del repositorio en la versión que se despliega, igual que en DES
       - uses: ./.github/actions/setup

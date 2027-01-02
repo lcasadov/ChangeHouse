@@ -4,6 +4,7 @@
 # Requisitos: gcloud autenticado (`gcloud auth login`), una cuenta de facturación
 # y las variables BILLING_ACCOUNT y BUDGET_EUR (por defecto 50).
 set -euo pipefail
+cd "$(dirname "$0")/../.."
 
 ENV="${1:?uso: bootstrap.sh des|prod}"
 case "$ENV" in des|prod) ;; *) echo "Entorno no válido: $ENV" >&2; exit 2 ;; esac
@@ -13,6 +14,9 @@ REGION="europe-southwest1"           # Madrid (RNF-10)
 REPO_GITHUB="lcasadov/ChangeHouse"
 BILLING_ACCOUNT="${BILLING_ACCOUNT:?define BILLING_ACCOUNT (gcloud billing accounts list)}"
 BUDGET_EUR="${BUDGET_EUR:-50}"
+# DES usa Neon, sin gasto fijo; PROD, Cloud SQL
+if [ "$ENV" = prod ]; then DATABASE="${DATABASE:-cloudsql}"; else DATABASE="${DATABASE:-neon}"; fi
+case "$DATABASE" in neon|cloudsql) ;; *) echo "DATABASE no válida: $DATABASE" >&2; exit 2 ;; esac
 SQL_INSTANCE="changehouse-${ENV}-pg"
 SQL_TIER="${SQL_TIER:-db-f1-micro}"
 PRIVATE_BUCKET="${PROJECT}-photos-private"   # originales y subidas del chat (temporales)
@@ -82,18 +86,54 @@ gcloud firestore databases describe --database='(default)' >/dev/null 2>&1 || \
 echo "== Artifact Registry"
 gcloud artifacts repositories describe changehouse --location="$REGION" >/dev/null 2>&1 || \
   gcloud artifacts repositories create changehouse --repository-format=docker --location="$REGION"
+# Cada despliegue sube una imagen: se guardan las tres últimas, para no acumular almacenamiento
+CLEANUP="$(mktemp)"
+cat > "$CLEANUP" <<'JSON'
+[{"name": "ultimas", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
+ {"name": "antiguas", "action": {"type": "Delete"}, "condition": {"olderThan": "7d"}}]
+JSON
+gcloud artifacts repositories set-cleanup-policies changehouse --location="$REGION" --policy="$CLEANUP" >/dev/null
+rm -f "$CLEANUP"
 
-echo "== Cloud SQL (PostgreSQL 17)"
-gcloud sql instances describe "$SQL_INSTANCE" >/dev/null 2>&1 || \
-  gcloud sql instances create "$SQL_INSTANCE" --database-version=POSTGRES_17 --region="$REGION" \
-    --edition=ENTERPRISE --tier="$SQL_TIER" --ssl-mode=ENCRYPTED_ONLY --storage-auto-increase --backup-start-time=03:00 --availability-type=zonal
-gcloud sql databases describe changehouse --instance="$SQL_INSTANCE" >/dev/null 2>&1 || \
-  gcloud sql databases create changehouse --instance="$SQL_INSTANCE"
-if ! gcloud secrets describe db-password >/dev/null 2>&1; then
-  PASS="$(openssl rand -hex 32)"
-  gcloud sql users create changehouse --instance="$SQL_INSTANCE" --password="$PASS"
-  printf '%s' "$PASS" | gcloud secrets create db-password --data-file=- --replication-policy=user-managed --locations="$REGION"
+if [ "$DATABASE" = cloudsql ]; then
+  echo "== Cloud SQL (PostgreSQL 17)"
+  gcloud sql instances describe "$SQL_INSTANCE" >/dev/null 2>&1 || \
+    gcloud sql instances create "$SQL_INSTANCE" --database-version=POSTGRES_17 --region="$REGION" \
+      --edition=ENTERPRISE --tier="$SQL_TIER" --ssl-mode=ENCRYPTED_ONLY --storage-auto-increase --backup-start-time=03:00 --availability-type=zonal
+  gcloud sql databases describe changehouse --instance="$SQL_INSTANCE" >/dev/null 2>&1 || \
+    gcloud sql databases create changehouse --instance="$SQL_INSTANCE"
+  if ! gcloud secrets describe db-password >/dev/null 2>&1; then
+    PASS="$(openssl rand -hex 32)"
+    gcloud sql users create changehouse --instance="$SQL_INSTANCE" --password="$PASS"
+    printf '%s' "$PASS" | gcloud secrets create db-password --data-file=- --replication-policy=user-managed --locations="$REGION"
+  fi
+  CLOUD_SQL="${PROJECT}:${REGION}:${SQL_INSTANCE}"
+  DATABASE_FLAGS=(--add-cloudsql-instances="$CLOUD_SQL")
+  DATABASE_ENV="DATABASE_URL=postgres:///changehouse,PGUSER=changehouse,PGHOST=/cloudsql/${CLOUD_SQL},"
+  DATABASE_SECRET="PGPASSWORD=db-password:latest"
+else
+  echo "== Neon (PostgreSQL 17)"
+  if ! gcloud secrets describe database-url >/dev/null 2>&1; then
+    cat >&2 <<OUT
+Falta la cadena de conexión de Neon. Créala tú, para que nadie más la vea:
+  1. En Neon, crea un proyecto con PostgreSQL 17 en Fráncfort y copia su cadena de conexión.
+  2. En https://console.cloud.google.com/security/secret-manager/create?project=${PROJECT}
+     crea un secreto llamado database-url con esa cadena como valor.
+  3. Vuelve a ejecutar este script.
+OUT
+    exit 3
+  fi
+  # Conexión directa y con el certificado comprobado. Solo crea una versión si algo cambia
+  CURRENT="$(gcloud secrets versions access latest --secret=database-url)"
+  SECURE="$(printf '%s' "$CURRENT" | node scripts/database-url.mjs)"
+  [ "$CURRENT" = "$SECURE" ] || printf '%s' "$SECURE" | gcloud secrets versions add database-url --data-file=- >/dev/null
+  unset CURRENT SECURE
+  CLOUD_SQL=""
+  DATABASE_FLAGS=()
+  DATABASE_ENV=""
+  DATABASE_SECRET="DATABASE_URL=database-url:latest"
 fi
+echo "== Clave de cifrado"
 # Clave con la que se cifran las direcciones postales. Si se pierde, no se pueden descifrar
 gcloud secrets describe address-encryption-key >/dev/null 2>&1 || \
   openssl rand -base64 32 | tr -d '\n' | \
@@ -129,7 +169,10 @@ if ! gcloud iam roles describe accountRemover --project="$PROJECT" >/dev/null 2>
   gcloud iam roles create accountRemover --project="$PROJECT" --title="Account remover" \
     --description="Borrar cuentas de Firebase Auth" --permissions=firebaseauth.users.delete --stage=GA >/dev/null
 fi
-for ROLE in roles/cloudsql.client roles/secretmanager.secretAccessor roles/datastore.user roles/firebaseauth.viewer "projects/${PROJECT}/roles/fcmSender" "projects/${PROJECT}/roles/accountRemover"; do
+API_ROLES=(roles/secretmanager.secretAccessor roles/datastore.user roles/firebaseauth.viewer
+  "projects/${PROJECT}/roles/fcmSender" "projects/${PROJECT}/roles/accountRemover")
+[ "$DATABASE" = cloudsql ] && API_ROLES+=(roles/cloudsql.client)
+for ROLE in "${API_ROLES[@]}"; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${API_SA}" --role="$ROLE" --condition=None >/dev/null
 done
 # run.developer despliega revisiones pero no puede cambiar la política IAM del servicio (a diferencia de run.admin)
@@ -149,12 +192,12 @@ gcloud run services describe api --region="$REGION" >/dev/null 2>&1 || \
 gcloud run services add-iam-policy-binding api --region="$REGION" \
   --member=allUsers --role=roles/run.invoker >/dev/null
 
-# La API exige estas variables al arrancar; el despliegue no las cambia. Pocas instancias: la base de
-# datos más pequeña admite pocas conexiones
+# La API exige estas variables al arrancar; el despliegue no las cambia. Con --update-* se conserva lo que
+# este script no gestiona (SENTRY_DSN…). Pocas instancias: una base de datos pequeña admite pocas conexiones
 gcloud run services update api --region="$REGION" --quiet --memory=1Gi --max-instances="${MAX_INSTANCES:-2}" \
-  --add-cloudsql-instances="${PROJECT}:${REGION}:${SQL_INSTANCE}" \
-  --set-env-vars="DATABASE_URL=postgres:///changehouse,PGUSER=changehouse,PGHOST=/cloudsql/${PROJECT}:${REGION}:${SQL_INSTANCE},FIREBASE_PROJECT_ID=${PROJECT},LANDING_ORIGIN=${LANDING_URL},APP_ORIGIN=${APP_ORIGIN},APP_PUBLIC_URL=${APP_ORIGIN},STORAGE_PRIVATE_BUCKET=${PRIVATE_BUCKET},STORAGE_PUBLIC_BUCKET=${PUBLIC_BUCKET}${LAUNCH_DATE:+,LAUNCH_DATE=${LAUNCH_DATE}}" \
-  --set-secrets="PGPASSWORD=db-password:latest,ADDRESS_ENCRYPTION_KEY=address-encryption-key:latest,GOOGLE_PLACES_SERVER_KEY=google-places-server-key:latest"
+  ${DATABASE_FLAGS[@]+"${DATABASE_FLAGS[@]}"} \
+  --update-env-vars="${DATABASE_ENV}FIREBASE_PROJECT_ID=${PROJECT},LANDING_ORIGIN=${LANDING_URL},APP_ORIGIN=${APP_ORIGIN},APP_PUBLIC_URL=${APP_ORIGIN},STORAGE_PRIVATE_BUCKET=${PRIVATE_BUCKET},STORAGE_PUBLIC_BUCKET=${PUBLIC_BUCKET}${LAUNCH_DATE:+,LAUNCH_DATE=${LAUNCH_DATE}}" \
+  --update-secrets="${DATABASE_SECRET},ADDRESS_ENCRYPTION_KEY=address-encryption-key:latest,GOOGLE_PLACES_SERVER_KEY=google-places-server-key:latest"
 API_ORIGIN="$(gcloud run services describe api --region="$REGION" --format='value(status.url)')"
 
 echo "== Buckets de fotos"
@@ -220,7 +263,7 @@ Entorno ${ENV^^} listo. Configura en GitHub (Settings → Environments → ${ENV
   GCP_WORKLOAD_IDENTITY       = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github
   GCP_DEPLOY_SERVICE_ACCOUNT  = ${DEPLOY_SA}
   GCP_API_SERVICE_ACCOUNT     = ${API_SA}
-  CLOUD_SQL_INSTANCE          = ${PROJECT}:${REGION}:${SQL_INSTANCE}
+  CLOUD_SQL_INSTANCE          = ${CLOUD_SQL:-(sin definir: la base de datos es Neon)}
   API_ORIGIN                  = ${API_ORIGIN}
   LANDING_URL                 = ${LANDING_URL}
   PUBLIC_APP_URL              = ${APP_ORIGIN}

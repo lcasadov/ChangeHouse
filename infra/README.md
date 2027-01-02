@@ -30,9 +30,9 @@ Las direcciones son las de Firebase Hosting, con HTTPS y sin dominio propio:
 `https://<proyecto>.web.app` (web) y `https://<proyecto>-app.web.app` (app).
 
 El script es idempotente y crea: proyecto, APIs, Firebase y Firestore,
-Artifact Registry, los buckets de fotos (el privado borra `originals/` y
+Artifact Registry (guarda las tres últimas imágenes), los buckets de fotos (el privado borra `originals/` y
 `chat-uploads/` al día; el público permite leer cada objeto pero no listarlo, con
-`roles/storage.legacyObjectReader`), Cloud SQL (PostgreSQL 17, copias diarias), contraseña en
+`roles/storage.legacyObjectReader`), la base de datos (Cloud SQL con copias diarias en PROD), sus credenciales en
 Secret Manager, la clave de cifrado de las direcciones, las dos claves de Google Places,
 las variables de la API, cuentas de servicio con permisos mínimos, Workload Identity
 Federation limitado al repositorio y al environment de GitHub, y una alerta de
@@ -62,6 +62,8 @@ Si los roles antiguos ya se habían concedido, el bootstrap no los retira. Quít
 P=changehouse-des   # o changehouse-prod
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/run.admin
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/cloudsql.client
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:api@$P.iam.gserviceaccount.com --role=roles/firebasecloudmessaging.admin
 ```
 
@@ -78,11 +80,22 @@ los cambia. En PROD, pásale además `LAUNCH_DATE`: sin ella, la lista de espera
 purga. La purga programada corre dentro de la API (al arrancar y cada 24 h). Con
 `--min-instances=0` solo se ejecuta mientras haya una instancia viva.
 
+### Base de datos
+
+DES usa **Neon** en su plan gratuito (1 GB, se duerme a los 5 minutos sin uso) y PROD,
+**Cloud SQL**. La primera vez, `bootstrap.sh des` se detiene y explica cómo guardar la
+cadena de conexión de Neon en el secreto `database-url`; al repetirlo, la ajusta para usar
+la conexión directa y comprobar el certificado del servidor. Para usar Cloud SQL también
+en DES: `DATABASE=cloudsql … bootstrap.sh des`.
+
 ### Qué hace cada despliegue
 
-1. Construye la imagen de la API.
-2. Aplica las migraciones con el job `migrate` de Cloud Run. Si fallan, no sigue.
-3. Publica la API, la web y la app, y las reglas de Firestore y Storage.
+| Paso | DES (al integrar en `develop`) | PROD (a mano) |
+|---|---|---|
+| Imagen de la API | La construye | Copia la validada en DES |
+| Migraciones, con el job `migrate` | Sí; si fallan, no sigue | Sí; si fallan, no sigue |
+| API y reglas de Firestore y Storage | Sí | Sí |
+| Web y app web | Sí | No, todavía |
 
 DES pide a los buscadores que no lo indexen (`X-Robots-Tag: noindex`), pero cualquiera
 con la dirección puede entrar.
@@ -104,16 +117,13 @@ gcloud secrets versions access latest --secret=demo-password --project=changehou
 gcloud secrets versions access latest --secret=demo-admin-password --project=changehouse-des
 ```
 
-El script abre la base de datos solo a la IP de tu equipo y la cierra al terminar.
+El script solo admite DES con la base de datos en Neon.
 
 ### Coste
 
-Cloud SQL se paga aunque nadie entre. El presupuesto (`BUDGET_EUR`, 50 € por defecto)
-**avisa por correo, no corta el gasto**. Para parar la base de datos mientras no se use:
-
-```bash
-gcloud sql instances patch changehouse-des-pg --activation-policy=NEVER --project=changehouse-des
-```
+DES no tiene gasto fijo: con pocas visitas cuesta entre 0 y 1 $ al mes, aunque exige una
+cuenta de facturación abierta. En PROD, Cloud SQL se paga aunque nadie entre. El
+presupuesto (`BUDGET_EUR`, 50 € por defecto) **avisa por correo, no corta el gasto**.
 
 El Environment `PROD` debe limitarse a la rama `master` (Settings → Environments
 → PROD → Deployment branches and tags → Selected branches: `master`) y exigir
