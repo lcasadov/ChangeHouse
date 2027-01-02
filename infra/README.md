@@ -64,6 +64,7 @@ gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/cloudsql.client
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:deployer@$P.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+gcloud projects remove-iam-policy-binding $P --member=serviceAccount:api@$P.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
 gcloud projects remove-iam-policy-binding $P --member=serviceAccount:api@$P.iam.gserviceaccount.com --role=roles/firebasecloudmessaging.admin
 ```
 
@@ -85,7 +86,8 @@ purga. La purga programada corre dentro de la API (al arrancar y cada 24 h). Con
 DES usa **Neon** en su plan gratuito (1 GB, se duerme a los 5 minutos sin uso) y PROD,
 **Cloud SQL**. La primera vez, `bootstrap.sh des` se detiene y explica cómo guardar la
 cadena de conexión de Neon en el secreto `database-url`; al repetirlo, la ajusta para usar
-la conexión directa y comprobar el certificado del servidor. Para usar Cloud SQL también
+la conexión directa y comprobar el certificado del servidor. Si cambias la clave en Neon,
+actualiza el secreto y repite `bootstrap.sh des`: sin ese ajuste, la API no arranca. Para usar Cloud SQL también
 en DES: `DATABASE=cloudsql … bootstrap.sh des`.
 
 ### Qué hace cada despliegue

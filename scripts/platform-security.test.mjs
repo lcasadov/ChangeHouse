@@ -210,3 +210,26 @@ test('Scenario: Conexión a la base de datos autenticada - la carga usa la caden
   assert.match(seed, /scripts\/database-url\.mjs/);
   assert.doesNotMatch(seed, /authorized-networks|sslmode=require/);
 });
+
+test('bootstrap.sh: la API solo lee sus secretos y DES solo se despliega desde develop', () => {
+  const bootstrap = read('infra/gcp/bootstrap.sh');
+  assert.doesNotMatch(bootstrap, /API_ROLES=\([^)]*secretAccessor/);
+  assert.match(bootstrap, /gcloud secrets add-iam-policy-binding "\$SECRET"/);
+  assert.match(bootstrap, /assertion\.ref=='refs\/heads\/develop'/);
+  // El token de la sesión no aparece en los argumentos de curl
+  for (const script of [bootstrap, read('infra/gcp/seed-demo.sh')]) {
+    assert.doesNotMatch(script, /-H "Authorization/);
+    assert.match(script, /-H @-/);
+  }
+});
+
+test('la carga de datos exige un proyecto marcado como DES antes de crear nada', () => {
+  assert.match(read('infra/gcp/bootstrap.sh'), /--update-labels="env=\$\{ENV\}"/);
+  const seed = read('infra/gcp/seed-demo.sh');
+  const guard = seed.indexOf('labels.env');
+  assert.ok(guard > 0 && guard < seed.indexOf('gcloud secrets create'));
+});
+
+test('las credenciales que deja el inicio de sesión de CI no entran en la imagen', () => {
+  assert.match(read('.dockerignore'), /^gha-creds-\*\.json$/m);
+});

@@ -39,3 +39,4 @@ SHALL ir cifrada y comprobar el certificado del servidor.
 - **GIVEN** una cadena de conexión sin cifrado o que no comprueba el certificado
 - **WHEN** se prepara el entorno
 - **THEN** se corrige para exigir la comprobación del certificado antes de usarla
+- **AND** la API y las migraciones no arrancan con una cadena remota sin corregir

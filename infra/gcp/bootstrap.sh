@@ -26,8 +26,9 @@ APP_ORIGIN="${APP_ORIGIN:-https://${PROJECT}-app.web.app}"
 
 # Llama a una API de Google con la sesión de gcloud. Uso: google_api MÉTODO URL [JSON]
 google_api() {
-  curl -sS --fail-with-body -X "$1" "$2" \
-    -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  # La cabecera va por la entrada: así el token no se ve en la lista de procesos
+  printf 'Authorization: Bearer %s' "$(gcloud auth print-access-token)" | \
+    curl -sS --fail-with-body -X "$1" "$2" -H @- \
     -H "x-goog-user-project: ${PROJECT}" -H "Content-Type: application/json" ${3:+--data "$3"}
 }
 # Campo de primer nivel de un JSON que llega por la entrada
@@ -39,6 +40,8 @@ echo "== Proyecto ${PROJECT}"
 gcloud projects describe "$PROJECT" >/dev/null 2>&1 || gcloud projects create "$PROJECT" --name="ChangeHouse ${ENV^^}"
 gcloud billing projects link "$PROJECT" --billing-account="$BILLING_ACCOUNT"
 gcloud config set project "$PROJECT" >/dev/null
+# seed-demo.sh solo carga datos de prueba en un proyecto marcado como DES
+gcloud projects update "$PROJECT" --update-labels="env=${ENV}" >/dev/null
 
 echo "== APIs"
 gcloud services enable \
@@ -169,11 +172,16 @@ if ! gcloud iam roles describe accountRemover --project="$PROJECT" >/dev/null 2>
   gcloud iam roles create accountRemover --project="$PROJECT" --title="Account remover" \
     --description="Borrar cuentas de Firebase Auth" --permissions=firebaseauth.users.delete --stage=GA >/dev/null
 fi
-API_ROLES=(roles/secretmanager.secretAccessor roles/datastore.user roles/firebaseauth.viewer
+API_ROLES=(roles/datastore.user roles/firebaseauth.viewer
   "projects/${PROJECT}/roles/fcmSender" "projects/${PROJECT}/roles/accountRemover")
 [ "$DATABASE" = cloudsql ] && API_ROLES+=(roles/cloudsql.client)
 for ROLE in "${API_ROLES[@]}"; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${API_SA}" --role="$ROLE" --condition=None >/dev/null
+done
+# Solo los secretos que usa: no puede leer, por ejemplo, las contraseñas de los datos de prueba
+for SECRET in "$([ "$DATABASE" = neon ] && echo database-url || echo db-password)" address-encryption-key google-places-server-key; do
+  gcloud secrets add-iam-policy-binding "$SECRET" \
+    --member="serviceAccount:${API_SA}" --role=roles/secretmanager.secretAccessor >/dev/null
 done
 # run.developer despliega revisiones pero no puede cambiar la política IAM del servicio (a diferencia de run.admin)
 for ROLE in roles/run.developer roles/artifactregistry.writer roles/firebasehosting.admin roles/firebaserules.admin roles/firebase.viewer roles/serviceusage.serviceUsageConsumer; do
@@ -241,11 +249,14 @@ echo "== Workload Identity Federation para GitHub Actions"
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 || \
   gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
+# DES solo se despliega desde develop; PROD, a mano y con aprobación en GitHub
+CONDITION="assertion.repository=='${REPO_GITHUB}' && assertion.environment=='${ENV^^}'"
+[ "$ENV" = des ] && CONDITION+=" && assertion.ref=='refs/heads/develop'"
 gcloud iam workload-identity-pools providers describe github --workload-identity-pool=github --location=global >/dev/null 2>&1 || \
   gcloud iam workload-identity-pools providers create-oidc github --workload-identity-pool=github --location=global \
     --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment" \
-    --attribute-condition="assertion.repository=='${REPO_GITHUB}' && assertion.environment=='${ENV^^}'"
+    --attribute-condition="$CONDITION"
 gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO_GITHUB}" >/dev/null
 

@@ -21,7 +21,8 @@
    3.5 y `citext`, y se duerme a los 5 minutos sin uso. La demo ocupa unos 30 MB. El código
    no cambia: la API solo lee `DATABASE_URL`. La cadena de conexión la guarda una persona en
    Secret Manager (`database-url`); `bootstrap.sh` la ajusta para usar la conexión directa,
-   porque la API usa bloqueos consultivos, y para comprobar el certificado del servidor.
+   porque la API usa bloqueos consultivos, y para comprobar el certificado del servidor. La
+   API y las migraciones no arrancan con una base de datos remota sin esa comprobación.
 9. **Cada vivienda tiene sus propios ficheros de fotos en la nube.** La API borra el fichero al
    borrar la foto o la cuenta, así que compartirlo dejaría sin foto a otras viviendas. Cada
    imagen se sube una vez y Cloud Storage hace las copias: unos 3 GB, menos de 0,10 $ al mes.

@@ -10,6 +10,9 @@ case "$PROJECT" in *prod*) echo "Los datos de prueba no se cargan en PROD" >&2; 
 cd "$(dirname "$0")/../.."
 export CLOUDSDK_CORE_PROJECT="$PROJECT"
 
+[ "$(gcloud projects describe "$PROJECT" --format='value(labels.env)')" = des ] || {
+  echo "${PROJECT} no está marcado como DES (bootstrap.sh des)" >&2; exit 2; }
+
 secret() { gcloud secrets versions access latest --secret="$1"; }
 # Contraseñas propias del entorno, una para el administrador y otra para los demás
 for NAME in demo-password demo-admin-password; do
@@ -19,11 +22,13 @@ for NAME in demo-password demo-admin-password; do
 done
 
 ACCESS_TOKEN="$(gcloud auth print-access-token)"
-APP_ID="$(curl -fsS -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "x-goog-user-project: ${PROJECT}" \
-  "https://firebase.googleapis.com/v1beta1/projects/${PROJECT}/webApps" | \
+# La cabecera va por la entrada: así el token no se ve en la lista de procesos
+firebase_get() {
+  printf 'Authorization: Bearer %s' "$ACCESS_TOKEN" | curl -fsS -H @- -H "x-goog-user-project: ${PROJECT}" "$1"
+}
+APP_ID="$(firebase_get "https://firebase.googleapis.com/v1beta1/projects/${PROJECT}/webApps" | \
   node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).apps[0].appId')"
-API_KEY="$(curl -fsS -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "x-goog-user-project: ${PROJECT}" \
-  "https://firebase.googleapis.com/v1beta1/projects/${PROJECT}/webApps/${APP_ID}/config" | \
+API_KEY="$(firebase_get "https://firebase.googleapis.com/v1beta1/projects/${PROJECT}/webApps/${APP_ID}/config" | \
   node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).apiKey')"
 
 DEMO_PROJECT="$PROJECT" \
