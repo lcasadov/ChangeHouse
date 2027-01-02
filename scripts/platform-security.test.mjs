@@ -241,3 +241,10 @@ test('bootstrap.sh: los nombres de las cuentas de servicio son válidos en Googl
   const names = /^for SA in ([a-z -]+); do$/m.exec(read('infra/gcp/bootstrap.sh'))[1].split(' ');
   for (const name of names) assert.match(name, /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/);
 });
+
+test('los secretos generados no llevan el salto de línea de Windows', () => {
+  for (const file of ['infra/gcp/bootstrap.sh', 'infra/gcp/seed-demo.sh']) {
+    const generated = read(file).match(/openssl rand [^|)]*(\|[^|)\n]*)?/g);
+    for (const command of generated) assert.match(command, /\| tr -d '\\r\\n'/, file);
+  }
+});

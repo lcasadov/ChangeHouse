@@ -21,6 +21,7 @@ export function secureDatabaseUrl(raw) {
   // El agrupador de Neon no conserva los bloqueos consultivos entre consultas
   url.hostname = url.hostname.replace(/^([^.]+)-pooler\./, '$1.');
   url.searchParams.delete('channel_binding');
+  url.searchParams.delete('ssl');
   url.searchParams.set('sslmode', 'verify-full');
   url.searchParams.set('idle_timeout', IDLE_SECONDS);
   return url.href;

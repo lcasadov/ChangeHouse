@@ -110,7 +110,7 @@ if [ "$DATABASE" = cloudsql ]; then
   gcloud sql databases describe changehouse --instance="$SQL_INSTANCE" >/dev/null 2>&1 || \
     gcloud sql databases create changehouse --instance="$SQL_INSTANCE"
   if ! gcloud secrets describe db-password >/dev/null 2>&1; then
-    PASS="$(openssl rand -hex 32)"
+    PASS="$(openssl rand -hex 32 | tr -d '\r\n')"
     gcloud sql users create changehouse --instance="$SQL_INSTANCE" --password="$PASS"
     printf '%s' "$PASS" | gcloud secrets create db-password --data-file=- --replication-policy=user-managed --locations="$REGION"
   fi
@@ -143,7 +143,7 @@ fi
 echo "== Clave de cifrado"
 # Clave con la que se cifran las direcciones postales. Si se pierde, no se pueden descifrar
 gcloud secrets describe address-encryption-key >/dev/null 2>&1 || \
-  openssl rand -base64 32 | tr -d '\n' | \
+  openssl rand -base64 32 | tr -d '\r\n' | \
     gcloud secrets create address-encryption-key --data-file=- --replication-policy=user-managed --locations="$REGION"
 # PostGIS se crea en la primera migración (CREATE EXTENSION postgis).
 
