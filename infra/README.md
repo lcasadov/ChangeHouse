@@ -125,7 +125,8 @@ El script solo admite DES con la base de datos en Neon.
 
 DES no tiene gasto fijo: con pocas visitas cuesta entre 0 y 1 $ al mes, aunque exige una
 cuenta de facturación abierta. En PROD, Cloud SQL se paga aunque nadie entre. El
-presupuesto (`BUDGET_EUR`, 50 € por defecto) **avisa por correo, no corta el gasto**.
+presupuesto (`BUDGET_EUR`, 50 € por defecto) **avisa por correo, no corta el gasto**. En DES,
+el buscador de direcciones tiene un tope de 300 consultas al día, dentro de lo gratuito.
 
 El Environment `PROD` debe limitarse a la rama `master` (Settings → Environments
 → PROD → Deployment branches and tags → Selected branches: `master`) y exigir

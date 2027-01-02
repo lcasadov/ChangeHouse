@@ -119,11 +119,11 @@ if [ "$DATABASE" = cloudsql ]; then
   DATABASE_ENV="DATABASE_URL=postgres:///changehouse,PGUSER=changehouse,PGHOST=/cloudsql/${CLOUD_SQL},"
   DATABASE_SECRET="PGPASSWORD=db-password:latest"
 else
-  echo "== Neon (PostgreSQL 17)"
+  echo "== Neon"
   if ! gcloud secrets describe database-url >/dev/null 2>&1; then
     cat >&2 <<OUT
 Falta la cadena de conexión de Neon. Créala tú, para que nadie más la vea:
-  1. En Neon, crea un proyecto con PostgreSQL 17 en Fráncfort y copia su cadena de conexión.
+  1. En Neon, crea un proyecto con PostgreSQL 17 o 18 en Fráncfort y copia su cadena de conexión.
   2. En https://console.cloud.google.com/security/secret-manager/create?project=${PROJECT}
      crea un secreto llamado database-url con esa cadena como valor.
   3. Vuelve a ejecutar este script.
@@ -159,6 +159,11 @@ gcloud secrets describe google-places-server-key >/dev/null 2>&1 || \
     gcloud secrets create google-places-server-key --data-file=- --replication-policy=user-managed --locations="$REGION"
 GOOGLE_PLACES_WEB_KEY="$(gcloud services api-keys get-key-string "$(key_name places-web)" --format='value(keyString)')"
 
+if [ "$ENV" = des ]; then
+  # La clave de la app es pública: con estos topes, un abuso no pasa de las 10.000 consultas gratis al mes
+  google_api POST "https://serviceusage.googleapis.com/v1beta1/projects/${PROJECT}/services/places.googleapis.com/consumerQuotaMetrics:importConsumerOverrides" \
+    "$(node -p 'const daily={AutocompletePlacesRequest:300,GetPlaceRequest:300,GetPhotoMediaRequest:0,LookupMediaRequest:0,LookupReviewPostsRequest:0,LookupUserContentSummaryRequest:0,SearchMediaRequest:0,SearchNearbyRequest:0,SearchReviewPostsRequest:0,SearchTextRequest:0};JSON.stringify({force:true,inlineSource:{overrides:Object.entries(daily).map(([name,limit])=>({metric:`places.googleapis.com/${name}`,unit:"1/d/{project}",overrideValue:String(limit)}))}})')" >/dev/null
+fi
 echo "== Cuentas de servicio"
 for SA in changehouse-api deployer; do
   gcloud iam service-accounts describe "${SA}@${PROJECT}.iam.gserviceaccount.com" >/dev/null 2>&1 || \

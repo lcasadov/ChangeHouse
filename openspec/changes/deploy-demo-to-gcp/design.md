@@ -17,8 +17,8 @@
    cargar. El script se niega a usar en la nube la contraseña local.
 7. **`X-Robots-Tag: noindex`** en las cabeceras de Hosting cuando `NOINDEX=true`.
 
-8. **Neon en DES, Cloud SQL en PROD.** Neon gratis ofrece 1 GB, PostgreSQL 17 con PostGIS
-   3.5 y `citext`, y se duerme a los 5 minutos sin uso. La demo ocupa unos 30 MB. El código
+8. **Neon en DES, Cloud SQL en PROD.** Neon gratis ofrece 1 GB, PostgreSQL 17 o 18 con PostGIS
+   3.5 o 3.6 y `citext`, y se duerme a los 5 minutos sin uso. La demo ocupa unos 30 MB. El código
    no cambia: la API solo lee `DATABASE_URL`. La cadena de conexión la guarda una persona en
    Secret Manager (`database-url`); `bootstrap.sh` la ajusta para usar la conexión directa,
    porque la API usa bloqueos consultivos, y para comprobar el certificado del servidor. La
